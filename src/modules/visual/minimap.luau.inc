@@ -213,7 +213,7 @@ local MinimapCore = (function()
         -- Drag Logic
         Runtime:Connect(container.InputBegan, function(input)
             if isLocked then return end
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 dragging = true
                 dragStart = input.Position
                 startPos = container.Position
@@ -224,14 +224,14 @@ local MinimapCore = (function()
 
         Runtime:Connect(container.InputChanged, function(input)
             if isLocked then return end
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)
 
         -- Listener global para drag suave
         Runtime:Connect(game:GetService("UserInputService").InputChanged, function(input)
-            if dragging and not isLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            if dragging and not isLocked and input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)

@@ -2,7 +2,6 @@
     Runtime.ToggleMenu = function()
         if not welcomed then return end
         Main.Visible = not Main.Visible
-        if ToggleBtn then ToggleBtn.Visible = not Main.Visible end
         if not Main.Visible then
             showDialog(nil)
             ContextMenuFrame.Visible = false

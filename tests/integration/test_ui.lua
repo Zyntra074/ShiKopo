@@ -1,6 +1,7 @@
 -- Sinais da árvore real de GuiObjects. O simulador não realiza hit testing nem renderiza texto.
 local function runUI(setup)
     local r=assert(setup({BeforeBoot=function()
+        -- Mesmo em notebooks com tela sensível ao toque, usar o layout de desktop.
         UserInputService.TouchEnabled=true
         -- O mock legado usa strings onde o Roblox entrega a própria enumeração.
         for _,family in ipairs({Enum.KeyCode,Enum.UserInputType}) do
@@ -13,6 +14,10 @@ local function runUI(setup)
     local gui=r.Gui
     gui.AbsoluteSize=Vector2.new(1280,720)
     local main=gui.Main
+    assert(not gui:FindFirstChild("MobileToggle",true))
+    local function mouse(kind,x,y)
+        return {UserInputType=Enum.UserInputType[kind],Position=Vector3.new(x,y or 0,0)}
+    end
     local controls=r.ConfigManager.Controls
     local clicked,visited,sliders={},{},{}
     local function check()
@@ -155,19 +160,20 @@ local function runUI(setup)
         table.insert(sliders,bar)
         bar.AbsolutePosition=Vector2.new(30,0)
         bar.AbsoluteSize=Vector2.new(180,8)
-        local function touch(x)
-            return {UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(x,0,0)}
-        end
-        bar.InputBegan:Fire(touch(-1))
+        local before=value()
+        bar.InputBegan:Fire({UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(-1,0,0)})
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",300))
+        assert(value()==before,"Entrada inesperada no slider "..k)
+        bar.InputBegan:Fire(mouse("MouseButton1",-1))
         local low=value()
-        UserInputService.InputChanged:Fire(touch(300))
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",300))
         local high=value()
         assert(low<high,k)
-        UserInputService.InputChanged:Fire(touch(120))
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",120))
         assert(math.abs(value()-(low+high)*0.5)<=1,k)
         local final=value()
-        UserInputService.InputEnded:Fire(touch(120))
-        UserInputService.InputChanged:Fire(touch(301))
+        UserInputService.InputEnded:Fire(mouse("MouseButton1",120))
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",301))
         assert(value()==final,k)
     end
     local function testControl(c,k)
@@ -322,10 +328,9 @@ local function runUI(setup)
         item.AbsolutePosition=Vector2.new(0,i*40)
     end
     local drag=matching(items[1],function(o) return #o.InputBegan._listeners>0 end)[1]
-    local touch={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,85,0)}
-    drag.InputBegan:Fire(touch)
-    UserInputService.InputChanged:Fire(touch)
-    UserInputService.InputEnded:Fire(touch)
+    drag.InputBegan:Fire(mouse("MouseButton1",0,40))
+    UserInputService.InputChanged:Fire(mouse("MouseMovement",0,85))
+    UserInputService.InputEnded:Fire(mouse("MouseButton1",0,85))
     assert(getgenv().FavoritedOrder[2]==items[1].ModNameVal.Value)
     local stored=HttpService:JSONDecode(readfile("ShiKopo/Favorites.json"))
     assert(stored.Order[2]==items[1].ModNameVal.Value)
@@ -388,16 +393,24 @@ local function runUI(setup)
             "Sobreposição: "..a.Name.." "..label(a).." e "..b.Name.." "..label(b))
     end
     local function moveHandle(handle,to)
-        local input={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,0,0),Changed=MockRoblox.createSignal()}
+        local input=mouse("MouseButton1",0,0)
+        input.Changed=MockRoblox.createSignal()
         handle.InputBegan:Fire(input)
-        input.Position=Vector3.new(to,to,0)
-        handle.InputChanged:Fire(input)
-        UserInputService.InputChanged:Fire(input)
+        local move=mouse("MouseMovement",to,to)
+        handle.InputChanged:Fire(move)
+        UserInputService.InputChanged:Fire(move)
         input.UserInputState=Enum.UserInputState.End
         input.Changed:Fire()
         UserInputService.InputEnded:Fire(input)
         check()
     end
+    local initialPosition=main.Position
+    local finger={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,0,0),Changed=MockRoblox.createSignal()}
+    main.MainTopDragBar.InputBegan:Fire(finger)
+    finger.Position=Vector3.new(100,80,0)
+    main.MainTopDragBar.InputChanged:Fire(finger)
+    UserInputService.InputChanged:Fire(finger)
+    assert(main.Position==initialPosition and not getgenv().CurrentlyDraggingObj)
     for _,target in ipairs({-10000,10000}) do
         moveHandle(main.MainTopDragBar,target)
         inside(main)
@@ -423,18 +436,28 @@ local function runUI(setup)
         assert(shortcuts.Size.X.Offset~=shortcuts.AbsoluteSize.X)
     end
     trigger(shortcuts,"X")
-    local sizes={{1280,720},{1024,768},{640,480},{635,480},{568,320},{390,844},{320,568}}
+    local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
     for _,size in ipairs(sizes) do
         gui.AbsoluteSize=Vector2.new(size[1],size[2])
         tickUI()
-        for _,node in ipairs({main,main.Sidebar,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        local scale=assert(main:FindFirstChildOfClass("UIScale")).Scale
+        local x,y,w,h=rect(main)
+        assert(x>=0 and y>=0 and x+w*scale<=size[1] and y+h*scale<=size[2])
+        assert(scale>0 and scale<=1 and w>=620 and h>=416)
+        assert(main.Sidebar.Size.X.Offset==174 and visible(main.Sidebar.Title))
+        for i,name in ipairs(tabs) do
+            local tab=main.Sidebar.Tabs[name]
+            assert(tab.Position.Y.Offset==(i-1)*46 and visible(tab.Index))
+            inside(tab)
+        end
+        for _,node in ipairs({main.Sidebar,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
         distinct(main.Filter,main.Minimize)
         distinct(main.Filter,main.Pages)
         for _,dialog in ipairs(dialogs) do inside(dialog) end
         for _,slider in ipairs(sliders) do
             inside(slider)
-            assert(slider.Size.Y.Offset>=24,"Faixa de toque estreita")
+            assert(slider.Size.Y.Offset>=24,"Faixa de arraste estreita")
         end
         for _,node in ipairs(expected) do
             if node:IsDescendantOf(gui) and (node:IsDescendantOf(main) or node:FindFirstAncestorOfClass("ScrollingFrame")) then
@@ -541,9 +564,9 @@ local function runUI(setup)
     assert(openDialogs()==1)
     search:CaptureFocus()
     click(main.Minimize)
-    assert(not search:IsFocused() and not visible(main) and visible(gui.MobileToggle) and openDialogs()==0)
-    click(gui.MobileToggle)
-    assert(visible(main) and not visible(gui.MobileToggle))
+    assert(not search:IsFocused() and not visible(main) and openDialogs()==0)
+    press("RightShift")
+    assert(visible(main) and not gui:FindFirstChild("MobileToggle",true))
     for _=1,5 do
         press("RightShift")
         assert(not visible(main))

@@ -219,20 +219,20 @@
                     end
 
                     Runtime:Connect(BarTrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
                             isDragging = true
                             UpdateBar(input.Position)
                         end
                     end)
 
                     Runtime:Connect(UIS.InputChanged, function(input)
-                        if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                        if isDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
                             UpdateBar(input.Position)
                         end
                     end)
 
                     Runtime:Connect(UIS.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
                             isDragging = false
                         end
                     end)
@@ -557,13 +557,13 @@
                         Runtime:Try("interface", scallback, val)
                     end
                     Runtime:Connect(STrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sdragging = true; supdate(input) end
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = true; supdate(input) end
                     end)
                     Runtime:Connect(UserInputService.InputChanged, function(input)
-                        if sdragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then supdate(input) end
+                        if sdragging and input.UserInputType == Enum.UserInputType.MouseMovement then supdate(input) end
                     end)
                     Runtime:Connect(UserInputService.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sdragging = false end
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = false end
                     end)
 
                     local SSliderObj = {

@@ -136,7 +136,7 @@ do
 
             local connClick = Runtime:Connect(UIS.InputBegan, function(input, gpe)
                 if not ClickTPPLActive then return end
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
                     local mousePos = UIS:GetMouseLocation()
                     local camera = workspace.CurrentCamera
                     if not camera then return end

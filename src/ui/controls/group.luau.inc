@@ -28,12 +28,11 @@
                 TLab.Parent = TFrame
                 
                 local totalExtraWidth = 0
-                local ExtraBtn, ExtraBtn2, TBtn, GearBtn
 
                 if hasExtra then
-                    ExtraBtn = Instance.new("TextButton")
+                    local ExtraBtn = Instance.new("TextButton")
                     ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
-                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 74), 0.5, -12)
+                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
                     ExtraBtn.BackgroundColor3 = Themes.Action
                     ExtraBtn.Text = extraBtnText
                     ExtraBtn.Font = Enum.Font.GothamBold
@@ -51,9 +50,9 @@
                 end
 
                 if hasExtra2 then
-                    ExtraBtn2 = Instance.new("TextButton")
+                    local ExtraBtn2 = Instance.new("TextButton")
                     ExtraBtn2.Size = UDim2.new(0, 84, 0, 24)
-                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 88), 0.5, -12)
+                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
                     ExtraBtn2.Font = Enum.Font.GothamBold
@@ -71,19 +70,10 @@
                 end
 
                 TLab.TextWrapped = true
-                local function resizeRow(compact)
-                    local stacked = compact and totalExtraWidth > 0
-                    TFrame.Size = UDim2.new(1,0,0,stacked and 76 or 44)
-                    TLab.Size = UDim2.new(1,-(rightOffset + (stacked and 0 or totalExtraWidth) + 16),0,stacked and 36 or 44)
-                    local y = stacked and 18 or 22
-                    TBtn.Position = UDim2.new(1,-50,0,y-12)
-                    if GearBtn then GearBtn.Position = UDim2.new(1,-80,0,y-12) end
-                    if ExtraBtn then ExtraBtn.Position = stacked and UDim2.fromOffset(10,42) or UDim2.new(1,-(rightOffset+78),0.5,-12) end
-                    if ExtraBtn2 then ExtraBtn2.Position = stacked and UDim2.fromOffset(88,42) or UDim2.new(1,-(rightOffset+totalExtraWidth),0.5,-12) end
-                end
-                table.insert(Window.Rows,resizeRow)
-                
-                TBtn = Instance.new("TextButton")
+                TFrame.Size = UDim2.new(1,0,0,44)
+                TLab.Size = UDim2.new(1,-(rightOffset + totalExtraWidth + 16),1,0)
+
+                local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
                 TBtn.BackgroundColor3 = default and Themes.Action or Themes.Track
@@ -101,6 +91,7 @@
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
 
                 local enabled = default
+                local GearBtn
                 local subWindowFrame = nil
 
                 if hasSub then
@@ -181,9 +172,7 @@
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
                 if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
                 if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                table.insert(Window.Rows,function(compact)
-                    TFrame.Size = UDim2.new(1,0,0,compact and 54 or 44)
-                end)
+                TFrame.Size = UDim2.new(1,0,0,44)
                 TLab.TextWrapped = true
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Enum.Font.GothamMedium
@@ -389,18 +378,18 @@
                 end
                 
                 Runtime:Connect(Track.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then 
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         dragging = true
                         update(input) 
                     end
                 end)
                 Runtime:Connect(UserInputService.InputChanged, function(input)
-                    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then 
+                    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
                         update(input) 
                     end
                 end)
                 Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then 
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         dragging = false 
                     end
                 end)

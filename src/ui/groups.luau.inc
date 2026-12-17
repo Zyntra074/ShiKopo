@@ -75,10 +75,15 @@
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
+        TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
+        TabBtn.Size = UDim2.new(1,0,0,40)
+        TabBtn.TextSize = 14
+        TabBtn.TextXAlignment = Enum.TextXAlignment.Left
         TabBtn.Font = Enum.Font.GothamMedium
         TabBtn.BackgroundColor3 = Themes.Selected
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,44)
         pad.Parent = TabBtn
         local index = label(TabBtn,"Index",string.format("%02d",#Window.Tabs+1),11,Themes.TextDim)
         index.Position = UDim2.fromOffset(-30,0)
@@ -110,7 +115,7 @@
             TabPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
         end)
 
-        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Pad=pad, Index=index, Line=line, Groups={}}
+        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}}
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
             showDialog(nil)
@@ -123,7 +128,7 @@
                 t.Btn.BackgroundTransparency = selected and 0 or 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
                 t.Index.TextColor3 = selected and Themes.Accent or Themes.TextDim
-                t.Line.Visible = selected and not Window.Compact
+                t.Line.Visible = selected
             end
             filter.Text = ""
             applyFilter()

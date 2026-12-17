@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1 · 17/12/2026
+
+- Removidos o menu flutuante de toque, a navegação superior e os gestos para dispositivos móveis. O painel de favoritos continua disponível.
+- A barra lateral permanece fixa. Janelas pequenas usam a mesma interface de desktop em escala reduzida.
+- Os testes agora simulam pressionamento, movimento e soltura do mouse e verificam o retorno pelo Right Shift.
+
 ## 2.2.0 · 17/12/2026
 
 - Navegação lateral ou superior conforme a janela, filtro de grupos, realce da seleção e cabeçalho com contagem.

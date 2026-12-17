@@ -1,15 +1,15 @@
-# ShiKopo 2.2.0
+# ShiKopo 2.2.1
 
-## Interface adaptável
+## Interface para desktop
 
-A versão de 17/12/2026 reúne cinco abas e 17 grupos. Em janelas com menos de 620 px de largura ou 416 px de altura, as abas passam para o topo. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
+O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em janelas menores, o painel reduz a escala e mantém a posição dos controles. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa.
-- **Minimizar** oculta o menu e fecha as subjanelas. Use Right Shift ou o botão flutuante em telas de toque para voltar.
-- **Favoritos** ficam em Configs → Acessibilidade. No desktop, clique com o botão direito no nome de um interruptor e use a estrela.
+- **Minimizar** oculta o menu e fecha as subjanelas. Pressione Right Shift para voltar.
+- **Favoritos** ficam em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela.
 - **Atalhos** mostram nomes abreviados. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-hud/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-desktop/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

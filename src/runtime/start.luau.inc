@@ -1,4 +1,3 @@
-Win.Reflow()
 Notify("ShiKopo " .. Runtime.Version .. " Carregado!")
 Notify("Use [Right Shift] para abrir/fechar o Menu!")
 

@@ -11,7 +11,6 @@ function VoidLib:CreateWindow()
     ScreenGui.ResetOnSpawn = false
     
     local UIS = game:GetService("UserInputService")
-    local isMobile = UIS.TouchEnabled
 
     local function viewport()
         local size = ScreenGui.AbsoluteSize
@@ -24,7 +23,9 @@ function VoidLib:CreateWindow()
 
     local function contain(frame, x, y)
         local w,h = viewport()
-        local width,height = frame.Size.X.Offset,frame.Size.Y.Offset
+        local scale = frame:FindFirstChildOfClass("UIScale")
+        local factor = scale and scale.Scale or 1
+        local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
         frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,0,math.max(0,h-height)))
     end
 
@@ -70,13 +71,13 @@ function VoidLib:CreateWindow()
         end
     end
 
-    -- Mobile & Desktop Draggable Helper com Trava Única de Arraste por Header/Barra
+    -- Apenas uma janela por vez pode acompanhar o mouse.
     local function MakeDraggable(dragHandle, targetFrame)
         targetFrame = targetFrame or dragHandle
         local dragging, dragInput, dragStart, startPos
         
         Runtime:Connect(dragHandle.InputBegan, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 if getgenv().CurrentlyDraggingObj == nil or getgenv().CurrentlyDraggingObj == targetFrame then
                     getgenv().CurrentlyDraggingObj = targetFrame
                     dragging = true
@@ -98,7 +99,7 @@ function VoidLib:CreateWindow()
         end)
         
         Runtime:Connect(dragHandle.InputChanged, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)
@@ -113,7 +114,7 @@ function VoidLib:CreateWindow()
         end)
 
         Runtime:Connect(UIS.InputEnded, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 if getgenv().CurrentlyDraggingObj == targetFrame then
                     dragging = false
                     getgenv().CurrentlyDraggingObj = nil
@@ -122,31 +123,10 @@ function VoidLib:CreateWindow()
         end)
     end
 
-    local ToggleBtn
-    if isMobile then
-        ToggleBtn = Instance.new("ImageButton")
-        ToggleBtn.Name = "MobileToggle"
-        ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
-        ToggleBtn.Position = UDim2.new(1, -70, 0.5, -25) -- Right Center
-        ToggleBtn.BackgroundColor3 = Themes.Background
-        ToggleBtn.Image = "rbxassetid://6031091004" -- Menu Icon
-        ToggleBtn.ZIndex = 50
-        ToggleBtn.Visible = false
-        ToggleBtn.Parent = ScreenGui
-        local TC = Instance.new("UICorner"); TC.CornerRadius = UDim.new(1, 0); TC.Parent = ToggleBtn
-        local TS = Instance.new("UIStroke"); TS.Color = Themes.Accent; TS.Thickness = 2; TS.Parent = ToggleBtn
-        
-        Runtime:Connect(ToggleBtn.MouseButton1Click, function()
-            local MainFrame = ScreenGui:FindFirstChild("Main")
-            if MainFrame and Runtime.ToggleMenu then Runtime.ToggleMenu() end
-        end)
-        
-        MakeDraggable(ToggleBtn) -- Make it draggable!
-    end
-
     local Main = Instance.new("Frame")
     Main.Name = "Main"
-    center(Main,760,550)
+    local desktopScale = Instance.new("UIScale")
+    desktopScale.Parent = Main
     Main.BackgroundColor3 = Themes.Background
     Main.BorderSizePixel = 0
     Main.Parent = ScreenGui
@@ -164,7 +144,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1, 0, 0, 32)
+    MainTopDragBar.Size = UDim2.new(1,-252,0,62)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -238,7 +218,7 @@ function VoidLib:CreateWindow()
     MTitle.Parent = ModalFrame
 
     local MDesc = Instance.new("TextLabel")
-    MDesc.Text = isMobile and "Toque no ícone de menu para mostrar ou ocultar o painel." or "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
+    MDesc.Text = "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
     MDesc.Font = Enum.Font.Gotham
     MDesc.TextSize = 14
     MDesc.TextColor3 = Themes.Text
@@ -263,7 +243,6 @@ function VoidLib:CreateWindow()
         welcomed = true
         ModalOverlay:Destroy()
         Main.Visible = true
-        if ToggleBtn then ToggleBtn.Visible = false end
     end)
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
@@ -334,7 +313,7 @@ function VoidLib:CreateWindow()
     ProfSub.Parent = Profile
 
     local Pages = panel(Main,"Pages",Themes.Background)
-    local Window = {Tabs = {}, Rows = {}}
+    local Window = {Tabs = {}}
     local heading = label(Main,"Section","",21,Themes.Text)
     local count = label(Main,"GroupCount","",11,Themes.Accent)
     local filter = Instance.new("TextBox")
@@ -370,51 +349,36 @@ function VoidLib:CreateWindow()
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false
 
+    local left,top = 174,68
+    Sidebar.Size = UDim2.new(0,left,1,0)
+    TabContainer.Size = UDim2.new(1,-24,1,-178)
+    TabContainer.Position = UDim2.fromOffset(12,104)
+    Pages.Position = UDim2.fromOffset(left+4,top)
+    Pages.Size = UDim2.new(1,-left-8,1,-top)
+    heading.Position = UDim2.fromOffset(left+18,10)
+    heading.Size = UDim2.new(1,-left-286,0,30)
+    count.Position = UDim2.fromOffset(left+19,39)
+    count.Size = UDim2.fromOffset(150,18)
+    filter.Size = UDim2.fromOffset(188,32)
+    filter.Position = UDim2.new(1,-242,0,18)
+    minimize.Position = UDim2.new(1,-46,0,18)
+
     local function reflow()
-        center(Main,760,550)
-        local w,h = Main.Size.X.Offset,Main.Size.Y.Offset
-        local compact = w < 620 or h < 416
-        Window.Compact = compact
-        local left,top = compact and 0 or 174,compact and 94 or 68
-        Sidebar.Size = compact and UDim2.new(1,0,0,42) or UDim2.new(0,left,1,0)
-        for _,item in ipairs({Brand,Title,version,navTitle,Profile}) do item.Visible = not compact end
-        TabContainer.Size = compact and UDim2.new(1,-8,1,0) or UDim2.new(1,-24,1,-178)
-        TabContainer.Position = compact and UDim2.fromOffset(4,0) or UDim2.fromOffset(12,104)
-        for i,t in ipairs(Window.Tabs) do
-            local n = #Window.Tabs
-            t.Btn.Position = compact and UDim2.new((i-1)/n,1,0,4) or UDim2.fromOffset(0,(i-1)*46)
-            t.Btn.Size = compact and UDim2.new(1/n,-2,0,34) or UDim2.new(1,0,0,40)
-            t.Btn.TextSize = compact and (w<350 and 10 or 12) or 14
-            t.Btn.TextXAlignment = compact and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
-            t.Pad.PaddingLeft = UDim.new(0,compact and 0 or 44)
-            t.Index.Visible = not compact
-            t.Line.Visible = t == Window.Active and not compact
-        end
-        Pages.Position = UDim2.fromOffset(left+4,top)
-        Pages.Size = UDim2.new(1,-left-8,1,-top)
-        heading.Position = UDim2.fromOffset(left+18,10)
-        heading.Size = UDim2.new(1,-left-286,0,30)
-        count.Position = UDim2.fromOffset(left+19,39)
-        count.Size = UDim2.fromOffset(150,18)
-        heading.Visible = not compact
-        count.Visible = not compact
-        local y = compact and 50 or 18
-        local fieldWidth = compact and w-64 or 188
-        filter.Size = UDim2.fromOffset(fieldWidth,32)
-        filter.Position = UDim2.fromOffset(w-fieldWidth-54,y)
-        minimize.Position = UDim2.new(1,-46,0,y)
-        MainTopDragBar.Position = UDim2.fromOffset(0,compact and 42 or 0)
-        MainTopDragBar.Size = UDim2.fromOffset(compact and 0 or w-252,compact and 0 or 62)
+        -- O painel mantém a mesma organização em janelas menores do desktop.
+        local w,h = viewport()
+        local scale = math.min(1,(w-16)/620,(h-16)/416)
+        local width = math.clamp(math.floor((w-16)/scale),620,760)
+        local height = math.clamp(math.floor((h-16)/scale),416,550)
+        desktopScale.Scale = scale
+        Main.Size = UDim2.fromOffset(width,height)
+        contain(Main,math.floor((w-width*scale)/2),math.floor((h-height*scale)/2))
         for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
-        for _,resize in ipairs(Window.Rows) do resize(compact) end
         if not welcomed then
             center(ModalFrame,400,220)
             MDesc.Size = UDim2.new(1,-40,1,-108)
         end
-        if ToggleBtn then ToggleBtn.Position = UDim2.new(1,-66,0.5,-25) end
     end
 
-    Window.Reflow = reflow
     Window.Draggable = MakeDraggable
 
     -- Persistência de Favoritos e Ordem Personalizada (ShiKopo/Favorites.json)

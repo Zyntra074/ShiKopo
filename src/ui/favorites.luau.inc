@@ -125,7 +125,7 @@
     local startMousePos, startSize
 
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -133,7 +133,7 @@
     end)
 
     Runtime:Connect(UserInputService.InputChanged, function(input)
-        if isResizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        if isResizing and input.UserInputType == Enum.UserInputType.MouseMovement then
             local currentMouse = UserInputService:GetMouseLocation()
             local deltaX = currentMouse.X - startMousePos.X
             local deltaY = currentMouse.Y - startMousePos.Y
@@ -148,7 +148,7 @@
     end)
 
     Runtime:Connect(UserInputService.InputEnded, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
             isResizing = false
         end
     end)
@@ -205,13 +205,13 @@
                 end)
 
                 Runtime:Connect(DragHandle.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         isReordering = true
                         ItemFrame.ZIndex = 888890
                         local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; stroke.Color = Themes.Accent; stroke.Thickness = 1.5; stroke.Parent = ItemFrame
                         
                         dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
-                            if isReordering and (mInput.UserInputType == Enum.UserInputType.MouseMovement or mInput.UserInputType == Enum.UserInputType.Touch) then
+                            if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
                                 local mouseY = mInput.Position.Y
                                 local allFrames = {}
                                 for _, child in ipairs(FavContent:GetChildren()) do
@@ -247,7 +247,7 @@
                 end)
 
                 endConn=Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         if isReordering then
                             isReordering = false
                             ItemFrame.ZIndex = 888882
@@ -458,7 +458,7 @@
     -- Fechar o menu de contexto APENAS se o usuário clicar FORA da aba (seja dentro do HUB ou na tela do jogo)
     Runtime:Connect(UserInputService.InputBegan, function(input, gpe)
         if ContextMenuFrame.Visible then
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
                 if not isHoveringMenu then
                     ContextMenuFrame.Visible = false
                 end

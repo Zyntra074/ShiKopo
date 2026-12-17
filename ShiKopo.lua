@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.2.0", Alive = true, Initializing = true,
+    Version = "2.2.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2202,7 +2202,7 @@ local MinimapCore = (function()
         -- Drag Logic
         Runtime:Connect(container.InputBegan, function(input)
             if isLocked then return end
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 dragging = true
                 dragStart = input.Position
                 startPos = container.Position
@@ -2213,14 +2213,14 @@ local MinimapCore = (function()
 
         Runtime:Connect(container.InputChanged, function(input)
             if isLocked then return end
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)
 
         -- Listener global para drag suave
         Runtime:Connect(game:GetService("UserInputService").InputChanged, function(input)
-            if dragging and not isLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            if dragging and not isLocked and input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)
@@ -2962,7 +2962,6 @@ function VoidLib:CreateWindow()
     ScreenGui.ResetOnSpawn = false
     
     local UIS = game:GetService("UserInputService")
-    local isMobile = UIS.TouchEnabled
 
     local function viewport()
         local size = ScreenGui.AbsoluteSize
@@ -2975,7 +2974,9 @@ function VoidLib:CreateWindow()
 
     local function contain(frame, x, y)
         local w,h = viewport()
-        local width,height = frame.Size.X.Offset,frame.Size.Y.Offset
+        local scale = frame:FindFirstChildOfClass("UIScale")
+        local factor = scale and scale.Scale or 1
+        local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
         frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,0,math.max(0,h-height)))
     end
 
@@ -3021,13 +3022,13 @@ function VoidLib:CreateWindow()
         end
     end
 
-    -- Mobile & Desktop Draggable Helper com Trava Única de Arraste por Header/Barra
+    -- Apenas uma janela por vez pode acompanhar o mouse.
     local function MakeDraggable(dragHandle, targetFrame)
         targetFrame = targetFrame or dragHandle
         local dragging, dragInput, dragStart, startPos
         
         Runtime:Connect(dragHandle.InputBegan, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 if getgenv().CurrentlyDraggingObj == nil or getgenv().CurrentlyDraggingObj == targetFrame then
                     getgenv().CurrentlyDraggingObj = targetFrame
                     dragging = true
@@ -3049,7 +3050,7 @@ function VoidLib:CreateWindow()
         end)
         
         Runtime:Connect(dragHandle.InputChanged, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
                 dragInput = input
             end
         end)
@@ -3064,7 +3065,7 @@ function VoidLib:CreateWindow()
         end)
 
         Runtime:Connect(UIS.InputEnded, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
                 if getgenv().CurrentlyDraggingObj == targetFrame then
                     dragging = false
                     getgenv().CurrentlyDraggingObj = nil
@@ -3073,31 +3074,10 @@ function VoidLib:CreateWindow()
         end)
     end
 
-    local ToggleBtn
-    if isMobile then
-        ToggleBtn = Instance.new("ImageButton")
-        ToggleBtn.Name = "MobileToggle"
-        ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
-        ToggleBtn.Position = UDim2.new(1, -70, 0.5, -25) -- Right Center
-        ToggleBtn.BackgroundColor3 = Themes.Background
-        ToggleBtn.Image = "rbxassetid://6031091004" -- Menu Icon
-        ToggleBtn.ZIndex = 50
-        ToggleBtn.Visible = false
-        ToggleBtn.Parent = ScreenGui
-        local TC = Instance.new("UICorner"); TC.CornerRadius = UDim.new(1, 0); TC.Parent = ToggleBtn
-        local TS = Instance.new("UIStroke"); TS.Color = Themes.Accent; TS.Thickness = 2; TS.Parent = ToggleBtn
-        
-        Runtime:Connect(ToggleBtn.MouseButton1Click, function()
-            local MainFrame = ScreenGui:FindFirstChild("Main")
-            if MainFrame and Runtime.ToggleMenu then Runtime.ToggleMenu() end
-        end)
-        
-        MakeDraggable(ToggleBtn) -- Make it draggable!
-    end
-
     local Main = Instance.new("Frame")
     Main.Name = "Main"
-    center(Main,760,550)
+    local desktopScale = Instance.new("UIScale")
+    desktopScale.Parent = Main
     Main.BackgroundColor3 = Themes.Background
     Main.BorderSizePixel = 0
     Main.Parent = ScreenGui
@@ -3115,7 +3095,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1, 0, 0, 32)
+    MainTopDragBar.Size = UDim2.new(1,-252,0,62)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -3189,7 +3169,7 @@ function VoidLib:CreateWindow()
     MTitle.Parent = ModalFrame
 
     local MDesc = Instance.new("TextLabel")
-    MDesc.Text = isMobile and "Toque no ícone de menu para mostrar ou ocultar o painel." or "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
+    MDesc.Text = "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
     MDesc.Font = Enum.Font.Gotham
     MDesc.TextSize = 14
     MDesc.TextColor3 = Themes.Text
@@ -3214,7 +3194,6 @@ function VoidLib:CreateWindow()
         welcomed = true
         ModalOverlay:Destroy()
         Main.Visible = true
-        if ToggleBtn then ToggleBtn.Visible = false end
     end)
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
@@ -3285,7 +3264,7 @@ function VoidLib:CreateWindow()
     ProfSub.Parent = Profile
 
     local Pages = panel(Main,"Pages",Themes.Background)
-    local Window = {Tabs = {}, Rows = {}}
+    local Window = {Tabs = {}}
     local heading = label(Main,"Section","",21,Themes.Text)
     local count = label(Main,"GroupCount","",11,Themes.Accent)
     local filter = Instance.new("TextBox")
@@ -3321,51 +3300,36 @@ function VoidLib:CreateWindow()
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false
 
+    local left,top = 174,68
+    Sidebar.Size = UDim2.new(0,left,1,0)
+    TabContainer.Size = UDim2.new(1,-24,1,-178)
+    TabContainer.Position = UDim2.fromOffset(12,104)
+    Pages.Position = UDim2.fromOffset(left+4,top)
+    Pages.Size = UDim2.new(1,-left-8,1,-top)
+    heading.Position = UDim2.fromOffset(left+18,10)
+    heading.Size = UDim2.new(1,-left-286,0,30)
+    count.Position = UDim2.fromOffset(left+19,39)
+    count.Size = UDim2.fromOffset(150,18)
+    filter.Size = UDim2.fromOffset(188,32)
+    filter.Position = UDim2.new(1,-242,0,18)
+    minimize.Position = UDim2.new(1,-46,0,18)
+
     local function reflow()
-        center(Main,760,550)
-        local w,h = Main.Size.X.Offset,Main.Size.Y.Offset
-        local compact = w < 620 or h < 416
-        Window.Compact = compact
-        local left,top = compact and 0 or 174,compact and 94 or 68
-        Sidebar.Size = compact and UDim2.new(1,0,0,42) or UDim2.new(0,left,1,0)
-        for _,item in ipairs({Brand,Title,version,navTitle,Profile}) do item.Visible = not compact end
-        TabContainer.Size = compact and UDim2.new(1,-8,1,0) or UDim2.new(1,-24,1,-178)
-        TabContainer.Position = compact and UDim2.fromOffset(4,0) or UDim2.fromOffset(12,104)
-        for i,t in ipairs(Window.Tabs) do
-            local n = #Window.Tabs
-            t.Btn.Position = compact and UDim2.new((i-1)/n,1,0,4) or UDim2.fromOffset(0,(i-1)*46)
-            t.Btn.Size = compact and UDim2.new(1/n,-2,0,34) or UDim2.new(1,0,0,40)
-            t.Btn.TextSize = compact and (w<350 and 10 or 12) or 14
-            t.Btn.TextXAlignment = compact and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
-            t.Pad.PaddingLeft = UDim.new(0,compact and 0 or 44)
-            t.Index.Visible = not compact
-            t.Line.Visible = t == Window.Active and not compact
-        end
-        Pages.Position = UDim2.fromOffset(left+4,top)
-        Pages.Size = UDim2.new(1,-left-8,1,-top)
-        heading.Position = UDim2.fromOffset(left+18,10)
-        heading.Size = UDim2.new(1,-left-286,0,30)
-        count.Position = UDim2.fromOffset(left+19,39)
-        count.Size = UDim2.fromOffset(150,18)
-        heading.Visible = not compact
-        count.Visible = not compact
-        local y = compact and 50 or 18
-        local fieldWidth = compact and w-64 or 188
-        filter.Size = UDim2.fromOffset(fieldWidth,32)
-        filter.Position = UDim2.fromOffset(w-fieldWidth-54,y)
-        minimize.Position = UDim2.new(1,-46,0,y)
-        MainTopDragBar.Position = UDim2.fromOffset(0,compact and 42 or 0)
-        MainTopDragBar.Size = UDim2.fromOffset(compact and 0 or w-252,compact and 0 or 62)
+        -- O painel mantém a mesma organização em janelas menores do desktop.
+        local w,h = viewport()
+        local scale = math.min(1,(w-16)/620,(h-16)/416)
+        local width = math.clamp(math.floor((w-16)/scale),620,760)
+        local height = math.clamp(math.floor((h-16)/scale),416,550)
+        desktopScale.Scale = scale
+        Main.Size = UDim2.fromOffset(width,height)
+        contain(Main,math.floor((w-width*scale)/2),math.floor((h-height*scale)/2))
         for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
-        for _,resize in ipairs(Window.Rows) do resize(compact) end
         if not welcomed then
             center(ModalFrame,400,220)
             MDesc.Size = UDim2.new(1,-40,1,-108)
         end
-        if ToggleBtn then ToggleBtn.Position = UDim2.new(1,-66,0.5,-25) end
     end
 
-    Window.Reflow = reflow
     Window.Draggable = MakeDraggable
 
     -- Persistência de Favoritos e Ordem Personalizada (ShiKopo/Favorites.json)
@@ -3514,7 +3478,7 @@ function VoidLib:CreateWindow()
     local startMousePos, startSize
 
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -3522,7 +3486,7 @@ function VoidLib:CreateWindow()
     end)
 
     Runtime:Connect(UserInputService.InputChanged, function(input)
-        if isResizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        if isResizing and input.UserInputType == Enum.UserInputType.MouseMovement then
             local currentMouse = UserInputService:GetMouseLocation()
             local deltaX = currentMouse.X - startMousePos.X
             local deltaY = currentMouse.Y - startMousePos.Y
@@ -3537,7 +3501,7 @@ function VoidLib:CreateWindow()
     end)
 
     Runtime:Connect(UserInputService.InputEnded, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
             isResizing = false
         end
     end)
@@ -3594,13 +3558,13 @@ function VoidLib:CreateWindow()
                 end)
 
                 Runtime:Connect(DragHandle.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         isReordering = true
                         ItemFrame.ZIndex = 888890
                         local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; stroke.Color = Themes.Accent; stroke.Thickness = 1.5; stroke.Parent = ItemFrame
                         
                         dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
-                            if isReordering and (mInput.UserInputType == Enum.UserInputType.MouseMovement or mInput.UserInputType == Enum.UserInputType.Touch) then
+                            if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
                                 local mouseY = mInput.Position.Y
                                 local allFrames = {}
                                 for _, child in ipairs(FavContent:GetChildren()) do
@@ -3636,7 +3600,7 @@ function VoidLib:CreateWindow()
                 end)
 
                 endConn=Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         if isReordering then
                             isReordering = false
                             ItemFrame.ZIndex = 888882
@@ -3847,7 +3811,7 @@ function VoidLib:CreateWindow()
     -- Fechar o menu de contexto APENAS se o usuário clicar FORA da aba (seja dentro do HUB ou na tela do jogo)
     Runtime:Connect(UserInputService.InputBegan, function(input, gpe)
         if ContextMenuFrame.Visible then
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
                 if not isHoveringMenu then
                     ContextMenuFrame.Visible = false
                 end
@@ -3964,10 +3928,15 @@ function VoidLib:CreateWindow()
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
+        TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
+        TabBtn.Size = UDim2.new(1,0,0,40)
+        TabBtn.TextSize = 14
+        TabBtn.TextXAlignment = Enum.TextXAlignment.Left
         TabBtn.Font = Enum.Font.GothamMedium
         TabBtn.BackgroundColor3 = Themes.Selected
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,44)
         pad.Parent = TabBtn
         local index = label(TabBtn,"Index",string.format("%02d",#Window.Tabs+1),11,Themes.TextDim)
         index.Position = UDim2.fromOffset(-30,0)
@@ -3999,7 +3968,7 @@ function VoidLib:CreateWindow()
             TabPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
         end)
 
-        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Pad=pad, Index=index, Line=line, Groups={}}
+        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}}
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
             showDialog(nil)
@@ -4012,7 +3981,7 @@ function VoidLib:CreateWindow()
                 t.Btn.BackgroundTransparency = selected and 0 or 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
                 t.Index.TextColor3 = selected and Themes.Accent or Themes.TextDim
-                t.Line.Visible = selected and not Window.Compact
+                t.Line.Visible = selected
             end
             filter.Text = ""
             applyFilter()
@@ -4393,20 +4362,20 @@ function VoidLib:CreateWindow()
                     end
 
                     Runtime:Connect(BarTrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
                             isDragging = true
                             UpdateBar(input.Position)
                         end
                     end)
 
                     Runtime:Connect(UIS.InputChanged, function(input)
-                        if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                        if isDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
                             UpdateBar(input.Position)
                         end
                     end)
 
                     Runtime:Connect(UIS.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
                             isDragging = false
                         end
                     end)
@@ -4731,13 +4700,13 @@ function VoidLib:CreateWindow()
                         Runtime:Try("interface", scallback, val)
                     end
                     Runtime:Connect(STrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sdragging = true; supdate(input) end
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = true; supdate(input) end
                     end)
                     Runtime:Connect(UserInputService.InputChanged, function(input)
-                        if sdragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then supdate(input) end
+                        if sdragging and input.UserInputType == Enum.UserInputType.MouseMovement then supdate(input) end
                     end)
                     Runtime:Connect(UserInputService.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sdragging = false end
+                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = false end
                     end)
 
                     local SSliderObj = {
@@ -5101,12 +5070,11 @@ function VoidLib:CreateWindow()
                 TLab.Parent = TFrame
                 
                 local totalExtraWidth = 0
-                local ExtraBtn, ExtraBtn2, TBtn, GearBtn
 
                 if hasExtra then
-                    ExtraBtn = Instance.new("TextButton")
+                    local ExtraBtn = Instance.new("TextButton")
                     ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
-                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 74), 0.5, -12)
+                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
                     ExtraBtn.BackgroundColor3 = Themes.Action
                     ExtraBtn.Text = extraBtnText
                     ExtraBtn.Font = Enum.Font.GothamBold
@@ -5124,9 +5092,9 @@ function VoidLib:CreateWindow()
                 end
 
                 if hasExtra2 then
-                    ExtraBtn2 = Instance.new("TextButton")
+                    local ExtraBtn2 = Instance.new("TextButton")
                     ExtraBtn2.Size = UDim2.new(0, 84, 0, 24)
-                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 88), 0.5, -12)
+                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
                     ExtraBtn2.Font = Enum.Font.GothamBold
@@ -5144,19 +5112,10 @@ function VoidLib:CreateWindow()
                 end
 
                 TLab.TextWrapped = true
-                local function resizeRow(compact)
-                    local stacked = compact and totalExtraWidth > 0
-                    TFrame.Size = UDim2.new(1,0,0,stacked and 76 or 44)
-                    TLab.Size = UDim2.new(1,-(rightOffset + (stacked and 0 or totalExtraWidth) + 16),0,stacked and 36 or 44)
-                    local y = stacked and 18 or 22
-                    TBtn.Position = UDim2.new(1,-50,0,y-12)
-                    if GearBtn then GearBtn.Position = UDim2.new(1,-80,0,y-12) end
-                    if ExtraBtn then ExtraBtn.Position = stacked and UDim2.fromOffset(10,42) or UDim2.new(1,-(rightOffset+78),0.5,-12) end
-                    if ExtraBtn2 then ExtraBtn2.Position = stacked and UDim2.fromOffset(88,42) or UDim2.new(1,-(rightOffset+totalExtraWidth),0.5,-12) end
-                end
-                table.insert(Window.Rows,resizeRow)
-                
-                TBtn = Instance.new("TextButton")
+                TFrame.Size = UDim2.new(1,0,0,44)
+                TLab.Size = UDim2.new(1,-(rightOffset + totalExtraWidth + 16),1,0)
+
+                local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
                 TBtn.BackgroundColor3 = default and Themes.Action or Themes.Track
@@ -5174,6 +5133,7 @@ function VoidLib:CreateWindow()
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
 
                 local enabled = default
+                local GearBtn
                 local subWindowFrame = nil
 
                 if hasSub then
@@ -5254,9 +5214,7 @@ function VoidLib:CreateWindow()
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
                 if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
                 if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                table.insert(Window.Rows,function(compact)
-                    TFrame.Size = UDim2.new(1,0,0,compact and 54 or 44)
-                end)
+                TFrame.Size = UDim2.new(1,0,0,44)
                 TLab.TextWrapped = true
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Enum.Font.GothamMedium
@@ -5462,18 +5420,18 @@ function VoidLib:CreateWindow()
                 end
                 
                 Runtime:Connect(Track.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then 
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         dragging = true
                         update(input) 
                     end
                 end)
                 Runtime:Connect(UserInputService.InputChanged, function(input)
-                    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then 
+                    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
                         update(input) 
                     end
                 end)
                 Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then 
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         dragging = false 
                     end
                 end)
@@ -6076,7 +6034,6 @@ function VoidLib:CreateWindow()
     Runtime.ToggleMenu = function()
         if not welcomed then return end
         Main.Visible = not Main.Visible
-        if ToggleBtn then ToggleBtn.Visible = not Main.Visible end
         if not Main.Visible then
             showDialog(nil)
             ContextMenuFrame.Visible = false
@@ -6419,7 +6376,7 @@ do
 
             local connClick = Runtime:Connect(UIS.InputBegan, function(input, gpe)
                 if not ClickTPPLActive then return end
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
                     local mousePos = UIS:GetMouseLocation()
                     local camera = workspace.CurrentCamera
                     if not camera then return end
@@ -6954,7 +6911,6 @@ do
     InfoGroup:Button("ShiKopo", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 
-Win.Reflow()
 Notify("ShiKopo " .. Runtime.Version .. " Carregado!")
 Notify("Use [Right Shift] para abrir/fechar o Menu!")
 
