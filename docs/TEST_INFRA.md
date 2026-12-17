@@ -2,7 +2,7 @@
 
 Revisão de 25/10/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](tests/). Evidências da versão atual: [reports/2026-10-25-shikopo-lua/](reports/2026-10-25-shikopo-lua/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-10-25-shikopo-lua/](../reports/2026-10-25-shikopo-lua/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -16,12 +16,13 @@ A suíte completa está publicada em [tests/](tests/). Evidências da versão at
 ~~~powershell
 python -m pip install -r requirements-dev.txt
 python tests/setup_luau.py
+python tools/build.py --check
 python tests/run_all.py
 ~~~
 
 LUAU_BIN e LUAU_COMPILER permitem usar instalações existentes. Se o compilador não estiver disponível, a validação falha explicitamente; não aprova por substituição textual.
 
-run_all.py grava logs e results.json em .test-results, ou na pasta passada por --output. Ele também verifica a sintaxe Python.
+run_all.py grava logs e results.json em .test-results, ou na pasta passada por --output. Ele também verifica a sintaxe Python e confere a distribuição contra src/manifest.txt. Os fragmentos compartilham escopo e são compilados juntos em ShiKopo.lua. Os simuladores ficam em tests/mocks/ e os cenários em tests/integration/.
 
 ## Suítes presentes
 

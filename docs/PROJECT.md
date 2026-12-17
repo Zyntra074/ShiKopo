@@ -1,10 +1,10 @@
 # Estado real do ShiKopo — 2.1.2
 
-Atualizado em 25/10/2026.
+Estrutura atualizada em 17/12/2026.
 
 ## Arquitetura implementada
 
-A distribuição possui um arquivo principal único: ShiKopo.lua. A modularização física proposta anteriormente não foi executada. Os blocos internos permanecem no principal, para manter a distribuição em um arquivo.
+Os fontes em [src](../src/) são montados por [tools/build.py](../tools/build.py) em um único arquivo, [ShiKopo.lua](../ShiKopo.lua). A ordem preserva o escopo local de Bootstrap e a inicialização do runtime.
 
 O runtime compartilhado possui:
 
@@ -35,7 +35,7 @@ A interface e o ConfigManager ficam no mesmo arquivo. Existem cinco abas e 53 co
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
 | Testes nativos Luau e integração completa | 150 casos aprovados e quatro fontes Lua compilados |
-| Refatorar para arquivos modules/ e ui/ | Não implementado; não é pré-requisito desta revisão |
+| Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
 | Publicação em GitHub | Revisão 2.1.2 e suíte de testes publicadas em Zyntra074/ShiKopo, main |

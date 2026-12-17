@@ -5,10 +5,10 @@ import argparse, os, shutil, subprocess, tempfile, sys
 ROOT=Path(__file__).resolve().parent.parent
 
 def generate(source: Path) -> str:
-    mock=(ROOT/"tests/mock_roblox.lua").read_text(encoding="utf-8")
-    scheduler=(ROOT/"tests/mock_scheduler.lua").read_text(encoding="utf-8")
+    mock=(ROOT/"tests/mocks/mock_roblox.lua").read_text(encoding="utf-8")
+    scheduler=(ROOT/"tests/mocks/mock_scheduler.lua").read_text(encoding="utf-8")
     code=source.read_text(encoding="utf-8")
-    cases=(ROOT/"tests/test_cases.lua").read_text(encoding="utf-8")
+    cases=(ROOT/"tests/integration/test_cases.lua").read_text(encoding="utf-8")
     return (
         'local _G=getfenv(0)\n_G.warn=function(...) end\n'
         'local function createMock()\n'+mock+'\nend\n'

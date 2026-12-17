@@ -4,8 +4,8 @@ import argparse,json,subprocess,tempfile
 ROOT=Path(__file__).resolve().parent.parent
 
 def run(source:Path,luau:str,scenario:str):
-    mock=(ROOT/"tests/mock_roblox.lua").read_text(encoding="utf-8")
-    shim=(ROOT/"tests/mock_scheduler.lua").read_text(encoding="utf-8")
+    mock=(ROOT/"tests/mocks/mock_roblox.lua").read_text(encoding="utf-8")
+    shim=(ROOT/"tests/mocks/mock_scheduler.lua").read_text(encoding="utf-8")
     scene='getgenv().MinimapTerrain=true\n' if scenario=="mapa_vazio" else ""
     setup=""
     if scenario=="esp_20":

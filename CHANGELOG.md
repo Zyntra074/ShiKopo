@@ -1,5 +1,10 @@
 # Changelog
 
+## 17/12/2026 — Organização dos fontes
+
+- Separados runtime, módulos e interface em src/. A distribuição 2.1.2 permanece idêntica.
+- Adicionada montagem reproduzível com conferência na suíte. Documentação em docs/, simuladores em tests/mocks/ e cenários em tests/integration/.
+
 ## Em estudo — nova interface do ShiKopo
 
 - Adicionado protótipo visual com variantes Workspace e Compacto, inspirado nas referências fornecidas pelo proprietário.

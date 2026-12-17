@@ -92,22 +92,29 @@ Por solicitação do proprietário em 25/10/2026, o GitHub é a fonte oficial do
 
 A suíte está em [tests/](tests/). A validação atual está em [reports/2026-10-25-shikopo-lua/](reports/2026-10-25-shikopo-lua/); a troca da marca foi validada em [reports/2026-10-25-shikopo/](reports/2026-10-25-shikopo/); a entrega anterior permanece como evidência histórica em [reports/2026-10-25/](reports/2026-10-25/).
 
-## Estrutura real
+## Mapa do repositório
 
-- ShiKopo.lua: runtime, 12 blocos funcionais, persistência e interface.
-- tests/mock_roblox.lua: tipos e serviços básicos simulados.
-- tests/mock_scheduler.lua: tempo virtual, entrada e consultas espaciais para integração.
-- tests/test_cases.lua: 59 cenários de integração.
-- tests/test_hub.py: executa o programa completo em Luau nativo.
-- tests/run_all.py: executa todas as suítes.
-- tests/verify_syntax.py: usa luau-compile sem modificar o fonte.
-- tests/test_syntax_regressions.py: regressões do verificador.
-- tests/benchmark_hub.py: comparação de contadores entre duas versões.
-- tests/setup_luau.py: instalação opcional do compilador oficial fixado para testes Windows.
-- requirements-dev.txt: dependências dos testes antigos.
-- PROJECT.md, TEST_INFRA.md e CHANGELOG.md: estado do projeto e validação.
+| Caminho | Conteúdo |
+|---|---|
+| [ShiKopo.lua](ShiKopo.lua) | Distribuição pronta para uso |
+| [src/runtime](src/runtime/) | Ciclo de vida, inicialização e registro dos módulos |
+| [src/modules](src/modules/) | 12 componentes em combat, player, shared e visual |
+| [src/ui](src/ui/) | Janela, favoritos, controles, persistência e cinco abas |
+| [tests](tests/) | Suítes Python, simuladores em mocks/ e cenários em integration/ |
+| [docs](docs/) | [Arquitetura](docs/PROJECT.md), [testes](docs/TEST_INFRA.md) e [histórico de correções](docs/CORRECOES_E_DESEMPENHO.md) |
+| [reports](reports/) | Resultados históricos por versão |
+| [prototypes](prototypes/) | Estudos de interface independentes da distribuição |
 
-Não existem diretórios modules/ ou ui/ nesta distribuição.
+## Editar e montar
+
+Edite os fragmentos em [src](src/). Cada arquivo `.luau.inc` participa do mesmo programa Luau. A ordem em [manifest.txt](src/manifest.txt) preserva variáveis locais e funções que atravessam arquivos. Para adicionar um fragmento, registre o caminho uma vez no manifesto.
+
+~~~powershell
+python tools/build.py
+python tools/build.py --check
+~~~
+
+O primeiro comando atualiza a distribuição. O segundo confere os bytes sem gravar. Versione os fontes e a distribuição juntos. O [histórico de alterações](CHANGELOG.md) registra as mudanças de estrutura.
 
 ## Executar testes de desenvolvimento
 

@@ -18,6 +18,8 @@ def main():
         if not any(part in {".tools",".venv","__pycache__"} for part in file.parts):
             ast.parse(file.read_text(encoding="utf-8"),filename=str(file))
     commands=[
+        ("bundle",["tools/build.py","--check"]),
+        ("build_regressions",["-m","unittest","discover","-s","tests","-p","test_build.py","-v"]),
         ("smoke",["tests/run_tests.py"]),
         ("challenger_m1",["tests/test_challenger_m1.py"]),
         ("challenger_probe",["tests/test_challenger_probe.py"]),

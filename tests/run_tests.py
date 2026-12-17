@@ -21,7 +21,7 @@ def run_mock_engine_smoke_test() -> tuple[int, int, list[str]]:
     Initializes lupa Lua VM, injects mock_roblox.lua, and verifies all features.
     Returns (passed_count, failed_count, error_messages).
     """
-    mock_file = REPO_ROOT / "tests" / "mock_roblox.lua"
+    mock_file = REPO_ROOT / "tests" / "mocks" / "mock_roblox.lua"
     if not mock_file.exists():
         return 0, 1, [f"Mock file not found: {mock_file}"]
 

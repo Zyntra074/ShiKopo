@@ -38,7 +38,7 @@ def run_deep_probes():
     print("==================================================")
 
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
-    mock_path = REPO_ROOT / "tests" / "mock_roblox.lua"
+    mock_path = REPO_ROOT / "tests" / "mocks" / "mock_roblox.lua"
     mock_code = mock_path.read_text(encoding="utf-8")
     lua.execute(mock_code)
 

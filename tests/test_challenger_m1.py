@@ -3,7 +3,7 @@
 tests/test_challenger_m1.py
 Empirical Challenger Test Suite for Milestone 1.
 Tests:
-  1. tests/mock_roblox.lua
+  1. tests/mocks/mock_roblox.lua
      - CFrame multiplications (associativity, identity, composition, stress)
      - CFrame inverse calculations (cf * cf:Inverse() == Identity, precision drift)
      - WorldToViewportPoint edge cases (behind camera, near plane, center, outside FOV left/right/top/bottom)
@@ -49,7 +49,7 @@ def run_challenger_tests():
     print("==================================================")
 
     # Load Lua VM with mock_roblox.lua
-    mock_path = TESTS_DIR / "mock_roblox.lua"
+    mock_path = TESTS_DIR / "mocks" / "mock_roblox.lua"
     if not mock_path.exists():
         results.record_fail("Setup", f"mock_roblox.lua not found at {mock_path}")
         return results

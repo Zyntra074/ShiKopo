@@ -1,6 +1,6 @@
 # Correções e desempenho — ShiKopo 2.1.0
 
-Entrega original local de **25/10/2026**, agora publicada com os testes em `Zyntra074/ShiKopo`. Evidências: [reports/2026-10-25/](reports/2026-10-25/).
+Entrega original local de **25/10/2026**, agora publicada com os testes em `Zyntra074/ShiKopo`. Evidências: [reports/2026-10-25/](../reports/2026-10-25/).
 
 > Registro da revisão 2.1.0. A renomeação para ShiKopo 2.1.1 e seus 150 testes estão documentados no CHANGELOG.md e em reports/2026-10-25-shikopo/. Os hashes e contadores abaixo descrevem a revisão original.
 
@@ -172,7 +172,7 @@ Na entrega original, os logs e contadores foram guardados localmente em:
 - demais logs das suítes;
 - diff do principal e manifesto de integridade.
 
-Para esta publicação, os testes e o benchmark foram reexecutados. Seus resultados atuais estão em [reports/2026-10-25/](reports/2026-10-25/), com logs, contadores e manifesto dos arquivos publicados. A cópia original e as ferramentas intermediárias continuam no arquivo local e não são dependências da distribuição.
+Para esta publicação, os testes e o benchmark foram reexecutados. Seus resultados atuais estão em [reports/2026-10-25/](../reports/2026-10-25/), com logs, contadores e manifesto dos arquivos publicados. A cópia original e as ferramentas intermediárias continuam no arquivo local e não são dependências da distribuição.
 
 A análise estática adicional não encontrou globais acidentais fora dos nomes esperados do Roblox/executor. O analisador Luau isolado não possui os tipos Roblox: seus diagnósticos de tipos/serviços não foram apresentados como validação tipada completa.
 
