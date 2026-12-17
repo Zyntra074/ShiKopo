@@ -13,7 +13,7 @@ local Style = {
     Font = {Body=Enum.Font.Gotham, Control=Enum.Font.GothamMedium, Title=Enum.Font.GothamBold},
     Size = {Micro=10, Caption=11, Detail=12, Body=12, Control=13, Brand=17, Heading=21},
     Radius = {Panel=8, Control=5},
-    Gap = {Row=2, Section=8, Inset=5, Header=25},
+    Gap = {Row=1, Section=6, Inset=4, Header=22},
     Motion = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     Names = {"Iris", "Jade", "Rosa"},
     Palettes = {

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.2", Alive = true, Initializing = true,
+    Version = "2.7.3", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2729,7 +2729,7 @@ local Style = {
     Font = {Body=Enum.Font.Gotham, Control=Enum.Font.GothamMedium, Title=Enum.Font.GothamBold},
     Size = {Micro=10, Caption=11, Detail=12, Body=12, Control=13, Brand=17, Heading=21},
     Radius = {Panel=8, Control=5},
-    Gap = {Row=2, Section=8, Inset=5, Header=25},
+    Gap = {Row=1, Section=6, Inset=4, Header=22},
     Motion = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     Names = {"Iris", "Jade", "Rosa"},
     Palettes = {
@@ -3165,7 +3165,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1,-248,0,42)
+    MainTopDragBar.Size = UDim2.new(1,-170,0,36)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -3268,13 +3268,13 @@ function VoidLib:CreateWindow()
     end)
 
     local Header = panel(Main,"Header",Themes.Sidebar,10)
-    Header.Size = UDim2.new(1,0,0,42)
+    Header.Size = UDim2.new(1,0,0,36)
     local rule = panel(Header,"Divider",Themes.Border)
     rule.Size = UDim2.new(1,0,0,1)
     rule.Position = UDim2.new(0,0,1,-1)
     local Brand = panel(Header,"Brand",Themes.Action,8)
     Style.paint(Brand,"BackgroundColor3","Action")
-    Brand.Position = UDim2.fromOffset(12,8)
+    Brand.Position = UDim2.fromOffset(8,5)
     Brand.Size = UDim2.fromOffset(26,26)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
@@ -3284,19 +3284,19 @@ function VoidLib:CreateWindow()
         slash.Rotation = 24
     end
     local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
-    Title.Position = UDim2.fromOffset(46,6)
+    Title.Position = UDim2.fromOffset(40,3)
     Title.Size = UDim2.fromOffset(80,30)
     local version = label(Header,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
-    version.Position = UDim2.fromOffset(128,13)
-    version.Size = UDim2.fromOffset(64,16)
+    version.Position = UDim2.fromOffset(119,10)
+    version.Size = UDim2.fromOffset(46,16)
     local TabContainer = panel(Main,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
 
     -- Profile Section
     local Profile = Instance.new("Frame")
     Profile.Name = "Profile"
-    Profile.Size = UDim2.fromOffset(150,40)
-    Profile.Position = UDim2.new(1,-403,0,1)
+    Profile.Size = UDim2.fromOffset(120,34)
+    Profile.Position = UDim2.new(1,-290,0,1)
     Profile.BackgroundTransparency = 1
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
@@ -3371,7 +3371,7 @@ function VoidLib:CreateWindow()
     minimize.TextSize = Style.Size.Heading
     minimize.TextColor3 = Themes.TextDim
     minimize.BackgroundColor3 = Themes.Element
-    minimize.Size = UDim2.fromOffset(32,32)
+    minimize.Size = UDim2.fromOffset(26,26)
     minimize.Parent = Main
     local mc = Instance.new("UICorner")
     mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
@@ -3409,35 +3409,29 @@ function VoidLib:CreateWindow()
     end)
 
     TabContainer.Size = UDim2.new(1,-20,0,28)
-    TabContainer.Position = UDim2.fromOffset(12,46)
-    Pages.Position = UDim2.fromOffset(6,80)
-    Pages.Size = UDim2.new(1,-8,1,-80)
-    filter.Size = UDim2.fromOffset(188,28)
-    filter.Position = UDim2.new(1,-242,0,7)
-    minimize.Position = UDim2.new(1,-46,0,5)
+    TabContainer.Position = UDim2.fromOffset(12,38)
+    Pages.BackgroundTransparency = 1
+    Pages.Position = UDim2.fromOffset(3,68)
+    Pages.Size = UDim2.new(1,-4,1,-68)
+    filter.Size = UDim2.fromOffset(124,24)
+    filter.Position = UDim2.new(1,-164,0,6)
+    minimize.Position = UDim2.new(1,-34,0,5)
 
-    -- Keep the tab row still while the lower edge follows the active page.
-    function Window.FitPage(contentHeight)
-        local height = math.clamp(contentHeight+90,216,Window.MaxHeight)
-        if height==Main.Size.Y.Offset then return end
-        Main.Size = UDim2.fromOffset(Main.Size.X.Offset,height)
-        contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
-    end
-
+    -- Only the viewport sizes the panel. Content changes affect the scroll canvas.
     local function reflow()
         local w,h = viewport()
-        local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
-        local width = math.clamp(math.floor((w-16)/scale),620,764)
-        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,440)
-        Window.MaxHeight = height
+        local width = 456
+        local available = math.max(1,h-desk.top-8)
+        local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
+        local scale = math.min(1,(w-16)/width,available/416)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
-        Window.Wide = w>=776
         for _,tab in ipairs(Window.Tabs) do tab.Layout() end
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else
-            contain(Main,math.floor((w-width*scale)/2),math.floor((h+desk.top-height*scale)/2))
+            local x = desk.centered and (w-width*scale)/2 or w-width*scale-16
+            contain(Main,math.floor(x),math.floor((h+desk.top-height*scale)/2))
         end
         if desk.mini then
             center(desk.mini,220,100)
@@ -4264,12 +4258,12 @@ function VoidLib:CreateWindow()
         resize()
     end
 
-    local function sizeSelection(frame, added, layout, open, count)
+    local function sizeSelection(frame, added, layout, open, count, rowHeight)
         local height = count>0 and layout.AbsoluteContentSize.Y or 0
         added.Visible = count>0
         added.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y)
         added.Size = UDim2.new(1,-20,0,math.min(height,150))
-        local y = open and 156 or 32
+        local y = rowHeight + (open and 124 or 0)
         added.Position = UDim2.fromOffset(10,y)
         frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+(count>0 and 4 or 0))
     end
@@ -4311,7 +4305,7 @@ function VoidLib:CreateWindow()
         local slot = #Window.Tabs
         TabBtn.Position = UDim2.new(slot/5,0,0,0)
         TabBtn.Size = UDim2.new(0.2,-4,0,28)
-        TabBtn.TextSize = Style.Size.Body
+        TabBtn.TextSize = Style.Size.Caption
         TabBtn.BorderSizePixel = 0
         TabBtn.BackgroundTransparency = 1
         TabBtn.TextColor3 = Themes.TextDim
@@ -4320,10 +4314,10 @@ function VoidLib:CreateWindow()
         Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
-        pad.PaddingLeft = UDim.new(0,36)
+        pad.PaddingLeft = UDim.new(0,28)
         pad.Parent = TabBtn
         local index = drawIcon(TabBtn,name)
-        index.Position = UDim2.new(0,-27,0.5,-9)
+        index.Position = UDim2.new(0,-24,0.5,-9)
         TabBtn.AutoButtonColor = false
         local function hover(active)
             if Window.Active and Window.Active.Btn == TabBtn then return end
@@ -4336,8 +4330,8 @@ function VoidLib:CreateWindow()
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
         Style.paint(line,"BackgroundColor3","Accent")
         line.Visible = false
-        line.Size = UDim2.new(1,16,0,2)
-        line.Position = UDim2.new(0,-26,1,-2)
+        line.Size = UDim2.new(1,18,0,2)
+        line.Position = UDim2.new(0,-23,1,-2)
         local TabCorner = Instance.new("UICorner")
         TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
@@ -4361,7 +4355,7 @@ function VoidLib:CreateWindow()
             for _,group in ipairs(TabObj.Groups) do
                 if group.Visible then sides[TabObj.Columns[group]] = true end
             end
-            local split = Window.Wide and sides[1] and sides[2]
+            local split = sides[1] and sides[2]
             local left,rightInset = 2,10
             local margins = left+rightInset
             local halfOffset = (margins+gap)/2
@@ -4377,7 +4371,6 @@ function VoidLib:CreateWindow()
             end
             local contentHeight = math.max(nextY[1],nextY[2])
             TabPage.CanvasSize = UDim2.fromOffset(0,contentHeight)
-            if Window.Active==TabObj then Window.FitPage(contentHeight) end
         end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
@@ -4398,7 +4391,7 @@ function VoidLib:CreateWindow()
                 t.Line.Visible = selected
                 if selected then
                     t.Line.Size = UDim2.fromOffset(0,2)
-                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,16,0,2)}):Play()
+                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,18,0,2)}):Play()
                 end
             end
             filter.Text = ""
@@ -4460,7 +4453,7 @@ function VoidLib:CreateWindow()
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
                 local EFrame = Instance.new("Frame")
-                EFrame.Size = UDim2.new(1, 0, 0, 32)
+                EFrame.Size = UDim2.new(1, 0, 0, 30)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
@@ -5260,7 +5253,7 @@ function VoidLib:CreateWindow()
                     local sIsDropdownOpen = false
 
                     local function SUpdateSize()
-                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems)
+                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems,32)
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
@@ -5393,16 +5386,17 @@ function VoidLib:CreateWindow()
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
-                local totalExtraWidth = 0
+                local actions = hasExtra or hasExtra2
 
                 if hasExtra then
                     local ExtraBtn = Instance.new("TextButton")
-                    ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
-                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
+                    ExtraBtn.Size = UDim2.new(0, 72, 0, 24)
+                    ExtraBtn.Position = UDim2.new(1, -78, 0, 28)
                     Style.paint(ExtraBtn,"BackgroundColor3","Action")
                     ExtraBtn.Text = extraBtnText
                     ExtraBtn.Font = Style.Font.Title
@@ -5416,13 +5410,12 @@ function VoidLib:CreateWindow()
                     Runtime:Connect(ExtraBtn.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtnCallback)
                     end)
-                    totalExtraWidth = 78
                 end
 
                 if hasExtra2 then
                     local ExtraBtn2 = Instance.new("TextButton")
                     ExtraBtn2.Size = UDim2.new(0, 84, 0, 24)
-                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
+                    ExtraBtn2.Position = UDim2.new(1, -168, 0, 28)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
                     ExtraBtn2.Font = Style.Font.Title
@@ -5436,16 +5429,14 @@ function VoidLib:CreateWindow()
                     Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtn2Callback, ExtraBtn2)
                     end)
-                    totalExtraWidth = totalExtraWidth + 92
                 end
 
-                TLab.TextWrapped = true
-                TFrame.Size = UDim2.new(1,0,0,32)
-                TLab.Size = UDim2.new(1,-(rightOffset + totalExtraWidth + 16),1,0)
+                TFrame.Size = UDim2.new(1,0,0,actions and 56 or 28)
+                TLab.Size = UDim2.new(1,-(rightOffset + 16),0,28)
 
                 local TBtn = Instance.new("TextButton")
-                TBtn.Size = UDim2.new(0, 40, 0, 24)
-                TBtn.Position = UDim2.new(1, -50, 0.5, -12)
+                TBtn.Size = UDim2.new(0, 34, 0, 24)
+                TBtn.Position = UDim2.new(1, -38, 0, 2)
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -5459,7 +5450,7 @@ function VoidLib:CreateWindow()
                 if hasSub then
                     GearBtn = Instance.new("ImageButton")
                     GearBtn.Size = UDim2.new(0, 24, 0, 24)
-                    GearBtn.Position = UDim2.new(1, -80, 0.5, -12)
+                    GearBtn.Position = UDim2.new(1, -66, 0, 2)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
@@ -5527,24 +5518,24 @@ function VoidLib:CreateWindow()
                 local TFrame = CreateElementFrame(text)
                 local hasSub = type(subConfigCallback) == "function"
                 
-                local rightOffset = hasSub and 140 or 112
+                local rightOffset = hasSub and 118 or 94
                 local TLab = Instance.new("TextLabel")
                 TLab.Text = text
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
                 if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
                 if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                TFrame.Size = UDim2.new(1,0,0,32)
-                TLab.TextWrapped = true
+                TFrame.Size = UDim2.new(1,0,0,40)
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
                 local KeyBtn = Instance.new("TextButton")
-                KeyBtn.Size = UDim2.new(0, 54, 0, 24)
+                KeyBtn.Size = UDim2.new(0, 48, 0, 24)
                 KeyBtn.TextTruncate = Enum.TextTruncate.AtEnd
                 KeyBtn.Position = UDim2.new(1, -rightOffset, 0.5, -12)
                 Style.paint(KeyBtn,"BackgroundColor3","Field")
@@ -5565,8 +5556,8 @@ function VoidLib:CreateWindow()
                 end)
 
                 local TBtn = Instance.new("TextButton")
-                TBtn.Size = UDim2.new(0, 40, 0, 24)
-                TBtn.Position = UDim2.new(1, -50, 0.5, -12)
+                TBtn.Size = UDim2.new(0, 34, 0, 24)
+                TBtn.Position = UDim2.new(1, -38, 0.5, -12)
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -5580,7 +5571,7 @@ function VoidLib:CreateWindow()
                 if hasSub then
                     GearBtn = Instance.new("ImageButton")
                     GearBtn.Size = UDim2.new(0, 24, 0, 24)
-                    GearBtn.Position = UDim2.new(1, -80, 0.5, -12)
+                    GearBtn.Position = UDim2.new(1, -66, 0.5, -12)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
@@ -5720,7 +5711,8 @@ function VoidLib:CreateWindow()
                 ILab.BackgroundTransparency = 1
                 ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = Style.Size.Body
+                ILab.TextSize = Style.Size.Caption
+                ILab.TextWrapped = true
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -5800,7 +5792,8 @@ function VoidLib:CreateWindow()
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = AFrame
                 
@@ -5854,7 +5847,8 @@ function VoidLib:CreateWindow()
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = BFrame
 
@@ -5886,13 +5880,13 @@ function VoidLib:CreateWindow()
             
             function GroupObj:Dropdown(text, options, default, callback)
                 local DFrame = CreateElementFrame()
-                DFrame.Size = UDim2.new(1, 0, 0, 32) -- Default height closed
+                DFrame.Size = UDim2.new(1, 0, 0, 46) -- Default height closed
                 DFrame.ClipsDescendants = true
                 DFrame.ZIndex = 5 -- Higher ZIndex for dropdown
 
                 local DLab = Instance.new("TextLabel")
                 DLab.Text = text
-                DLab.Size = UDim2.new(0, 116, 0, 32)
+                DLab.Size = UDim2.new(1, -16, 0, 18)
                 DLab.Position = UDim2.new(0, 8, 0, 0)
                 DLab.BackgroundTransparency = 1
                 DLab.Font = Style.Font.Control
@@ -5905,8 +5899,8 @@ function VoidLib:CreateWindow()
                 local currentOption = default or options[1] or "..."
                 
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1, -132, 0, 24)
-                DropBtn.Position = UDim2.fromOffset(126,4)
+                DropBtn.Size = UDim2.new(1, -12, 0, 24)
+                DropBtn.Position = UDim2.fromOffset(6,18)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. tostring(currentOption)
                 DropBtn.Font = Style.Font.Body
@@ -5921,7 +5915,7 @@ function VoidLib:CreateWindow()
                 -- Container for list
                 local ListFrame = Instance.new("ScrollingFrame")
                 ListFrame.Size = UDim2.new(1, -20, 0, 100)
-                ListFrame.Position = UDim2.new(0, 10, 0, 32) -- Under the button
+                ListFrame.Position = UDim2.new(0, 10, 0, 46) -- Under the button
                 ListFrame.BackgroundColor3 = Themes.Field
                 ListFrame.BorderSizePixel = 0
                 ListFrame.ScrollBarThickness = 2
@@ -5981,7 +5975,7 @@ function VoidLib:CreateWindow()
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            DFrame.Size = UDim2.new(1,0,0,32)
+                            DFrame.Size = UDim2.new(1,0,0,46)
                             
                         end)
                     end
@@ -5992,10 +5986,10 @@ function VoidLib:CreateWindow()
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        DFrame.Size = UDim2.new(1,0,0,136)
+                        DFrame.Size = UDim2.new(1,0,0,150)
                     else
                         ListFrame.Visible = false
-                        DFrame.Size = UDim2.new(1,0,0,32)
+                        DFrame.Size = UDim2.new(1,0,0,46)
                     end
                 end)
                 
@@ -6010,13 +6004,13 @@ function VoidLib:CreateWindow()
 
             function GroupObj:InteractiveList(text, getOptionsFunc, onAdd, onRemove)
                 local IFrame = CreateElementFrame()
-                IFrame.Size = UDim2.new(1, 0, 0, 32) -- Initial size
+                IFrame.Size = UDim2.new(1, 0, 0, 46) -- Initial size
                 IFrame.ClipsDescendants = true
                 IFrame.ZIndex = 4
 
                 local ILab = Instance.new("TextLabel")
                 ILab.Text = text
-                ILab.Size = UDim2.new(0, 116, 0, 32)
+                ILab.Size = UDim2.new(1, -16, 0, 18)
                 ILab.Position = UDim2.new(0, 8, 0, 0)
                 ILab.BackgroundTransparency = 1
                 ILab.Font = Style.Font.Control
@@ -6029,8 +6023,8 @@ function VoidLib:CreateWindow()
                 -- Dropdown for selection
                 local selectedPlayer = "Selecionar..."
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1,-214,0,24)
-                DropBtn.Position = UDim2.fromOffset(126,4)
+                DropBtn.Size = UDim2.new(1,-86,0,24)
+                DropBtn.Position = UDim2.fromOffset(6,18)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. selectedPlayer
                 DropBtn.Font = Style.Font.Body
@@ -6044,12 +6038,12 @@ function VoidLib:CreateWindow()
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
-                AddBtn.Size = UDim2.fromOffset(76,24)
-                AddBtn.Position = UDim2.new(1,-82,0,4)
+                AddBtn.Size = UDim2.fromOffset(70,24)
+                AddBtn.Position = UDim2.new(1,-76,0,18)
                 Style.paint(AddBtn,"BackgroundColor3","Action")
                 AddBtn.Text = "Adicionar"
                 AddBtn.Font = Style.Font.Title
-                AddBtn.TextSize = Style.Size.Detail
+                AddBtn.TextSize = Style.Size.Caption
                 AddBtn.TextColor3 = Themes.Text
                 AddBtn.Parent = IFrame
                 Parts.feedback(AddBtn,"action")
@@ -6058,7 +6052,7 @@ function VoidLib:CreateWindow()
                 -- Added Items List Container
                 local AddedList = Instance.new("ScrollingFrame")
                 AddedList.Size = UDim2.new(1, -20, 0, 0) -- Height dynamic
-                AddedList.Position = UDim2.new(0, 10, 0, 32)
+                AddedList.Position = UDim2.new(0, 10, 0, 46)
                 AddedList.BackgroundTransparency = 1
                 AddedList.BorderSizePixel = 0
                 AddedList.ScrollBarThickness = 2
@@ -6068,7 +6062,7 @@ function VoidLib:CreateWindow()
                 -- Dropdown List (Options)
                 local DList = Instance.new("ScrollingFrame")
                 DList.Size = UDim2.new(1,-20,0,120)
-                DList.Position = UDim2.new(0, 10, 0, 32)
+                DList.Position = UDim2.new(0, 10, 0, 46)
                 DList.BackgroundColor3 = Themes.Field
                 DList.Visible = false
                 DList.ZIndex = 20
@@ -6082,7 +6076,7 @@ function VoidLib:CreateWindow()
                 local isDropdownOpen = false
                 
                 local function UpdateSize()
-                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems)
+                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems,46)
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)
@@ -6385,6 +6379,7 @@ function VoidLib:CreateWindow()
         end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
         tool("Center","Centralizar",134,function()
             desk.moved = {}
+            desk.centered = true
             resizeWindow()
         end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)

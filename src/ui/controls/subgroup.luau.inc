@@ -690,7 +690,7 @@
                     local sIsDropdownOpen = false
 
                     local function SUpdateSize()
-                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems)
+                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems,32)
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)

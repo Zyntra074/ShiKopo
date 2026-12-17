@@ -23,16 +23,17 @@
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
-                local totalExtraWidth = 0
+                local actions = hasExtra or hasExtra2
 
                 if hasExtra then
                     local ExtraBtn = Instance.new("TextButton")
-                    ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
-                    ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
+                    ExtraBtn.Size = UDim2.new(0, 72, 0, 24)
+                    ExtraBtn.Position = UDim2.new(1, -78, 0, 28)
                     Style.paint(ExtraBtn,"BackgroundColor3","Action")
                     ExtraBtn.Text = extraBtnText
                     ExtraBtn.Font = Style.Font.Title
@@ -46,13 +47,12 @@
                     Runtime:Connect(ExtraBtn.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtnCallback)
                     end)
-                    totalExtraWidth = 78
                 end
 
                 if hasExtra2 then
                     local ExtraBtn2 = Instance.new("TextButton")
                     ExtraBtn2.Size = UDim2.new(0, 84, 0, 24)
-                    ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
+                    ExtraBtn2.Position = UDim2.new(1, -168, 0, 28)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
                     ExtraBtn2.Font = Style.Font.Title
@@ -66,16 +66,14 @@
                     Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtn2Callback, ExtraBtn2)
                     end)
-                    totalExtraWidth = totalExtraWidth + 92
                 end
 
-                TLab.TextWrapped = true
-                TFrame.Size = UDim2.new(1,0,0,32)
-                TLab.Size = UDim2.new(1,-(rightOffset + totalExtraWidth + 16),1,0)
+                TFrame.Size = UDim2.new(1,0,0,actions and 56 or 28)
+                TLab.Size = UDim2.new(1,-(rightOffset + 16),0,28)
 
                 local TBtn = Instance.new("TextButton")
-                TBtn.Size = UDim2.new(0, 40, 0, 24)
-                TBtn.Position = UDim2.new(1, -50, 0.5, -12)
+                TBtn.Size = UDim2.new(0, 34, 0, 24)
+                TBtn.Position = UDim2.new(1, -38, 0, 2)
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -89,7 +87,7 @@
                 if hasSub then
                     GearBtn = Instance.new("ImageButton")
                     GearBtn.Size = UDim2.new(0, 24, 0, 24)
-                    GearBtn.Position = UDim2.new(1, -80, 0.5, -12)
+                    GearBtn.Position = UDim2.new(1, -66, 0, 2)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
@@ -157,24 +155,24 @@
                 local TFrame = CreateElementFrame(text)
                 local hasSub = type(subConfigCallback) == "function"
                 
-                local rightOffset = hasSub and 140 or 112
+                local rightOffset = hasSub and 118 or 94
                 local TLab = Instance.new("TextLabel")
                 TLab.Text = text
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
                 if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
                 if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                TFrame.Size = UDim2.new(1,0,0,32)
-                TLab.TextWrapped = true
+                TFrame.Size = UDim2.new(1,0,0,40)
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
                 local KeyBtn = Instance.new("TextButton")
-                KeyBtn.Size = UDim2.new(0, 54, 0, 24)
+                KeyBtn.Size = UDim2.new(0, 48, 0, 24)
                 KeyBtn.TextTruncate = Enum.TextTruncate.AtEnd
                 KeyBtn.Position = UDim2.new(1, -rightOffset, 0.5, -12)
                 Style.paint(KeyBtn,"BackgroundColor3","Field")
@@ -195,8 +193,8 @@
                 end)
 
                 local TBtn = Instance.new("TextButton")
-                TBtn.Size = UDim2.new(0, 40, 0, 24)
-                TBtn.Position = UDim2.new(1, -50, 0.5, -12)
+                TBtn.Size = UDim2.new(0, 34, 0, 24)
+                TBtn.Position = UDim2.new(1, -38, 0.5, -12)
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -210,7 +208,7 @@
                 if hasSub then
                     GearBtn = Instance.new("ImageButton")
                     GearBtn.Size = UDim2.new(0, 24, 0, 24)
-                    GearBtn.Position = UDim2.new(1, -80, 0.5, -12)
+                    GearBtn.Position = UDim2.new(1, -66, 0.5, -12)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
@@ -350,7 +348,8 @@
                 ILab.BackgroundTransparency = 1
                 ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = Style.Size.Body
+                ILab.TextSize = Style.Size.Caption
+                ILab.TextWrapped = true
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -430,7 +429,8 @@
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = AFrame
                 
@@ -484,7 +484,8 @@
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = Style.Size.Body
+                TLab.TextSize = Style.Size.Caption
+                TLab.TextWrapped = true
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = BFrame
 
@@ -516,13 +517,13 @@
             
             function GroupObj:Dropdown(text, options, default, callback)
                 local DFrame = CreateElementFrame()
-                DFrame.Size = UDim2.new(1, 0, 0, 32) -- Default height closed
+                DFrame.Size = UDim2.new(1, 0, 0, 46) -- Default height closed
                 DFrame.ClipsDescendants = true
                 DFrame.ZIndex = 5 -- Higher ZIndex for dropdown
 
                 local DLab = Instance.new("TextLabel")
                 DLab.Text = text
-                DLab.Size = UDim2.new(0, 116, 0, 32)
+                DLab.Size = UDim2.new(1, -16, 0, 18)
                 DLab.Position = UDim2.new(0, 8, 0, 0)
                 DLab.BackgroundTransparency = 1
                 DLab.Font = Style.Font.Control
@@ -535,8 +536,8 @@
                 local currentOption = default or options[1] or "..."
                 
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1, -132, 0, 24)
-                DropBtn.Position = UDim2.fromOffset(126,4)
+                DropBtn.Size = UDim2.new(1, -12, 0, 24)
+                DropBtn.Position = UDim2.fromOffset(6,18)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. tostring(currentOption)
                 DropBtn.Font = Style.Font.Body
@@ -551,7 +552,7 @@
                 -- Container for list
                 local ListFrame = Instance.new("ScrollingFrame")
                 ListFrame.Size = UDim2.new(1, -20, 0, 100)
-                ListFrame.Position = UDim2.new(0, 10, 0, 32) -- Under the button
+                ListFrame.Position = UDim2.new(0, 10, 0, 46) -- Under the button
                 ListFrame.BackgroundColor3 = Themes.Field
                 ListFrame.BorderSizePixel = 0
                 ListFrame.ScrollBarThickness = 2
@@ -611,7 +612,7 @@
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            DFrame.Size = UDim2.new(1,0,0,32)
+                            DFrame.Size = UDim2.new(1,0,0,46)
                             
                         end)
                     end
@@ -622,10 +623,10 @@
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        DFrame.Size = UDim2.new(1,0,0,136)
+                        DFrame.Size = UDim2.new(1,0,0,150)
                     else
                         ListFrame.Visible = false
-                        DFrame.Size = UDim2.new(1,0,0,32)
+                        DFrame.Size = UDim2.new(1,0,0,46)
                     end
                 end)
                 
@@ -640,13 +641,13 @@
 
             function GroupObj:InteractiveList(text, getOptionsFunc, onAdd, onRemove)
                 local IFrame = CreateElementFrame()
-                IFrame.Size = UDim2.new(1, 0, 0, 32) -- Initial size
+                IFrame.Size = UDim2.new(1, 0, 0, 46) -- Initial size
                 IFrame.ClipsDescendants = true
                 IFrame.ZIndex = 4
 
                 local ILab = Instance.new("TextLabel")
                 ILab.Text = text
-                ILab.Size = UDim2.new(0, 116, 0, 32)
+                ILab.Size = UDim2.new(1, -16, 0, 18)
                 ILab.Position = UDim2.new(0, 8, 0, 0)
                 ILab.BackgroundTransparency = 1
                 ILab.Font = Style.Font.Control
@@ -659,8 +660,8 @@
                 -- Dropdown for selection
                 local selectedPlayer = "Selecionar..."
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1,-214,0,24)
-                DropBtn.Position = UDim2.fromOffset(126,4)
+                DropBtn.Size = UDim2.new(1,-86,0,24)
+                DropBtn.Position = UDim2.fromOffset(6,18)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. selectedPlayer
                 DropBtn.Font = Style.Font.Body
@@ -674,12 +675,12 @@
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
-                AddBtn.Size = UDim2.fromOffset(76,24)
-                AddBtn.Position = UDim2.new(1,-82,0,4)
+                AddBtn.Size = UDim2.fromOffset(70,24)
+                AddBtn.Position = UDim2.new(1,-76,0,18)
                 Style.paint(AddBtn,"BackgroundColor3","Action")
                 AddBtn.Text = "Adicionar"
                 AddBtn.Font = Style.Font.Title
-                AddBtn.TextSize = Style.Size.Detail
+                AddBtn.TextSize = Style.Size.Caption
                 AddBtn.TextColor3 = Themes.Text
                 AddBtn.Parent = IFrame
                 Parts.feedback(AddBtn,"action")
@@ -688,7 +689,7 @@
                 -- Added Items List Container
                 local AddedList = Instance.new("ScrollingFrame")
                 AddedList.Size = UDim2.new(1, -20, 0, 0) -- Height dynamic
-                AddedList.Position = UDim2.new(0, 10, 0, 32)
+                AddedList.Position = UDim2.new(0, 10, 0, 46)
                 AddedList.BackgroundTransparency = 1
                 AddedList.BorderSizePixel = 0
                 AddedList.ScrollBarThickness = 2
@@ -698,7 +699,7 @@
                 -- Dropdown List (Options)
                 local DList = Instance.new("ScrollingFrame")
                 DList.Size = UDim2.new(1,-20,0,120)
-                DList.Position = UDim2.new(0, 10, 0, 32)
+                DList.Position = UDim2.new(0, 10, 0, 46)
                 DList.BackgroundColor3 = Themes.Field
                 DList.Visible = false
                 DList.ZIndex = 20
@@ -712,7 +713,7 @@
                 local isDropdownOpen = false
                 
                 local function UpdateSize()
-                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems)
+                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems,46)
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.3 · 17/12/2026
+
+- O painel abre à direita com 456 px de largura e altura estável durante a navegação. Centralizar e arrastar continuam disponíveis.
+- As duas colunas usam intervalos menores. Listas e ações adicionais têm uma linha própria.
+- Novos testes cobrem a posição inicial e a altura das cinco abas com filtro vazio.
+
 ## 2.7.2 · 17/12/2026
 
 - As abas ocupam toda a largura disponível após a remoção do contador de grupos.

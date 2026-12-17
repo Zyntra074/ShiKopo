@@ -49,12 +49,12 @@
         resize()
     end
 
-    local function sizeSelection(frame, added, layout, open, count)
+    local function sizeSelection(frame, added, layout, open, count, rowHeight)
         local height = count>0 and layout.AbsoluteContentSize.Y or 0
         added.Visible = count>0
         added.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y)
         added.Size = UDim2.new(1,-20,0,math.min(height,150))
-        local y = open and 156 or 32
+        local y = rowHeight + (open and 124 or 0)
         added.Position = UDim2.fromOffset(10,y)
         frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+(count>0 and 4 or 0))
     end
@@ -96,7 +96,7 @@
         local slot = #Window.Tabs
         TabBtn.Position = UDim2.new(slot/5,0,0,0)
         TabBtn.Size = UDim2.new(0.2,-4,0,28)
-        TabBtn.TextSize = Style.Size.Body
+        TabBtn.TextSize = Style.Size.Caption
         TabBtn.BorderSizePixel = 0
         TabBtn.BackgroundTransparency = 1
         TabBtn.TextColor3 = Themes.TextDim
@@ -105,10 +105,10 @@
         Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
-        pad.PaddingLeft = UDim.new(0,36)
+        pad.PaddingLeft = UDim.new(0,28)
         pad.Parent = TabBtn
         local index = drawIcon(TabBtn,name)
-        index.Position = UDim2.new(0,-27,0.5,-9)
+        index.Position = UDim2.new(0,-24,0.5,-9)
         TabBtn.AutoButtonColor = false
         local function hover(active)
             if Window.Active and Window.Active.Btn == TabBtn then return end
@@ -121,8 +121,8 @@
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
         Style.paint(line,"BackgroundColor3","Accent")
         line.Visible = false
-        line.Size = UDim2.new(1,16,0,2)
-        line.Position = UDim2.new(0,-26,1,-2)
+        line.Size = UDim2.new(1,18,0,2)
+        line.Position = UDim2.new(0,-23,1,-2)
         local TabCorner = Instance.new("UICorner")
         TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
@@ -146,7 +146,7 @@
             for _,group in ipairs(TabObj.Groups) do
                 if group.Visible then sides[TabObj.Columns[group]] = true end
             end
-            local split = Window.Wide and sides[1] and sides[2]
+            local split = sides[1] and sides[2]
             local left,rightInset = 2,10
             local margins = left+rightInset
             local halfOffset = (margins+gap)/2
@@ -162,7 +162,6 @@
             end
             local contentHeight = math.max(nextY[1],nextY[2])
             TabPage.CanvasSize = UDim2.fromOffset(0,contentHeight)
-            if Window.Active==TabObj then Window.FitPage(contentHeight) end
         end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
@@ -183,7 +182,7 @@
                 t.Line.Visible = selected
                 if selected then
                     t.Line.Size = UDim2.fromOffset(0,2)
-                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,16,0,2)}):Play()
+                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,18,0,2)}):Play()
                 end
             end
             filter.Text = ""
@@ -245,7 +244,7 @@
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
                 local EFrame = Instance.new("Frame")
-                EFrame.Size = UDim2.new(1, 0, 0, 32)
+                EFrame.Size = UDim2.new(1, 0, 0, 30)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame

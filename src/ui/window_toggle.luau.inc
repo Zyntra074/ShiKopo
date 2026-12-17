@@ -144,6 +144,7 @@
         end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
         tool("Center","Centralizar",134,function()
             desk.moved = {}
+            desk.centered = true
             resizeWindow()
         end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)

@@ -1,10 +1,10 @@
-# ShiKopo 2.7.2
+# ShiKopo 2.7.3
 
 ## Interface para desktop
 
-O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. A partir de 776 px de largura disponível, os grupos ocupam duas colunas com rolagem compartilhada. Em janelas menores, ficam em uma coluna. Na aba User, procure Alvo e TP Time no grupo Destino. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
+O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O painel vertical abre à direita com duas colunas e rolagem compartilhada. Use Centralizar ou arraste o cabeçalho para reposicioná-lo. Na aba User, procure Alvo e TP Time no grupo Destino. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
-- **Barra superior** mostra cinco ícones. Passe o mouse sobre um deles para ver o nome. A janela cresce ao abrir listas e encolhe quando sobra espaço.
+- **Barra superior** mostra cinco ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. **Right Shift** oculta ou restaura o menu junto com a barra. Favoritos pode permanecer aberto.
@@ -14,7 +14,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. A parti
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-selection/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-portrait/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

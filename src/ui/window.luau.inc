@@ -174,7 +174,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1,-248,0,42)
+    MainTopDragBar.Size = UDim2.new(1,-170,0,36)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -277,13 +277,13 @@ function VoidLib:CreateWindow()
     end)
 
     local Header = panel(Main,"Header",Themes.Sidebar,10)
-    Header.Size = UDim2.new(1,0,0,42)
+    Header.Size = UDim2.new(1,0,0,36)
     local rule = panel(Header,"Divider",Themes.Border)
     rule.Size = UDim2.new(1,0,0,1)
     rule.Position = UDim2.new(0,0,1,-1)
     local Brand = panel(Header,"Brand",Themes.Action,8)
     Style.paint(Brand,"BackgroundColor3","Action")
-    Brand.Position = UDim2.fromOffset(12,8)
+    Brand.Position = UDim2.fromOffset(8,5)
     Brand.Size = UDim2.fromOffset(26,26)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
@@ -293,19 +293,19 @@ function VoidLib:CreateWindow()
         slash.Rotation = 24
     end
     local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
-    Title.Position = UDim2.fromOffset(46,6)
+    Title.Position = UDim2.fromOffset(40,3)
     Title.Size = UDim2.fromOffset(80,30)
     local version = label(Header,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
-    version.Position = UDim2.fromOffset(128,13)
-    version.Size = UDim2.fromOffset(64,16)
+    version.Position = UDim2.fromOffset(119,10)
+    version.Size = UDim2.fromOffset(46,16)
     local TabContainer = panel(Main,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
 
     -- Profile Section
     local Profile = Instance.new("Frame")
     Profile.Name = "Profile"
-    Profile.Size = UDim2.fromOffset(150,40)
-    Profile.Position = UDim2.new(1,-403,0,1)
+    Profile.Size = UDim2.fromOffset(120,34)
+    Profile.Position = UDim2.new(1,-290,0,1)
     Profile.BackgroundTransparency = 1
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
@@ -380,7 +380,7 @@ function VoidLib:CreateWindow()
     minimize.TextSize = Style.Size.Heading
     minimize.TextColor3 = Themes.TextDim
     minimize.BackgroundColor3 = Themes.Element
-    minimize.Size = UDim2.fromOffset(32,32)
+    minimize.Size = UDim2.fromOffset(26,26)
     minimize.Parent = Main
     local mc = Instance.new("UICorner")
     mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
@@ -418,35 +418,29 @@ function VoidLib:CreateWindow()
     end)
 
     TabContainer.Size = UDim2.new(1,-20,0,28)
-    TabContainer.Position = UDim2.fromOffset(12,46)
-    Pages.Position = UDim2.fromOffset(6,80)
-    Pages.Size = UDim2.new(1,-8,1,-80)
-    filter.Size = UDim2.fromOffset(188,28)
-    filter.Position = UDim2.new(1,-242,0,7)
-    minimize.Position = UDim2.new(1,-46,0,5)
+    TabContainer.Position = UDim2.fromOffset(12,38)
+    Pages.BackgroundTransparency = 1
+    Pages.Position = UDim2.fromOffset(3,68)
+    Pages.Size = UDim2.new(1,-4,1,-68)
+    filter.Size = UDim2.fromOffset(124,24)
+    filter.Position = UDim2.new(1,-164,0,6)
+    minimize.Position = UDim2.new(1,-34,0,5)
 
-    -- Keep the tab row still while the lower edge follows the active page.
-    function Window.FitPage(contentHeight)
-        local height = math.clamp(contentHeight+90,216,Window.MaxHeight)
-        if height==Main.Size.Y.Offset then return end
-        Main.Size = UDim2.fromOffset(Main.Size.X.Offset,height)
-        contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
-    end
-
+    -- Only the viewport sizes the panel. Content changes affect the scroll canvas.
     local function reflow()
         local w,h = viewport()
-        local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
-        local width = math.clamp(math.floor((w-16)/scale),620,764)
-        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,440)
-        Window.MaxHeight = height
+        local width = 456
+        local available = math.max(1,h-desk.top-8)
+        local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
+        local scale = math.min(1,(w-16)/width,available/416)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
-        Window.Wide = w>=776
         for _,tab in ipairs(Window.Tabs) do tab.Layout() end
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else
-            contain(Main,math.floor((w-width*scale)/2),math.floor((h+desk.top-height*scale)/2))
+            local x = desk.centered and (w-width*scale)/2 or w-width*scale-16
+            contain(Main,math.floor(x),math.floor((h+desk.top-height*scale)/2))
         end
         if desk.mini then
             center(desk.mini,220,100)

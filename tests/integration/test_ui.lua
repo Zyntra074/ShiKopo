@@ -222,7 +222,7 @@ local function runUI(setup)
             trigger(c.Frame,"x")
             assert(#c.Get()==i-1,k)
         end
-        assert(not added.Visible and c.Frame.Size.Y.Offset==32,k)
+        assert(not added.Visible and c.Frame.Size.Y.Offset==(c.Frame:IsDescendantOf(main) and 46 or 32),k)
     end
     local function testDropdown(row,c)
         local menu=assert(row:FindFirstChildOfClass("ScrollingFrame"))
@@ -560,6 +560,14 @@ local function runUI(setup)
     end
     gui.AbsoluteSize=Vector2.new(1919,1079)
     topInset(368,1919)
+    assert(main.Position.X.Offset==1919-456-16 and main.Size.Y.Offset==700)
+    for _,name in ipairs(tabs) do
+        trigger(main,name)
+        main.Filter.Text="sem correspondência"
+        assert(main.Size.Y.Offset==700 and main.Position.X.Offset==1919-456-16)
+        main.Filter.Text=""
+    end
+    print("[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio")
     assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==876)
     gui.AbsoluteSize=Vector2.new(1280,720)
     topInset(368,1280)
@@ -672,7 +680,7 @@ local function runUI(setup)
         press("MouseButton1")
     end
     click(bar.Center)
-    assert(main.Position.X.Offset==initialPosition.X.Offset and main.Position.Y.Offset==initialPosition.Y.Offset)
+    assert(main.Position.X.Offset==math.floor((gui.AbsoluteSize.X-main.Size.X.Offset)/2) and main.Position.Y.Offset==initialPosition.Y.Offset)
     trigger(settings,"Abrir")
     local grip=matching(shortcuts,function(o) return o.Text=="//" end)[1]
     local pointer=Vector2.new(0,0)
@@ -733,13 +741,13 @@ local function runUI(setup)
         local bottom,hasRight=0,false
         for j,group in ipairs(pageGroups[i]) do
             local x,y,width,height,pw=rect(group)
-            assert(x>=0 and width>=350 and x+width<=pw and height>44,group.Name)
+            assert(x>=0 and width>=210 and x+width<=pw and height>44,group.Name)
             if x>pw/3 then hasRight=true end
             assert(group.Size.X.Scale==(wide and 0.5 or 1),group.Name)
             for k=1,j-1 do distinct(group,pageGroups[i][k]) end
             bottom=math.max(bottom,y+height)
         end
-        assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+8,tabs[i])
+        assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+6,tabs[i])
     end
     local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{776,600},{775,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
@@ -759,10 +767,10 @@ local function runUI(setup)
                 end
             end
         end
-        assert(scale>0 and scale<=1 and w>=620 and w<=764 and h>=216 and h<=440)
+        assert(scale>0 and scale<=1 and w==456 and h>=416 and h<=700)
         assert(not main:FindFirstChild("Sidebar") and visible(main.Header.Title))
         for i,name in ipairs(tabs) do
-            verifyPage(i,size[1]>=776)
+            verifyPage(i,true)
             local tab=main.Tabs[name]
             assert(tab.Position.X.Scale==(i-1)/5 and tab.Position.Y.Offset==0 and visible(tab.Index))
             if i>1 then distinct(tab,main.Tabs[tabs[i-1]]) end
@@ -773,6 +781,7 @@ local function runUI(setup)
         distinct(main.Tabs,main.Pages)
         assert(main.Tabs.Size.X.Offset==-20 and main.Tabs.Configs.Position.X.Scale==0.8)
         distinct(main.MainTopDragBar,main.Tabs)
+        distinct(main.MainTopDragBar,main.Filter)
         distinct(main.Filter,main.Minimize)
         distinct(main.Filter,main.Pages)
         for _,dialog in ipairs(dialogs) do inside(dialog) end
@@ -815,7 +824,7 @@ local function runUI(setup)
         layout.AbsoluteContentSize=Vector2.new(320,height)
         assert(rightGroup.Position.Y.Offset==rightY)
         verifyPage(5,true)
-        assert(main.Size.Y.Offset==math.clamp(pages[5].CanvasSize.Y.Offset+90,216,440))
+        assert(main.Size.Y.Offset==math.floor(768*0.84))
     end
     print("[PASS] Cinco páginas, colunas estáveis e rolagem pela maior altura")
     local scrollers=matching(gui,function(o)

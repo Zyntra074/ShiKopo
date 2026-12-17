@@ -1,0 +1,20 @@
+[PASS] Cinco abas e 19 categorias
+[PASS] Três temas, ícones, hover, foco e recuperação do tema salvo
+[PASS] Perfil aplicado, caixa e destaque coincidem nas três opções e na alteração com lista aberta
+[PASS] 10 submenus e 54 controles
+[PASS] 5 atalhos com cancelamento por foco, navegação e clique processado, 14 favoritos
+[ShiKopo] {"Profile":"Alta atualização","Connections":963,"Version":"2.7.3","Errors":{},"Tasks":0,"Resources":32,"Stats":{"Decoracao":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"AntiAFKTimer":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Aimbot":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"ESP":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"TpPlayerColisao":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Hitbox":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"AutoShot":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"TpPlayer":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"HighAlert":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Minimap":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0}},"Jobs":{}}
+[PASS] Ações, HUD flutuante, ordem persistida e restauração da configuração
+[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio
+[PASS] Barra compacta, cinco rótulos e três áreas livres no topo
+[PASS] Sobreposição em ambas as ordens de eventos, troca de foco, soltura e mini-HUD
+[PASS] Barra, foco da busca, ações rápidas, camadas e interrupção do arraste
+[PASS] Favoritos com entrada legada, arraste interrompido e tamanho restaurado
+[PASS] Limites geométricos de janelas e controles em 9 resoluções
+[PASS] Cinco páginas, colunas estáveis e rolagem pela maior altura
+[PASS] Crescimento e redução tardios em 27 áreas de rolagem
+[PASS] Remoção de opção selecionada e gravação após perder a equipe
+[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida
+[PASS] Filtro por grupo e controle, consulta literal, minimizar, restaurar, foco e atalhos
+[PASS] 100 trocas de aba e filtros longos, 20 reaberturas de Favoritos sem acumular eventos globais
+[PASS] 178 botões iniciais e 40 dinâmicos com evento de clique
