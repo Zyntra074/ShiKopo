@@ -49,21 +49,149 @@
         resize()
     end
 
-    local function sizeSelection(frame, added, layout, open, count, rowHeight)
-        local height = count>0 and layout.AbsoluteContentSize.Y or 0
-        added.Visible = count>0
-        added.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y)
-        added.Size = UDim2.new(1,-20,0,math.min(height,150))
-        local y = rowHeight + (open and 124 or 0)
-        added.Position = UDim2.fromOffset(10,y)
-        frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+(count>0 and 4 or 0))
-    end
-
     local function fitDropdown(button)
         button.TextTruncate = Enum.TextTruncate.AtEnd
         local inset = Instance.new("UIPadding")
         inset.PaddingRight = UDim.new(0,20)
         inset.Parent = button
+    end
+
+    local function multiSelect(IFrame,text,getOptionsFunc,onAdd,onRemove)
+        IFrame.ClipsDescendants = true
+        local title = label(IFrame,"Title",text,Style.Size.Detail,Themes.Text)
+        title.Font = Style.Font.Control
+        title.Position = UDim2.fromOffset(8,0)
+        title.Size = UDim2.new(1,-16,0,18)
+        local field = Instance.new("TextButton")
+        field.Size = UDim2.new(1,-12,0,24)
+        field.Position = UDim2.fromOffset(6,18)
+        field.BackgroundColor3 = Themes.Field
+        field.Font = Style.Font.Body
+        field.TextSize = Style.Size.Detail
+        field.TextXAlignment = Enum.TextXAlignment.Left
+        fitDropdown(field)
+        field.Parent = IFrame
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0,4)
+        corner.Parent = field
+
+        local menu = Instance.new("ScrollingFrame")
+        menu.Position = UDim2.fromOffset(6,46)
+        menu.BackgroundColor3 = Themes.Field
+        menu.BorderSizePixel = 0
+        menu.Visible = false
+        menu.Parent = IFrame
+        local layout = Instance.new("UIListLayout")
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+        layout.Padding = UDim.new(0,2)
+        layout.Parent = menu
+        local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,4)
+        pad.PaddingTop = UDim.new(0,4)
+        pad.Parent = menu
+        watchList(menu,layout)
+        local decorate = Parts.dropdown(field,menu,nil,true)
+        local addedItems,rows = {},{}
+        local hint = label(menu,"Empty","Sem opções disponíveis",Style.Size.Detail,Themes.TextDim)
+        hint.Size = UDim2.new(1,-10,0,24)
+
+        local function refresh()
+            local n = #addedItems
+            local summary = n==0 and "Selecionar..." or addedItems[n]
+            if n>1 then summary = "("..n..") "..summary end
+            field.Text = "   "..summary
+            if not menu.Visible then
+                IFrame.Size = UDim2.new(1,0,0,46)
+                return
+            end
+            local order = {}
+            local function include(name)
+                if order[name] then return end
+                order[name] = #order+1
+                table.insert(order,name)
+            end
+            for _,name in ipairs(getOptionsFunc()) do include(name) end
+            -- Saved entries remain removable even when their source has disappeared.
+            for _,name in ipairs(addedItems) do include(name) end
+            for name,row in pairs(rows) do
+                if not order[name] then
+                    rows[name] = nil
+                    row:Destroy()
+                end
+            end
+            for index,name in ipairs(order) do
+                local row = rows[name]
+                if not row then
+                    row = Instance.new("TextButton")
+                    row.Size = UDim2.new(1,-12,0,24)
+                    row.Text = name
+                    row.Font = Style.Font.Control
+                    row.TextSize = Style.Size.Detail
+                    row.TextTruncate = Enum.TextTruncate.AtEnd
+                    row.TextXAlignment = Enum.TextXAlignment.Left
+                    row.Parent = menu
+                    decorate(row)
+                    rows[name] = row
+                    Runtime:Connect(row.MouseButton1Click,function()
+                        local pos = table.find(addedItems,name)
+                        if pos then
+                            table.remove(addedItems,pos)
+                            Runtime:Try("lista",onRemove,name)
+                        elseif not table.find(getOptionsFunc(),name) then
+                            Notify("A opção não está mais disponível.")
+                        elseif #addedItems>=100 then
+                            Notify("Limite de 100 itens selecionados.")
+                            return
+                        else
+                            table.insert(addedItems,name)
+                            Runtime:Try("lista",onAdd,name)
+                            menu.CanvasPosition = Vector2.new(0,0)
+                        end
+                        refresh()
+                    end)
+                end
+                local pos = table.find(addedItems,name)
+                row.LayoutOrder = pos and -pos or index
+                row.SelectionMark.Visible = pos~=nil
+            end
+            hint.Visible = #order==0
+            local height = math.min(138,math.max(1,#order)*26+8)
+            menu.Size = UDim2.new(1,-12,0,height)
+            IFrame.Size = UDim2.new(1,0,0,50+height)
+        end
+        Runtime:Connect(field.MouseButton1Click,function()
+            menu.Visible = not menu.Visible
+            menu.CanvasPosition = Vector2.new(0,0)
+            refresh()
+        end)
+        refresh()
+        local control={
+            Frame=IFrame,
+            Get=function()
+                local result={}
+                for i,value in ipairs(addedItems) do result[i]=value end
+                return result
+            end,
+            Validate=function(value)
+                if type(value)~="table" or #value>100 then return false end
+                local seen={}
+                for key,item in pairs(value) do
+                    if type(key)~="number" or key<1 or key>#value or key%1~=0 or type(item)~="string" or #item>100 or seen[item] then return false end
+                    seen[item]=true
+                end
+                return true
+            end,
+            Set=function(values)
+                for _,item in ipairs(addedItems) do Runtime:Try("lista",onRemove,item) end
+                addedItems={}
+                for _,item in ipairs(values) do
+                    table.insert(addedItems,item)
+                    Runtime:Try("lista",onAdd,item)
+                end
+                refresh()
+            end
+        }
+        return control
     end
 
     -- Segments in an 18 px square, independent of remote assets and glyph support.

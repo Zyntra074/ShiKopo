@@ -35,6 +35,7 @@ local Themes = {
     White = Color3.fromHex("#FFFFFF"),
     Danger = Color3.fromHex("#FF8999"),
     DangerSurface = Color3.fromHex("#40212B"),
+    MultiSelected = Color3.fromHex("#FF77C6"),
     Favorite = Color3.fromHex("#FFD66B"),
     TextDim = Color3.fromHex("#B1B4C4"),
 }

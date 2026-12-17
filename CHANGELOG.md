@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.4
+
+- As cinco listas de seleção múltipla aceitam cliques sucessivos sem fechar. Os nomes selecionados aparecem em rosa no topo.
+- Um segundo clique desmarca e restaura a ordem original. A caixa resume o total e o último nome marcado.
+- A seleção salva continua removível mesmo quando o nome sai da lista de origem.
+
 ## 2.7.3 · 17/12/2026
 
 - O painel abre à direita com 456 px de largura e altura estável durante a navegação. Centralizar e arrastar continuam disponíveis.

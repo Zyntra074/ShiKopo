@@ -175,7 +175,7 @@
         Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
     end
 
-    local function decorateOption(button,selected)
+    local function decorateOption(button,selected,multi)
         button.Name = "Option"
         button.AutoButtonColor = false
         button.BorderSizePixel = 0
@@ -191,11 +191,12 @@
         Style.paint(mark,"BackgroundColor3","Accent")
         mark.Size = UDim2.fromOffset(3,14)
         mark.Position = UDim2.new(0,-9,0.5,-7)
-        mark.Visible = button.Text==selected
+        mark.Visible = selected
         local function paint(hover)
             Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
             button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
-            button.TextColor3 = (mark.Visible or hover) and Themes.Text or Themes.TextDim
+            button.TextColor3 = multi and mark.Visible and Themes.MultiSelected
+                or (mark.Visible or hover) and Themes.Text or Themes.TextDim
         end
         paint(false)
         Runtime:Connect(button.MouseEnter,function() paint(true) end)
@@ -203,7 +204,7 @@
         Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
     end
 
-    function Parts.dropdown(button,list,readValue)
+    function Parts.dropdown(button,list,readValue,multi)
         button.TextColor3 = Themes.Text
         local arrow = Instance.new("TextLabel")
         arrow.Name = "Chevron"
@@ -220,6 +221,7 @@
         end
         local refresh = Parts.feedback(button,"choice",list)
         local function syncSelection()
+            if multi then return end
             local selected = tostring(readValue())
             for _,option in ipairs(list:GetChildren()) do
                 if option.Name=="Option" then
@@ -237,6 +239,6 @@
         end)
         Runtime:Connect(button:GetPropertyChangedSignal("Text"),syncSelection)
         return function(option)
-            decorateOption(option,tostring(readValue()))
+            decorateOption(option,not multi and option.Text==tostring(readValue()),multi)
         end
     end

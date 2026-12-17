@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.3", Alive = true, Initializing = true,
+    Version = "2.7.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2751,6 +2751,7 @@ local Themes = {
     White = Color3.fromHex("#FFFFFF"),
     Danger = Color3.fromHex("#FF8999"),
     DangerSurface = Color3.fromHex("#40212B"),
+    MultiSelected = Color3.fromHex("#FF77C6"),
     Favorite = Color3.fromHex("#FFD66B"),
     TextDim = Color3.fromHex("#B1B4C4"),
 }
@@ -3647,7 +3648,7 @@ function VoidLib:CreateWindow()
         Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
     end
 
-    local function decorateOption(button,selected)
+    local function decorateOption(button,selected,multi)
         button.Name = "Option"
         button.AutoButtonColor = false
         button.BorderSizePixel = 0
@@ -3663,11 +3664,12 @@ function VoidLib:CreateWindow()
         Style.paint(mark,"BackgroundColor3","Accent")
         mark.Size = UDim2.fromOffset(3,14)
         mark.Position = UDim2.new(0,-9,0.5,-7)
-        mark.Visible = button.Text==selected
+        mark.Visible = selected
         local function paint(hover)
             Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
             button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
-            button.TextColor3 = (mark.Visible or hover) and Themes.Text or Themes.TextDim
+            button.TextColor3 = multi and mark.Visible and Themes.MultiSelected
+                or (mark.Visible or hover) and Themes.Text or Themes.TextDim
         end
         paint(false)
         Runtime:Connect(button.MouseEnter,function() paint(true) end)
@@ -3675,7 +3677,7 @@ function VoidLib:CreateWindow()
         Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
     end
 
-    function Parts.dropdown(button,list,readValue)
+    function Parts.dropdown(button,list,readValue,multi)
         button.TextColor3 = Themes.Text
         local arrow = Instance.new("TextLabel")
         arrow.Name = "Chevron"
@@ -3692,6 +3694,7 @@ function VoidLib:CreateWindow()
         end
         local refresh = Parts.feedback(button,"choice",list)
         local function syncSelection()
+            if multi then return end
             local selected = tostring(readValue())
             for _,option in ipairs(list:GetChildren()) do
                 if option.Name=="Option" then
@@ -3709,7 +3712,7 @@ function VoidLib:CreateWindow()
         end)
         Runtime:Connect(button:GetPropertyChangedSignal("Text"),syncSelection)
         return function(option)
-            decorateOption(option,tostring(readValue()))
+            decorateOption(option,not multi and option.Text==tostring(readValue()),multi)
         end
     end
     local function SaveFavoritesToFile()
@@ -4258,21 +4261,149 @@ function VoidLib:CreateWindow()
         resize()
     end
 
-    local function sizeSelection(frame, added, layout, open, count, rowHeight)
-        local height = count>0 and layout.AbsoluteContentSize.Y or 0
-        added.Visible = count>0
-        added.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y)
-        added.Size = UDim2.new(1,-20,0,math.min(height,150))
-        local y = rowHeight + (open and 124 or 0)
-        added.Position = UDim2.fromOffset(10,y)
-        frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+(count>0 and 4 or 0))
-    end
-
     local function fitDropdown(button)
         button.TextTruncate = Enum.TextTruncate.AtEnd
         local inset = Instance.new("UIPadding")
         inset.PaddingRight = UDim.new(0,20)
         inset.Parent = button
+    end
+
+    local function multiSelect(IFrame,text,getOptionsFunc,onAdd,onRemove)
+        IFrame.ClipsDescendants = true
+        local title = label(IFrame,"Title",text,Style.Size.Detail,Themes.Text)
+        title.Font = Style.Font.Control
+        title.Position = UDim2.fromOffset(8,0)
+        title.Size = UDim2.new(1,-16,0,18)
+        local field = Instance.new("TextButton")
+        field.Size = UDim2.new(1,-12,0,24)
+        field.Position = UDim2.fromOffset(6,18)
+        field.BackgroundColor3 = Themes.Field
+        field.Font = Style.Font.Body
+        field.TextSize = Style.Size.Detail
+        field.TextXAlignment = Enum.TextXAlignment.Left
+        fitDropdown(field)
+        field.Parent = IFrame
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0,4)
+        corner.Parent = field
+
+        local menu = Instance.new("ScrollingFrame")
+        menu.Position = UDim2.fromOffset(6,46)
+        menu.BackgroundColor3 = Themes.Field
+        menu.BorderSizePixel = 0
+        menu.Visible = false
+        menu.Parent = IFrame
+        local layout = Instance.new("UIListLayout")
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+        layout.Padding = UDim.new(0,2)
+        layout.Parent = menu
+        local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,4)
+        pad.PaddingTop = UDim.new(0,4)
+        pad.Parent = menu
+        watchList(menu,layout)
+        local decorate = Parts.dropdown(field,menu,nil,true)
+        local addedItems,rows = {},{}
+        local hint = label(menu,"Empty","Sem opções disponíveis",Style.Size.Detail,Themes.TextDim)
+        hint.Size = UDim2.new(1,-10,0,24)
+
+        local function refresh()
+            local n = #addedItems
+            local summary = n==0 and "Selecionar..." or addedItems[n]
+            if n>1 then summary = "("..n..") "..summary end
+            field.Text = "   "..summary
+            if not menu.Visible then
+                IFrame.Size = UDim2.new(1,0,0,46)
+                return
+            end
+            local order = {}
+            local function include(name)
+                if order[name] then return end
+                order[name] = #order+1
+                table.insert(order,name)
+            end
+            for _,name in ipairs(getOptionsFunc()) do include(name) end
+            -- Saved entries remain removable even when their source has disappeared.
+            for _,name in ipairs(addedItems) do include(name) end
+            for name,row in pairs(rows) do
+                if not order[name] then
+                    rows[name] = nil
+                    row:Destroy()
+                end
+            end
+            for index,name in ipairs(order) do
+                local row = rows[name]
+                if not row then
+                    row = Instance.new("TextButton")
+                    row.Size = UDim2.new(1,-12,0,24)
+                    row.Text = name
+                    row.Font = Style.Font.Control
+                    row.TextSize = Style.Size.Detail
+                    row.TextTruncate = Enum.TextTruncate.AtEnd
+                    row.TextXAlignment = Enum.TextXAlignment.Left
+                    row.Parent = menu
+                    decorate(row)
+                    rows[name] = row
+                    Runtime:Connect(row.MouseButton1Click,function()
+                        local pos = table.find(addedItems,name)
+                        if pos then
+                            table.remove(addedItems,pos)
+                            Runtime:Try("lista",onRemove,name)
+                        elseif not table.find(getOptionsFunc(),name) then
+                            Notify("A opção não está mais disponível.")
+                        elseif #addedItems>=100 then
+                            Notify("Limite de 100 itens selecionados.")
+                            return
+                        else
+                            table.insert(addedItems,name)
+                            Runtime:Try("lista",onAdd,name)
+                            menu.CanvasPosition = Vector2.new(0,0)
+                        end
+                        refresh()
+                    end)
+                end
+                local pos = table.find(addedItems,name)
+                row.LayoutOrder = pos and -pos or index
+                row.SelectionMark.Visible = pos~=nil
+            end
+            hint.Visible = #order==0
+            local height = math.min(138,math.max(1,#order)*26+8)
+            menu.Size = UDim2.new(1,-12,0,height)
+            IFrame.Size = UDim2.new(1,0,0,50+height)
+        end
+        Runtime:Connect(field.MouseButton1Click,function()
+            menu.Visible = not menu.Visible
+            menu.CanvasPosition = Vector2.new(0,0)
+            refresh()
+        end)
+        refresh()
+        local control={
+            Frame=IFrame,
+            Get=function()
+                local result={}
+                for i,value in ipairs(addedItems) do result[i]=value end
+                return result
+            end,
+            Validate=function(value)
+                if type(value)~="table" or #value>100 then return false end
+                local seen={}
+                for key,item in pairs(value) do
+                    if type(key)~="number" or key<1 or key>#value or key%1~=0 or type(item)~="string" or #item>100 or seen[item] then return false end
+                    seen[item]=true
+                end
+                return true
+            end,
+            Set=function(values)
+                for _,item in ipairs(addedItems) do Runtime:Try("lista",onRemove,item) end
+                addedItems={}
+                for _,item in ipairs(values) do
+                    table.insert(addedItems,item)
+                    Runtime:Try("lista",onAdd,item)
+                end
+                refresh()
+            end
+        }
+        return control
     end
 
     -- Segments in an 18 px square, independent of remote assets and glyph support.
@@ -5179,183 +5310,8 @@ function VoidLib:CreateWindow()
                     return SubDropdownObj
                 end
 
-                function SubGroupObj:InteractiveList(stext, getOptionsFunc, onAdd, onRemove)
-                    local SIFrame = CreateSubElementFrame()
-                    SIFrame.Size = UDim2.new(1, 0, 0, 32)
-                    SIFrame.ClipsDescendants = true
-                    SIFrame.ZIndex = 83
-
-                    local SILab = Instance.new("TextLabel")
-                    SILab.Text = stext
-                    SILab.Size = UDim2.new(0, 116, 0, 32)
-                    SILab.Position = UDim2.new(0, 8, 0, 0)
-                    SILab.BackgroundTransparency = 1
-                    SILab.Font = Style.Font.Control
-                    SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = Style.Size.Detail
-                    SILab.TextWrapped = true
-                    SILab.TextXAlignment = Enum.TextXAlignment.Left
-                    SILab.ZIndex = 84
-                    SILab.Parent = SIFrame
-
-                    local sSelectedPlayer = "Selecionar..."
-                    local SDropBtn = Instance.new("TextButton")
-                    SDropBtn.Size = UDim2.new(1,-214,0,24)
-                    SDropBtn.Position = UDim2.fromOffset(126,4)
-                    SDropBtn.BackgroundColor3 = Themes.Field
-                    SDropBtn.Text = "   " .. sSelectedPlayer
-                    SDropBtn.Font = Style.Font.Body
-                    SDropBtn.TextSize = Style.Size.Detail
-                    SDropBtn.TextColor3 = Themes.TextDim
-                    SDropBtn.TextXAlignment = Enum.TextXAlignment.Left
-                    SDropBtn.ZIndex = 84
-                    fitDropdown(SDropBtn)
-                    SDropBtn.Parent = SIFrame
-                    local SDC = Instance.new("UICorner"); SDC.CornerRadius = UDim.new(0, 4); SDC.Parent = SDropBtn
-
-
-                    local SAddBtn = Instance.new("TextButton")
-                    SAddBtn.Size = UDim2.fromOffset(76,24)
-                    SAddBtn.Position = UDim2.new(1,-82,0,4)
-                    Style.paint(SAddBtn,"BackgroundColor3","Action")
-                    SAddBtn.Text = "Adicionar"
-                    SAddBtn.Font = Style.Font.Title
-                    SAddBtn.TextSize = Style.Size.Detail
-                    SAddBtn.TextColor3 = Themes.Text
-                    SAddBtn.ZIndex = 84
-                    SAddBtn.Parent = SIFrame
-                    Parts.feedback(SAddBtn,"action")
-                    local SAC = Instance.new("UICorner"); SAC.CornerRadius = UDim.new(0, 4); SAC.Parent = SAddBtn
-
-                    local SAddedList = Instance.new("ScrollingFrame")
-                    SAddedList.Size = UDim2.new(1, -20, 0, 0)
-                    SAddedList.Position = UDim2.new(0, 10, 0, 32)
-                    SAddedList.BackgroundTransparency = 1
-                    SAddedList.BorderSizePixel = 0
-                    SAddedList.ScrollBarThickness = 2
-                    SAddedList.ZIndex = 84
-                    SAddedList.Parent = SIFrame
-                    local SALL = Instance.new("UIListLayout"); SALL.Padding = UDim.new(0, 5); SALL.Parent = SAddedList; SALL.SortOrder = Enum.SortOrder.LayoutOrder
-
-                    local SDList = Instance.new("ScrollingFrame")
-                    SDList.Size = UDim2.new(1,-20,0,120)
-                    SDList.Position = UDim2.new(0, 10, 0, 32)
-                    SDList.BackgroundColor3 = Themes.Field
-                    SDList.Visible = false
-                    SDList.ZIndex = 90
-                    SDList.BorderSizePixel = 0
-                    SDList.Parent = SIFrame
-                    local SDLC = Instance.new("UICorner"); SDLC.CornerRadius = UDim.new(0, 4); SDLC.Parent = SDList
-                    local SDLL = Instance.new("UIListLayout"); SDLL.Parent = SDList; SDLL.SortOrder = Enum.SortOrder.LayoutOrder; SDLL.Padding = UDim.new(0, 2)
-                    local SDP = Instance.new("UIPadding"); SDP.PaddingLeft = UDim.new(0, 5); SDP.PaddingTop = UDim.new(0, 5); SDP.Parent = SDList
-
-                    local sAddedItems = {}
-                    local sIsDropdownOpen = false
-
-                    local function SUpdateSize()
-                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems,32)
-                    end
-                    Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
-                    watchList(SDList,SDLL)
-                    local decorate = Parts.dropdown(SDropBtn,SDList,function() return sSelectedPlayer end)
-
-                    local function SRefreshAddedList()
-                        for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
-                        if #sAddedItems > 0 then
-                            for _, item in pairs(sAddedItems) do
-                                local ItemFrame = Instance.new("Frame")
-                                ItemFrame.Size = UDim2.new(1, 0, 0, 24)
-                                ItemFrame.BackgroundColor3 = Themes.Field
-                                ItemFrame.ZIndex = 85
-                                ItemFrame.Parent = SAddedList
-                                local IC = Instance.new("UICorner"); IC.CornerRadius = UDim.new(0, 4); IC.Parent = ItemFrame
-
-                                local ItemLab = Instance.new("TextLabel")
-                                ItemLab.Text = "  " .. item
-                                ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
-                                ItemLab.BackgroundTransparency = 1
-                                ItemLab.TextColor3 = Themes.TextDim
-                                ItemLab.Font = Style.Font.Body
-                                ItemLab.TextSize = Style.Size.Detail
-                                ItemLab.TextXAlignment = Enum.TextXAlignment.Left
-                                ItemLab.ZIndex = 86
-                                ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
-                                ItemLab.Parent = ItemFrame
-
-                                local DelBtn = Instance.new("TextButton")
-                                DelBtn.Text = "x"
-                                DelBtn.Size = UDim2.new(0, 24, 0, 24)
-                                DelBtn.Position = UDim2.new(1, -24, 0, 0)
-                                DelBtn.BackgroundTransparency = 1
-                                DelBtn.TextColor3 = Themes.Danger
-                                DelBtn.Font = Style.Font.Title
-                                DelBtn.TextSize = Style.Size.Control
-                                DelBtn.ZIndex = 86
-                                DelBtn.Parent = ItemFrame
-                                Parts.feedback(DelBtn)
-
-                                Runtime:Connect(DelBtn.MouseButton1Click, function()
-                                    table.remove(sAddedItems, table.find(sAddedItems, item))
-                                    Runtime:Try("interface", onRemove, item)
-                                    SRefreshAddedList()
-                                end)
-                            end
-                        end
-                        SUpdateSize()
-                    end
-
-                    Runtime:Connect(SDropBtn.MouseButton1Click, function()
-                        sIsDropdownOpen = not sIsDropdownOpen
-                        if sIsDropdownOpen then
-                            for _, c in pairs(SDList:GetChildren()) do if c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end end
-                            local opts = getOptionsFunc()
-                            for _, opt in pairs(opts) do
-                                local B = Instance.new("TextButton")
-                                B.Size = UDim2.new(1, -10, 0, 24)
-                                B.Text = opt
-                                B.BackgroundTransparency = 1
-                                B.TextColor3 = Themes.TextDim
-                                B.Font = Style.Font.Body
-                                B.TextSize = Style.Size.Detail
-                                B.TextXAlignment = Enum.TextXAlignment.Left
-                                B.ZIndex = 91
-                                B.TextTruncate = Enum.TextTruncate.AtEnd
-                                B.Parent = SDList
-                                decorate(B)
-
-                                Runtime:Connect(B.MouseButton1Click, function()
-                                    sSelectedPlayer = opt
-                                    SDropBtn.Text = "   " .. opt
-                                    sIsDropdownOpen = false
-                                    SDList.Visible = false
-                                    SUpdateSize()
-                                end)
-                            end
-                            if #opts == 0 then
-                                local hint = label(SDList,"Empty","Sem opções disponíveis",Style.Size.Detail,Themes.TextDim)
-                                hint.Size = UDim2.new(1,-10,0,28)
-                                hint.ZIndex = 91
-                            end
-                            SDList.Visible = true
-                            SDList.CanvasSize = UDim2.new(0, 0, 0, SDLL.AbsoluteContentSize.Y + 10)
-                        else
-                            SDList.Visible = false
-                        end
-                        SUpdateSize()
-                    end)
-
-                    Runtime:Connect(SAddBtn.MouseButton1Click, function()
-                        if sSelectedPlayer ~= "Selecionar..." and not table.find(sAddedItems, sSelectedPlayer) then
-                            table.insert(sAddedItems, sSelectedPlayer)
-                            Runtime:Try("interface", onAdd, sSelectedPlayer)
-                            sSelectedPlayer = "Selecionar..."
-                            SDropBtn.Text = "   " .. sSelectedPlayer
-                            SRefreshAddedList()
-                        end
-                    end)
-
-                    SRefreshAddedList()
-                    return SIFrame
+                function SubGroupObj:InteractiveList(text, getOptionsFunc, onAdd, onRemove)
+                    return multiSelect(CreateSubElementFrame(),text,getOptionsFunc,onAdd,onRemove).Frame
                 end
 
                 return SubWindowFrame, SubGroupObj
@@ -6003,226 +5959,7 @@ function VoidLib:CreateWindow()
             end
 
             function GroupObj:InteractiveList(text, getOptionsFunc, onAdd, onRemove)
-                local IFrame = CreateElementFrame()
-                IFrame.Size = UDim2.new(1, 0, 0, 46) -- Initial size
-                IFrame.ClipsDescendants = true
-                IFrame.ZIndex = 4
-
-                local ILab = Instance.new("TextLabel")
-                ILab.Text = text
-                ILab.Size = UDim2.new(1, -16, 0, 18)
-                ILab.Position = UDim2.new(0, 8, 0, 0)
-                ILab.BackgroundTransparency = 1
-                ILab.Font = Style.Font.Control
-                ILab.TextColor3 = Themes.Text
-                ILab.TextSize = Style.Size.Detail
-                ILab.TextWrapped = true
-                ILab.TextXAlignment = Enum.TextXAlignment.Left
-                ILab.Parent = IFrame
-
-                -- Dropdown for selection
-                local selectedPlayer = "Selecionar..."
-                local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1,-86,0,24)
-                DropBtn.Position = UDim2.fromOffset(6,18)
-                DropBtn.BackgroundColor3 = Themes.Field
-                DropBtn.Text = "   " .. selectedPlayer
-                DropBtn.Font = Style.Font.Body
-                DropBtn.TextSize = Style.Size.Detail
-                DropBtn.TextColor3 = Themes.TextDim
-                DropBtn.TextXAlignment = Enum.TextXAlignment.Left
-                fitDropdown(DropBtn)
-                DropBtn.Parent = IFrame
-                local DC = Instance.new("UICorner"); DC.CornerRadius = UDim.new(0, 4); DC.Parent = DropBtn
-                
-
-                -- Add Button
-                local AddBtn = Instance.new("TextButton")
-                AddBtn.Size = UDim2.fromOffset(70,24)
-                AddBtn.Position = UDim2.new(1,-76,0,18)
-                Style.paint(AddBtn,"BackgroundColor3","Action")
-                AddBtn.Text = "Adicionar"
-                AddBtn.Font = Style.Font.Title
-                AddBtn.TextSize = Style.Size.Caption
-                AddBtn.TextColor3 = Themes.Text
-                AddBtn.Parent = IFrame
-                Parts.feedback(AddBtn,"action")
-                local AC = Instance.new("UICorner"); AC.CornerRadius = UDim.new(0, 4); AC.Parent = AddBtn
-
-                -- Added Items List Container
-                local AddedList = Instance.new("ScrollingFrame")
-                AddedList.Size = UDim2.new(1, -20, 0, 0) -- Height dynamic
-                AddedList.Position = UDim2.new(0, 10, 0, 46)
-                AddedList.BackgroundTransparency = 1
-                AddedList.BorderSizePixel = 0
-                AddedList.ScrollBarThickness = 2
-                AddedList.Parent = IFrame
-                local ALL = Instance.new("UIListLayout"); ALL.Padding = UDim.new(0, 5); ALL.Parent = AddedList; ALL.SortOrder = Enum.SortOrder.LayoutOrder
-
-                -- Dropdown List (Options)
-                local DList = Instance.new("ScrollingFrame")
-                DList.Size = UDim2.new(1,-20,0,120)
-                DList.Position = UDim2.new(0, 10, 0, 46)
-                DList.BackgroundColor3 = Themes.Field
-                DList.Visible = false
-                DList.ZIndex = 20
-                DList.BorderSizePixel = 0
-                DList.Parent = IFrame
-                local DLC = Instance.new("UICorner"); DLC.CornerRadius = UDim.new(0, 4); DLC.Parent = DList
-                local DLL = Instance.new("UIListLayout"); DLL.Parent = DList; DLL.SortOrder = Enum.SortOrder.LayoutOrder; DLL.Padding = UDim.new(0, 2)
-                local DP = Instance.new("UIPadding"); DP.PaddingLeft = UDim.new(0, 5); DP.PaddingTop = UDim.new(0, 5); DP.Parent = DList
-
-                local addedItems = {}
-                local isDropdownOpen = false
-                
-                local function UpdateSize()
-                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems,46)
-                end
-                Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
-                watchList(DList,DLL)
-                local decorate = Parts.dropdown(DropBtn,DList,function() return selectedPlayer end)
-
-                local function RefreshAddedList()
-                    -- clear
-                    for _, c in pairs(AddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
-                    
-                    if #addedItems > 0 then
-                        for i, item in pairs(addedItems) do
-                            local ItemFrame = Instance.new("Frame")
-                            ItemFrame.Size = UDim2.new(1, 0, 0, 24)
-                            ItemFrame.BackgroundColor3 = Themes.Field
-                            ItemFrame.Parent = AddedList
-                            local IC = Instance.new("UICorner"); IC.CornerRadius = UDim.new(0, 4); IC.Parent = ItemFrame
-                            
-                            local ItemLab = Instance.new("TextLabel")
-                            ItemLab.Text = "  " .. item
-                            ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
-                            ItemLab.BackgroundTransparency = 1
-                            ItemLab.TextColor3 = Themes.TextDim
-                            ItemLab.Font = Style.Font.Body
-                            ItemLab.TextSize = Style.Size.Detail
-                            ItemLab.TextXAlignment = Enum.TextXAlignment.Left
-                            ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
-                            ItemLab.Parent = ItemFrame
-                            
-                            local DelBtn = Instance.new("TextButton")
-                            DelBtn.Text = "x"
-                            DelBtn.Size = UDim2.new(0, 24, 0, 24)
-                            DelBtn.Position = UDim2.new(1, -24, 0, 0)
-                            DelBtn.BackgroundTransparency = 1
-                            DelBtn.TextColor3 = Themes.Danger
-                            DelBtn.Font = Style.Font.Title
-                            DelBtn.TextSize = Style.Size.Control
-                            DelBtn.Parent = ItemFrame
-                            Parts.feedback(DelBtn)
-                            
-                            Runtime:Connect(DelBtn.MouseButton1Click, function()
-                                table.remove(addedItems, table.find(addedItems, item))
-                                Runtime:Try("interface", onRemove, item)
-                                RefreshAddedList()
-                            end)
-                        end
-                    end
-                    UpdateSize()
-                end
-
-                Runtime:Connect(DropBtn.MouseButton1Click, function()
-                    isDropdownOpen = not isDropdownOpen
-                    
-                    if isDropdownOpen then
-                         -- Refresh Options
-                         for _, c in pairs(DList:GetChildren()) do if c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end end
-                         local opts = getOptionsFunc()
-                         
-                         local count = 0
-                         for _, opt in pairs(opts) do
-                             local B = Instance.new("TextButton")
-                             B.Size = UDim2.new(1, -10, 0, 24)
-                             B.Text = opt
-                             B.BackgroundTransparency = 1
-                             B.TextColor3 = Themes.TextDim
-                             B.Font = Style.Font.Body
-                             B.TextSize = Style.Size.Detail
-                             B.TextXAlignment = Enum.TextXAlignment.Left
-                             B.TextTruncate = Enum.TextTruncate.AtEnd
-                             B.Parent = DList
-                             decorate(B)
-                             Runtime:Connect(B.MouseButton1Click, function()
-                                selectedPlayer = opt
-                                DropBtn.Text = "   " .. selectedPlayer
-                                isDropdownOpen = false
-                                DList.Visible = false
-                                UpdateSize()
-                             end)
-                             count = count + 1
-                         end
-
-                         if count == 0 then
-                             local B = Instance.new("TextLabel")
-                             B.Size = UDim2.new(1, -10, 0, 24)
-                             B.Text = "Sem opções disponíveis"
-                             B.BackgroundTransparency = 1
-                             B.TextColor3 = Themes.TextDim
-                             B.Font = Style.Font.Body
-                             B.TextSize = Style.Size.Detail
-                             B.TextTruncate = Enum.TextTruncate.AtEnd
-                             B.Parent = DList
-                         end
-                         
-                         DList.Visible = true
-                         DList.CanvasSize = UDim2.new(0,0,0, DLL.AbsoluteContentSize.Y + 10)
-                    else
-                        DList.Visible = false
-                    end
-                    UpdateSize()
-                end)
-
-                Runtime:Connect(AddBtn.MouseButton1Click, function()
-                    if selectedPlayer == "Selecionar..." then return end
-                    if not table.find(getOptionsFunc(), selectedPlayer) then
-                        selectedPlayer = "Selecionar..."
-                        DropBtn.Text = "   " .. selectedPlayer
-                        Notify("A opção selecionada não está mais disponível.")
-                        return
-                    end
-                    if not table.find(addedItems, selectedPlayer) then
-                        table.insert(addedItems, selectedPlayer)
-                        Runtime:Try("interface", onAdd, selectedPlayer)
-                        selectedPlayer = "Selecionar..."
-                        DropBtn.Text = "   " .. selectedPlayer
-                        RefreshAddedList()
-                    end
-                end)
-
-                -- Init
-                RefreshAddedList()
-                
-                local control={
-                    Frame=IFrame,
-                    Get=function()
-                        local result={}
-                        for i,value in ipairs(addedItems) do result[i]=value end
-                        return result
-                    end,
-                    Validate=function(value)
-                        if type(value)~="table" or #value>100 then return false end
-                        local seen={}
-                        for key,item in pairs(value) do
-                            if type(key)~="number" or key<1 or key>#value or key%1~=0 or type(item)~="string" or #item>100 or seen[item] then return false end
-                            seen[item]=true
-                        end
-                        return true
-                    end,
-                    Set=function(values)
-                        for _,item in ipairs(addedItems) do Runtime:Try("lista",onRemove,item) end
-                        addedItems={}
-                        for _,item in ipairs(values) do
-                            table.insert(addedItems,item)
-                            Runtime:Try("lista",onAdd,item)
-                        end
-                        RefreshAddedList()
-                    end
-                }
+                local control = multiSelect(CreateElementFrame(),text,getOptionsFunc,onAdd,onRemove)
                 ConfigManager:Register("lista:"..GroupObj.ConfigPrefix..":"..text,control)
                 return control
             end

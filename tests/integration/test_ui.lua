@@ -188,41 +188,37 @@ local function runUI(setup)
         print("[PASS] Perfil aplicado, caixa e destaque coincidem nas três opções e na alteração com lista aberta")
     end
     local function testList(c,k)
-        local add=find(c.Frame,"Adicionar")
         local drop=find(c.Frame,"Selecionar...")
-        click(add)
-        assert(#c.Get()==0,k)
+        assert(#matching(c.Frame,function(o) return label(o)=="Adicionar" end)==0)
         click(drop)
-        local options=matching(c.Frame,function(o)
-            return o.Parent:IsA("ScrollingFrame") and wired(o) and visible(o)
-        end)
-        assert(#options>0,k)
-        local texts={}
-        for i,opt in ipairs(options) do texts[i]=label(opt) end
-        local menu=options[1].Parent
-        checkMarkers(menu,drop,"Selecionar...")
-        local added
-        for _,sibling in ipairs(c.Frame:GetChildren()) do
-            if sibling:IsA("ScrollingFrame") and sibling~=menu then added=sibling end
-        end
-        assert(added and added.Position.Y.Offset>=menu.Position.Y.Offset+menu.Size.Y.Offset,k)
+        local menu=c.Frame:FindFirstChildOfClass("ScrollingFrame")
+        local options=matching(menu,wired)
+        assert(#options>0 and menu.Visible,k)
         assert(menu.Position.Y.Offset+menu.Size.Y.Offset<=c.Frame.Size.Y.Offset,k)
-        for i,text in ipairs(texts) do
-            if i>1 then click(drop) end
-            trigger(menu,text)
-            assert(not menu.Visible and label(drop)==text,k)
-            click(drop)
-            checkMarkers(menu,drop,text)
-            click(drop)
-            click(add)
-            click(add)
-            assert(#c.Get()==i and c.Get()[i]==text and added.Visible,k)
+        local original={}
+        for i,opt in ipairs(options) do
+            original[i]=opt.LayoutOrder
+            click(opt)
+            assert(menu.Visible and opt.SelectionMark.Visible and opt.LayoutOrder==-i,k)
+            assert(#c.Get()==i and c.Get()[i]==label(opt),k)
+            opt.MouseEnter:Fire()
+            opt.MouseLeave:Fire()
+            assert(opt.TextColor3.R==1 and opt.TextColor3.G==119/255 and opt.TextColor3.B==198/255,k)
         end
-        for i=#texts,1,-1 do
-            trigger(c.Frame,"x")
-            assert(#c.Get()==i-1,k)
+        click(drop)
+        assert(not menu.Visible and c.Frame.Size.Y.Offset==46 and #c.Get()==#options,k)
+        click(drop)
+        for i,opt in ipairs(options) do
+            assert(opt.SelectionMark.Visible,k)
+            click(opt)
+            assert(menu.Visible and not opt.SelectionMark.Visible and opt.LayoutOrder==original[i],k)
+            assert(#c.Get()==#options-i,k)
         end
-        assert(not added.Visible and c.Frame.Size.Y.Offset==(c.Frame:IsDescendantOf(main) and 46 or 32),k)
+        c.Set({label(options[1])})
+        assert(options[1].SelectionMark.Visible and label(drop)==label(options[1]),k)
+        c.Set({})
+        click(drop)
+        assert(label(drop)=="Selecionar..." and not menu.Visible,k)
     end
     local function testDropdown(row,c)
         local menu=assert(row:FindFirstChildOfClass("ScrollingFrame"))
@@ -838,7 +834,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==32)
+    assert(#scrollers+#pages==27)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
@@ -877,16 +873,18 @@ local function runUI(setup)
     click(dropTeam)
     local last=find(row,"Equipe 30")
     assert(#matching(last.Parent,wired)==30)
-    click(last)
     teams[30]:Destroy()
-    trigger(row,"Adicionar")
+    click(last)
     assert(#exclusions.Get()==0 and label(dropTeam)=="Selecionar...")
-    click(dropTeam)
-    trigger(row,"Equipe 29")
-    trigger(row,"Adicionar")
+    trigger(row:FindFirstChildOfClass("ScrollingFrame"),"Equipe 29")
     assert(exclusions.Get()[1]=="Equipe 29")
-    trigger(row,"x")
-    for i=1,29 do teams[i]:Destroy() end
+    click(dropTeam)
+    teams[29]:Destroy()
+    click(dropTeam)
+    trigger(row:FindFirstChildOfClass("ScrollingFrame"),"Equipe 29")
+    assert(#exclusions.Get()==0)
+    click(dropTeam)
+    for i=1,28 do teams[i]:Destroy() end
     tickUI()
     print("[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida")
     local search=main.Filter
