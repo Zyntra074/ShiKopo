@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.2 · 17/12/2026
+
+- As abas ocupam toda a largura disponível após a remoção do contador de grupos.
+- As listas destacam a opção atual ao selecionar, reabrir e atualizar valores por código.
+- O simulador reproduz a propriedade booleana GuiButton.Selected para detectar conflitos de nome com o marcador.
+
 ## 2.7.1 · 17/12/2026
 
 - O menu principal permanece atrás das janelas flutuantes. O painel arrastado conserva o foco até a soltura, o fechamento ou a perda de foco da janela do jogo.

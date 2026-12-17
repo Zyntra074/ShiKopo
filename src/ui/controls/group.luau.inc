@@ -562,7 +562,7 @@
                 local LPad = Instance.new("UIPadding"); LPad.PaddingTop = UDim.new(0,5); LPad.PaddingLeft = UDim.new(0,5); LPad.Parent = ListFrame
                 local LLayout = Instance.new("UIListLayout"); LLayout.Padding = UDim.new(0, 2); LLayout.SortOrder = Enum.SortOrder.LayoutOrder; LLayout.Parent = ListFrame
                 watchList(ListFrame,LLayout)
-                Parts.dropdown(DropBtn,ListFrame)
+                local decorate = Parts.dropdown(DropBtn,ListFrame,function() return currentOption end)
 
                 local isOpen = false
                 
@@ -604,7 +604,7 @@
                         OptBtn.ZIndex = 11
                         OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                         OptBtn.Parent = ListFrame
-                        Parts.option(OptBtn,DropBtn)
+                        decorate(OptBtn)
                         
                         Runtime:Connect(OptBtn.MouseButton1Click, function()
                             if DropdownObj.Set(opt)==false then return end
@@ -716,7 +716,7 @@
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)
-                Parts.dropdown(DropBtn,DList)
+                local decorate = Parts.dropdown(DropBtn,DList,function() return selectedPlayer end)
 
                 local function RefreshAddedList()
                     -- clear
@@ -782,7 +782,7 @@
                              B.TextXAlignment = Enum.TextXAlignment.Left
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
-                             Parts.option(B,DropBtn)
+                             decorate(B)
                              Runtime:Connect(B.MouseButton1Click, function()
                                 selectedPlayer = opt
                                 DropBtn.Text = "   " .. selectedPlayer

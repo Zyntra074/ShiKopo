@@ -87,7 +87,17 @@ local function runUI(setup)
     trigger(gui.WelcomeOverlay,"ENTENDI")
     tickUI(1)
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
+    assert(not main:FindFirstChild("GroupCount"))
     local pages={}
+    local function visibleGroups()
+        local n=0
+        for _,page in ipairs(pages) do
+            for _,group in ipairs(page:GetChildren()) do
+                if group:IsA("Frame") and visible(group) then n+=1 end
+            end
+        end
+        return n
+    end
     local tabs={"Combate","User","Visual","Local","Configs"}
     local groups={3,2,3,4,7}
     local function checkSelection(active)
@@ -126,7 +136,7 @@ local function runUI(setup)
         nav.Local.MouseEnter:Fire()
         assert(nav.Local.BackgroundTransparency==0)
         theme.Set("Jade")
-        local accent=main.GroupCount.TextColor3
+        local accent=nav.Configs.Indicator.BackgroundColor3
         assert(initial~=accent and accent==nav.Configs.Index.Segment.BackgroundColor3)
         assert(accent==ring.Color and accent==pages[5]["Aparência"].Marker.BackgroundColor3)
         assert(inactive==nav.Local.Index.Segment.BackgroundColor3 and main.Filter:IsFocused())
@@ -135,13 +145,47 @@ local function runUI(setup)
         main.Filter:ReleaseFocus()
         assert(not ring.Enabled)
         theme.Set("Rosa")
-        assert(main.GroupCount.TextColor3~=accent)
+        assert(main.Filter.FocusRing.Color~=accent)
         assert(r.ConfigManager:Save())
         theme.Set("Jade")
         assert(r.ConfigManager:Load() and theme.Get()=="Rosa")
         theme.Set("Iris")
         assert(r.ConfigManager:Save())
         print("[PASS] Três temas, ícones, hover, foco e recuperação do tema salvo")
+    end
+    local function checkMarkers(menu,drop,expected)
+        local marked=0
+        assert(label(drop)==expected,"Campo incorreto: "..label(drop))
+        for _,entry in ipairs(matching(menu,wired)) do
+            assert(type(entry.Selected)=="boolean")
+            local mark=assert(entry:FindFirstChild("SelectionMark"))
+            assert(mark.Visible==(label(entry)==expected),"Destaque incorreto: "..label(entry).." / "..expected)
+            if mark.Visible then
+                assert(entry.BackgroundTransparency==0)
+                marked+=1
+            end
+        end
+        assert(marked==(expected=="Selecionar..." and 0 or 1),expected)
+    end
+    do
+        local profile=controls.performanceProfile
+        local menu=profile.Frame:FindFirstChildOfClass("ScrollingFrame")
+        local drop=profile.Frame:FindFirstChildOfClass("TextButton")
+        for _,value in ipairs({"Econômico","Alta atualização","Equilibrado"}) do
+            click(drop)
+            trigger(menu,value)
+            click(drop)
+            assert(r.Profile==value and profile.Get()==value)
+            checkMarkers(menu,drop,value)
+            click(drop)
+        end
+        click(drop)
+        profile.Set("Econômico")
+        checkMarkers(menu,drop,"Econômico")
+        profile.Set("Equilibrado")
+        checkMarkers(menu,drop,"Equilibrado")
+        click(drop)
+        print("[PASS] Perfil aplicado, caixa e destaque coincidem nas três opções e na alteração com lista aberta")
     end
     local function testList(c,k)
         local add=find(c.Frame,"Adicionar")
@@ -156,6 +200,7 @@ local function runUI(setup)
         local texts={}
         for i,opt in ipairs(options) do texts[i]=label(opt) end
         local menu=options[1].Parent
+        checkMarkers(menu,drop,"Selecionar...")
         local added
         for _,sibling in ipairs(c.Frame:GetChildren()) do
             if sibling:IsA("ScrollingFrame") and sibling~=menu then added=sibling end
@@ -166,6 +211,9 @@ local function runUI(setup)
             if i>1 then click(drop) end
             trigger(menu,text)
             assert(not menu.Visible and label(drop)==text,k)
+            click(drop)
+            checkMarkers(menu,drop,text)
+            click(drop)
             click(add)
             click(add)
             assert(#c.Get()==i and c.Get()[i]==text and added.Visible,k)
@@ -186,13 +234,15 @@ local function runUI(setup)
             click(drop)
             assert(menu.Visible and menu.Position.Y.Offset+menu.Size.Y.Offset<=row.Size.Y.Offset)
             assert(drop.Chevron.Rotation==180)
-            for _,entry in ipairs(options) do
-                assert(entry.Selected.Visible==(label(entry)==label(drop)),label(entry))
-            end
+            checkMarkers(menu,drop,c and c.Get() or label(drop))
             click(opt)
             assert(drop.Chevron.Rotation==0)
             assert(not menu.Visible and label(drop)==label(opt),label(opt))
             if c then assert(c.Get()==label(opt),label(opt)) end
+            checkMarkers(menu,drop,label(opt))
+            click(drop)
+            checkMarkers(menu,drop,label(opt))
+            click(drop)
         end
         click(drop)
         click(drop)
@@ -362,7 +412,7 @@ local function runUI(setup)
                 trigger(main,name)
                 click(obj)
                 assert(getgenv().IsBindingKey and obj.Outline.Transparency<1)
-                assert(obj.KeyEdge.BackgroundColor3==main.GroupCount.TextColor3)
+                assert(obj.KeyEdge.BackgroundColor3==main.Filter.FocusRing.Color)
                 press("Escape")
                 assert(obj.Outline.Transparency==1)
                 assert(label(obj)==original and not getgenv().IsBindingKey)
@@ -718,10 +768,10 @@ local function runUI(setup)
             if i>1 then distinct(tab,main.Tabs[tabs[i-1]]) end
             inside(tab)
         end
-        for _,node in ipairs({main.Header,main.Tabs,main.GroupCount,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        for _,node in ipairs({main.Header,main.Tabs,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
         distinct(main.Header.Version,main.Header.Profile)
         distinct(main.Tabs,main.Pages)
-        distinct(main.Tabs,main.GroupCount)
+        assert(main.Tabs.Size.X.Offset==-20 and main.Tabs.Configs.Position.X.Scale==0.8)
         distinct(main.MainTopDragBar,main.Tabs)
         distinct(main.Filter,main.Minimize)
         distinct(main.Filter,main.Pages)
@@ -832,22 +882,22 @@ local function runUI(setup)
     print("[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida")
     local search=main.Filter
     search.Text="  hITbox "
-    assert(main.GroupCount.Text=="1 grupo" and visible(pages[1].Hitbox))
+    assert(visibleGroups()==1 and visible(pages[1].Hitbox))
     assert(pages[1].Hitbox.Size.X.Scale==1 and pages[1].Hitbox.Position.Y.Offset==2)
     search.Text="excecao"
-    assert(main.GroupCount.Text=="2 grupos" and not visible(pages[1].Hitbox))
+    assert(visibleGroups()==2 and not visible(pages[1].Hitbox))
     assert(pages[1].AutoShot.Size.X.Scale==0.5 and pages[1].AutoShot.Position.Y.Offset==2)
     search.Text="VISÃO"
-    assert(main.GroupCount.Text=="1 grupo" and visible(pages[1]["Aimbot Principal"]))
+    assert(visibleGroups()==1 and visible(pages[1]["Aimbot Principal"]))
     search.Text="[%"
-    assert(main.Pages.Empty.Visible and main.GroupCount.Text=="0 grupos")
+    assert(main.Pages.Empty.Visible and visibleGroups()==0)
     trigger(main.Pages.Empty,"Limpar filtro")
-    assert(search:IsFocused() and search.Text=="" and main.GroupCount.Text=="3 grupos")
+    assert(search:IsFocused() and search.Text=="" and visibleGroups()==3)
     search:ReleaseFocus()
     search.Text="[%"
 
     trigger(main,"Configs")
-    assert(search.Text=="" and not main.Pages.Empty.Visible and main.GroupCount.Text=="7 grupos")
+    assert(search.Text=="" and not main.Pages.Empty.Visible and visibleGroups()==7)
     local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
     click(gear[1])
     click(gear[2])

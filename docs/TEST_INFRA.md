@@ -1,8 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.7.1
+# Infraestrutura de testes — ShiKopo 2.7.2
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-focus/](../reports/2026-12-17-focus/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-selection/](../reports/2026-12-17-selection/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -48,6 +48,8 @@ O serviço GuiService simulado recebe áreas livres sintéticas. Os testes confe
 A revisão da 2.6.1 inclui interrupção de captura e de arraste, favoritos com entradas antigas, restauração do tamanho do painel e 100 trocas de aba. Em 20 ciclos, a suíte compara as contagens de InputBegan, InputEnded, InputChanged e WindowFocusReleased. Esse teste não mede o consumo de memória do cliente.
 
 O teste de sobreposição injeta limites de janela e envia o mesmo pressionamento às duas camadas em ordens diferentes. Verifica a posição das janelas, a ordem de ZIndex e o fim do arraste. O simulador não executa a distribuição nativa dos eventos do cliente Roblox.
+
+O simulador define GuiButton.Selected como booleano. A suíte verifica o marcador SelectionMark após cada escolha e ao reabrir a lista. Nos três perfis de desempenho, também compara o campo com o perfil aplicado.
 
 ## Integração
 

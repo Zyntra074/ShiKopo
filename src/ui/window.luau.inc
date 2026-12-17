@@ -349,8 +349,6 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
-    Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
     filter.Name = "Filter"
     filter.BackgroundColor3 = Themes.Element
@@ -419,13 +417,10 @@ function VoidLib:CreateWindow()
         filter:CaptureFocus()
     end)
 
-    TabContainer.Size = UDim2.new(1,-104,0,28)
+    TabContainer.Size = UDim2.new(1,-20,0,28)
     TabContainer.Position = UDim2.fromOffset(12,46)
     Pages.Position = UDim2.fromOffset(6,80)
     Pages.Size = UDim2.new(1,-8,1,-80)
-    count.Position = UDim2.new(1,-86,0,46)
-    count.Size = UDim2.fromOffset(70,28)
-    count.TextXAlignment = Enum.TextXAlignment.Right
     filter.Size = UDim2.fromOffset(188,28)
     filter.Position = UDim2.new(1,-242,0,7)
     minimize.Position = UDim2.new(1,-46,0,5)

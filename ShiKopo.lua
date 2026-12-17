@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.1", Alive = true, Initializing = true,
+    Version = "2.7.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3340,8 +3340,6 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
-    Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
     filter.Name = "Filter"
     filter.BackgroundColor3 = Themes.Element
@@ -3410,13 +3408,10 @@ function VoidLib:CreateWindow()
         filter:CaptureFocus()
     end)
 
-    TabContainer.Size = UDim2.new(1,-104,0,28)
+    TabContainer.Size = UDim2.new(1,-20,0,28)
     TabContainer.Position = UDim2.fromOffset(12,46)
     Pages.Position = UDim2.fromOffset(6,80)
     Pages.Size = UDim2.new(1,-8,1,-80)
-    count.Position = UDim2.new(1,-86,0,46)
-    count.Size = UDim2.fromOffset(70,28)
-    count.TextXAlignment = Enum.TextXAlignment.Right
     filter.Size = UDim2.fromOffset(188,28)
     filter.Position = UDim2.new(1,-242,0,7)
     minimize.Position = UDim2.new(1,-46,0,5)
@@ -3658,7 +3653,7 @@ function VoidLib:CreateWindow()
         Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
     end
 
-    function Parts.option(button,field)
+    local function decorateOption(button,selected)
         button.Name = "Option"
         button.AutoButtonColor = false
         button.BorderSizePixel = 0
@@ -3669,11 +3664,12 @@ function VoidLib:CreateWindow()
         pad.PaddingLeft = UDim.new(0,12)
         pad.PaddingRight = UDim.new(0,6)
         pad.Parent = button
-        local mark = panel(button,"Selected",Themes.Accent,2)
+        -- GuiButton.Selected is a boolean, not the row marker.
+        local mark = panel(button,"SelectionMark",Themes.Accent,2)
         Style.paint(mark,"BackgroundColor3","Accent")
         mark.Size = UDim2.fromOffset(3,14)
         mark.Position = UDim2.new(0,-9,0.5,-7)
-        mark.Visible = button.Text==field.Text:gsub("^   ","")
+        mark.Visible = button.Text==selected
         local function paint(hover)
             Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
             button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
@@ -3685,7 +3681,7 @@ function VoidLib:CreateWindow()
         Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
     end
 
-    function Parts.dropdown(button,list)
+    function Parts.dropdown(button,list,readValue)
         button.TextColor3 = Themes.Text
         local arrow = Instance.new("TextLabel")
         arrow.Name = "Chevron"
@@ -3701,20 +3697,26 @@ function VoidLib:CreateWindow()
             arm.Rotation = 40-i*80
         end
         local refresh = Parts.feedback(button,"choice",list)
-        local function sync()
+        local function syncSelection()
+            local selected = tostring(readValue())
+            for _,option in ipairs(list:GetChildren()) do
+                if option.Name=="Option" then
+                    local marker = option:FindFirstChild("SelectionMark")
+                    if marker then marker.Visible = option.Text==selected end
+                end
+            end
+        end
+        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),function()
             local open = list.Visible
             Style.paint(button,"BackgroundColor3",open and "Selected" or "Field")
             TweenService:Create(arrow,Style.Motion,{Rotation=open and 180 or 0}):Play()
             refresh()
-            if open then
-                local selected = button.Text:gsub("^   ","")
-                for _,option in ipairs(list:GetChildren()) do
-                    if option.Name=="Option" then option.Selected.Visible = option.Text==selected end
-                end
-            end
+            if open then syncSelection() end
+        end)
+        Runtime:Connect(button:GetPropertyChangedSignal("Text"),syncSelection)
+        return function(option)
+            decorateOption(option,tostring(readValue()))
         end
-        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),sync)
-        Runtime:Connect(button:GetPropertyChangedSignal("Text"),sync)
     end
     local function SaveFavoritesToFile()
         pcall(function()
@@ -4246,7 +4248,6 @@ function VoidLib:CreateWindow()
             if visible then found = found+1 end
         end
         tab.Layout()
-        count.Text = tostring(found) .. (found == 1 and " grupo" or " grupos")
         empty.Visible = found == 0
         tab.Page.CanvasPosition = Vector2.new(0,0)
     end
@@ -5127,7 +5128,7 @@ function VoidLib:CreateWindow()
                     local SLPad = Instance.new("UIPadding"); SLPad.PaddingTop = UDim.new(0, 5); SLPad.PaddingLeft = UDim.new(0, 5); SLPad.Parent = SListFrame
                     local SLLayout = Instance.new("UIListLayout"); SLLayout.Padding = UDim.new(0, 2); SLLayout.SortOrder = Enum.SortOrder.LayoutOrder; SLLayout.Parent = SListFrame
                     watchList(SListFrame,SLLayout)
-                    Parts.dropdown(SDropBtn,SListFrame)
+                    local decorate = Parts.dropdown(SDropBtn,SListFrame,function() return scurrentOption end)
 
                     local sIsOpen = false
                     local SubDropdownObj = {}
@@ -5149,7 +5150,7 @@ function VoidLib:CreateWindow()
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                             OptBtn.Parent = SListFrame
-                            Parts.option(OptBtn,SDropBtn)
+                            decorate(OptBtn)
 
                             Runtime:Connect(OptBtn.MouseButton1Click, function()
                                 scurrentOption = opt
@@ -5263,7 +5264,7 @@ function VoidLib:CreateWindow()
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
-                    Parts.dropdown(SDropBtn,SDList)
+                    local decorate = Parts.dropdown(SDropBtn,SDList,function() return sSelectedPlayer end)
 
                     local function SRefreshAddedList()
                         for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
@@ -5327,7 +5328,7 @@ function VoidLib:CreateWindow()
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
                                 B.Parent = SDList
-                                Parts.option(B,SDropBtn)
+                                decorate(B)
 
                                 Runtime:Connect(B.MouseButton1Click, function()
                                     sSelectedPlayer = opt
@@ -5931,7 +5932,7 @@ function VoidLib:CreateWindow()
                 local LPad = Instance.new("UIPadding"); LPad.PaddingTop = UDim.new(0,5); LPad.PaddingLeft = UDim.new(0,5); LPad.Parent = ListFrame
                 local LLayout = Instance.new("UIListLayout"); LLayout.Padding = UDim.new(0, 2); LLayout.SortOrder = Enum.SortOrder.LayoutOrder; LLayout.Parent = ListFrame
                 watchList(ListFrame,LLayout)
-                Parts.dropdown(DropBtn,ListFrame)
+                local decorate = Parts.dropdown(DropBtn,ListFrame,function() return currentOption end)
 
                 local isOpen = false
                 
@@ -5973,7 +5974,7 @@ function VoidLib:CreateWindow()
                         OptBtn.ZIndex = 11
                         OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                         OptBtn.Parent = ListFrame
-                        Parts.option(OptBtn,DropBtn)
+                        decorate(OptBtn)
                         
                         Runtime:Connect(OptBtn.MouseButton1Click, function()
                             if DropdownObj.Set(opt)==false then return end
@@ -6085,7 +6086,7 @@ function VoidLib:CreateWindow()
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)
-                Parts.dropdown(DropBtn,DList)
+                local decorate = Parts.dropdown(DropBtn,DList,function() return selectedPlayer end)
 
                 local function RefreshAddedList()
                     -- clear
@@ -6151,7 +6152,7 @@ function VoidLib:CreateWindow()
                              B.TextXAlignment = Enum.TextXAlignment.Left
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
-                             Parts.option(B,DropBtn)
+                             decorate(B)
                              Runtime:Connect(B.MouseButton1Click, function()
                                 selectedPlayer = opt
                                 DropBtn.Text = "   " .. selectedPlayer

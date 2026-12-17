@@ -558,7 +558,7 @@
                     local SLPad = Instance.new("UIPadding"); SLPad.PaddingTop = UDim.new(0, 5); SLPad.PaddingLeft = UDim.new(0, 5); SLPad.Parent = SListFrame
                     local SLLayout = Instance.new("UIListLayout"); SLLayout.Padding = UDim.new(0, 2); SLLayout.SortOrder = Enum.SortOrder.LayoutOrder; SLLayout.Parent = SListFrame
                     watchList(SListFrame,SLLayout)
-                    Parts.dropdown(SDropBtn,SListFrame)
+                    local decorate = Parts.dropdown(SDropBtn,SListFrame,function() return scurrentOption end)
 
                     local sIsOpen = false
                     local SubDropdownObj = {}
@@ -580,7 +580,7 @@
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                             OptBtn.Parent = SListFrame
-                            Parts.option(OptBtn,SDropBtn)
+                            decorate(OptBtn)
 
                             Runtime:Connect(OptBtn.MouseButton1Click, function()
                                 scurrentOption = opt
@@ -694,7 +694,7 @@
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
-                    Parts.dropdown(SDropBtn,SDList)
+                    local decorate = Parts.dropdown(SDropBtn,SDList,function() return sSelectedPlayer end)
 
                     local function SRefreshAddedList()
                         for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
@@ -758,7 +758,7 @@
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
                                 B.Parent = SDList
-                                Parts.option(B,SDropBtn)
+                                decorate(B)
 
                                 Runtime:Connect(B.MouseButton1Click, function()
                                     sSelectedPlayer = opt

@@ -1,4 +1,4 @@
-# ShiKopo 2.7.1
+# ShiKopo 2.7.2
 
 ## Interface para desktop
 
@@ -14,7 +14,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. A parti
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-focus/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-selection/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

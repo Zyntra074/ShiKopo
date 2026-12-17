@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.7.1
+# Estado real do ShiKopo — 2.7.2
 
 Estrutura atualizada em 17/12/2026.
 
@@ -38,7 +38,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 ## Componentes visuais
 
-[components.luau.inc](../src/ui/components.luau.inc) reúne os desenhos e estados usados pelos controles principais, pelas subjanelas e por Favoritos. O menu continua responsável pelos valores e pela persistência. As listas atualizam a marcação ao abrir e ao alterar o texto selecionado.
+[components.luau.inc](../src/ui/components.luau.inc) reúne os desenhos e estados usados pelos controles principais, pelas subjanelas e por Favoritos. O menu continua responsável pelos valores e pela persistência. As listas consultam o valor do controle para atualizar o marcador SelectionMark ao criar opções, abrir a lista ou atualizar o campo.
 
 Os sliders mantêm uma área de entrada de 24 px e um trilho de 4 px. O único arraste ativo usa os limites reais do trilho, inclusive sob UIScale. O marcador segue o valor após arredondamento. A perda de foco cancela o arraste.
 
@@ -58,15 +58,15 @@ Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group es
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-focus/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-selection/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.7.1 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.7.2 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-focus/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-selection/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

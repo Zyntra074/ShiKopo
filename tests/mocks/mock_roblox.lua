@@ -874,6 +874,10 @@ function Instance.new(className, parent)
         PrimaryPart = nil
     }
     
+    if className=="TextButton" or className=="ImageButton" then
+        defaultProperties.Selected = false
+    end
+
     local obj = {
         _id = _instanceIdCounter,
         ClassName = className,

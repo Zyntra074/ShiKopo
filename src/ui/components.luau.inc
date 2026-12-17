@@ -175,7 +175,7 @@
         Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
     end
 
-    function Parts.option(button,field)
+    local function decorateOption(button,selected)
         button.Name = "Option"
         button.AutoButtonColor = false
         button.BorderSizePixel = 0
@@ -186,11 +186,12 @@
         pad.PaddingLeft = UDim.new(0,12)
         pad.PaddingRight = UDim.new(0,6)
         pad.Parent = button
-        local mark = panel(button,"Selected",Themes.Accent,2)
+        -- GuiButton.Selected is a boolean, not the row marker.
+        local mark = panel(button,"SelectionMark",Themes.Accent,2)
         Style.paint(mark,"BackgroundColor3","Accent")
         mark.Size = UDim2.fromOffset(3,14)
         mark.Position = UDim2.new(0,-9,0.5,-7)
-        mark.Visible = button.Text==field.Text:gsub("^   ","")
+        mark.Visible = button.Text==selected
         local function paint(hover)
             Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
             button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
@@ -202,7 +203,7 @@
         Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
     end
 
-    function Parts.dropdown(button,list)
+    function Parts.dropdown(button,list,readValue)
         button.TextColor3 = Themes.Text
         local arrow = Instance.new("TextLabel")
         arrow.Name = "Chevron"
@@ -218,18 +219,24 @@
             arm.Rotation = 40-i*80
         end
         local refresh = Parts.feedback(button,"choice",list)
-        local function sync()
+        local function syncSelection()
+            local selected = tostring(readValue())
+            for _,option in ipairs(list:GetChildren()) do
+                if option.Name=="Option" then
+                    local marker = option:FindFirstChild("SelectionMark")
+                    if marker then marker.Visible = option.Text==selected end
+                end
+            end
+        end
+        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),function()
             local open = list.Visible
             Style.paint(button,"BackgroundColor3",open and "Selected" or "Field")
             TweenService:Create(arrow,Style.Motion,{Rotation=open and 180 or 0}):Play()
             refresh()
-            if open then
-                local selected = button.Text:gsub("^   ","")
-                for _,option in ipairs(list:GetChildren()) do
-                    if option.Name=="Option" then option.Selected.Visible = option.Text==selected end
-                end
-            end
+            if open then syncSelection() end
+        end)
+        Runtime:Connect(button:GetPropertyChangedSignal("Text"),syncSelection)
+        return function(option)
+            decorateOption(option,tostring(readValue()))
         end
-        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),sync)
-        Runtime:Connect(button:GetPropertyChangedSignal("Text"),sync)
     end

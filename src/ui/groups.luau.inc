@@ -33,7 +33,6 @@
             if visible then found = found+1 end
         end
         tab.Layout()
-        count.Text = tostring(found) .. (found == 1 and " grupo" or " grupos")
         empty.Visible = found == 0
         tab.Page.CanvasPosition = Vector2.new(0,0)
     end
