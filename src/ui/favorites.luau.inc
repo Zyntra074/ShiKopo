@@ -291,24 +291,13 @@
                     TBtn.Size = UDim2.new(0, 36, 0, 24)
                     TBtn.Position = UDim2.new(1, -currOffset, 0.5, -12)
                     local isCurrentlyOn = desc.get()
-                    Style.paint(TBtn,"BackgroundColor3",isCurrentlyOn and "Action" or "Track")
                     TBtn.Text = ""
                     TBtn.ZIndex = 888884
                     TBtn.Parent = ItemFrame
-                    local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(1, 0); TBC.Parent = TBtn
 
-                    local circle = Instance.new("Frame")
-                    circle.Size = UDim2.new(0, 14, 0, 14)
-                    circle.Position = isCurrentlyOn and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 5, 0.5, -7)
-                    circle.BackgroundColor3 = Themes.White
-                    circle.ZIndex = 888885
-                    circle.Parent = TBtn
-                    local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
+                    local drawSwitch = Parts.switch(TBtn,isCurrentlyOn)
 
-                    favoriteViews[modName] = function(state)
-                        circle.Position = state and UDim2.new(1,-19,0.5,-7) or UDim2.new(0,5,0.5,-7)
-                        Style.paint(TBtn,"BackgroundColor3",state and "Action" or "Track")
-                    end
+                    favoriteViews[modName] = drawSwitch
                     Runtime:Connect(TBtn.MouseButton1Click, function()
                         desc.set(not desc.get())
                     end)
@@ -327,6 +316,7 @@
                         ExtraBtn.TextSize = Style.Size.Micro
                         ExtraBtn.ZIndex = 888884
                         ExtraBtn.Parent = ItemFrame
+                        Parts.feedback(ExtraBtn,"action")
                         local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 5); EBC.Parent = ExtraBtn
 
                         Runtime:Connect(ExtraBtn.MouseButton1Click, function()
@@ -347,8 +337,8 @@
                         ExtraBtn2.TextSize = Style.Size.Micro
                         ExtraBtn2.ZIndex = 888884
                         ExtraBtn2.Parent = ItemFrame
+                        Parts.feedback(ExtraBtn2)
                         local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 5); EBC2.Parent = ExtraBtn2
-                        local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                         Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                             pcall(desc.extraBtn2Callback, ExtraBtn2)

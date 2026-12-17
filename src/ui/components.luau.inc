@@ -1,0 +1,194 @@
+    -- Shared visuals. The controls keep ownership of values, callbacks and persistence.
+    local Parts = {}
+    local function edge(node,role,alpha)
+        local stroke = Instance.new("UIStroke")
+        stroke.Name = "Outline"
+        stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        Style.paint(stroke,"Color",role)
+        stroke.Transparency = alpha
+        stroke.Parent = node
+        return stroke
+    end
+
+    function Parts.feedback(button,kind,list)
+        button.AutoButtonColor = false
+        local target = button:FindFirstChild("Pill") or button
+        local line = edge(target,"Accent",1)
+        local hover,down = false,false
+        if kind=="key" then
+            local bevel = panel(button,"KeyEdge",Themes.Track,1)
+            bevel.Size = UDim2.new(1,-10,0,2)
+            bevel.Position = UDim2.new(0,5,1,-3)
+        end
+        local function update()
+            local locked = (kind=="key" and button.Text=="...") or
+                (list and list.Visible)
+            if kind=="action" then
+                TweenService:Create(button,Style.Motion,{BackgroundTransparency=down and 0.32 or hover and 0.12 or 0}):Play()
+            end
+            local alpha = down and 0 or locked and 0.15 or hover and 0.38 or 1
+            TweenService:Create(line,Style.Motion,{Transparency=alpha}):Play()
+        end
+        Runtime:Connect(button.MouseEnter,function() hover=true update() end)
+        Runtime:Connect(button.MouseLeave,function() hover=false down=false update() end)
+        Runtime:Connect(button.MouseButton1Down,function() down=true update() end)
+        Runtime:Connect(button.MouseButton1Up,function() down=false update() end)
+        if kind=="key" then
+            local function listen()
+                Style.paint(button.KeyEdge,"BackgroundColor3",button.Text=="..." and "Accent" or "Track")
+                Style.paint(button,"BackgroundColor3",button.Text=="..." and "Selected" or "Field")
+                update()
+            end
+            Runtime:Connect(button:GetPropertyChangedSignal("Text"),listen)
+            listen()
+        end
+        return update
+    end
+
+    function Parts.switch(button,value)
+        button.Name = "Switch"
+        button.BackgroundTransparency = 1
+        local pill = panel(button,"Pill",Themes.Field,9)
+        pill.Size = UDim2.new(1,-4,0,18)
+        pill.Position = UDim2.fromOffset(2,3)
+        local thumb = panel(pill,"Thumb",Themes.TextDim,7)
+        thumb.Size = UDim2.fromOffset(14,14)
+        local dot = panel(thumb,"Dot",Themes.Action,2)
+        Style.paint(dot,"BackgroundColor3","Action")
+        dot.Position = UDim2.fromOffset(5,5)
+        dot.Size = UDim2.fromOffset(4,4)
+        Parts.feedback(button)
+        local function render(on,instant)
+            Style.paint(pill,"BackgroundColor3",on and "Action" or "Field")
+            thumb.BackgroundColor3 = on and Themes.White or Themes.TextDim
+            dot.Visible = on
+            local pos = on and UDim2.new(1,-16,0,2) or UDim2.fromOffset(2,2)
+            if instant then thumb.Position = pos
+            else TweenService:Create(thumb,Style.Motion,{Position=pos}):Play() end
+        end
+        render(value,true)
+        return render
+    end
+
+    -- A single mouse can move only one slider. Stop if its page or window closes.
+    local activeSlider
+    local function moveSlider(x)
+        local drag = activeSlider
+        if not drag then return end
+        local node = drag.rail
+        while node and node~=ScreenGui do
+            if not node.Visible then activeSlider=nil return end
+            node = node.Parent
+        end
+        if not node then activeSlider=nil return end
+        local width = drag.rail.AbsoluteSize.X
+        if width>0 then
+            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1))
+        end
+    end
+    Runtime:Connect(UIS.InputChanged,function(input)
+        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X) end
+    end)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
+    end)
+    Runtime:Connect(UIS.WindowFocusReleased,function() activeSlider=nil end)
+    function Parts.drag(button,update)
+        Runtime:Connect(button.InputBegan,function(input)
+            if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+            activeSlider = {rail=button.Rail,update=update}
+            moveSlider(input.Position.X)
+        end)
+    end
+
+    function Parts.slider(button,fill)
+        button.BackgroundTransparency = 1
+        button.AutoButtonColor = false
+        local rail = panel(button,"Rail",Themes.Track,2)
+        rail.Size = UDim2.new(1,-12,0,4)
+        rail.Position = UDim2.fromOffset(6,10)
+        fill.Name = "Progress"
+        fill.BorderSizePixel = 0
+        fill.Parent = rail
+        local thumb = panel(button,"Thumb",Themes.White,6)
+        thumb.ZIndex = fill.ZIndex+1
+        thumb.Size = UDim2.fromOffset(12,12)
+        local line = edge(thumb,"Accent",0.25)
+        local function sync()
+            local fraction = fill.Size.X.Scale
+            thumb.Position = UDim2.new(fraction,-12*fraction,0,6)
+        end
+        Runtime:Connect(fill:GetPropertyChangedSignal("Size"),sync)
+        sync()
+        Runtime:Connect(button.MouseEnter,function()
+            TweenService:Create(line,Style.Motion,{Thickness=2,Transparency=0}):Play()
+        end)
+        Runtime:Connect(button.MouseLeave,function()
+            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=0.25}):Play()
+        end)
+    end
+
+    function Parts.input(box)
+        local line = edge(box,"Accent",0.8)
+        Runtime:Connect(box.Focused,function() line.Transparency=0 end)
+        Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
+    end
+
+    function Parts.option(button,field)
+        button.Name = "Option"
+        button.AutoButtonColor = false
+        button.BorderSizePixel = 0
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0,Style.Radius.Control)
+        corner.Parent = button
+        local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,12)
+        pad.PaddingRight = UDim.new(0,6)
+        pad.Parent = button
+        local mark = panel(button,"Selected",Themes.Accent,2)
+        Style.paint(mark,"BackgroundColor3","Accent")
+        mark.Size = UDim2.fromOffset(3,14)
+        mark.Position = UDim2.new(0,-9,0.5,-7)
+        mark.Visible = button.Text==field.Text:gsub("^   ","")
+        local function paint(hover)
+            Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
+            button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
+            button.TextColor3 = (mark.Visible or hover) and Themes.Text or Themes.TextDim
+        end
+        paint(false)
+        Runtime:Connect(button.MouseEnter,function() paint(true) end)
+        Runtime:Connect(button.MouseLeave,function() paint(false) end)
+        Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
+    end
+
+    function Parts.dropdown(button,list)
+        button.TextColor3 = Themes.Text
+        local arrow = Instance.new("TextLabel")
+        arrow.Name = "Chevron"
+        arrow.Text = ""
+        arrow.Size = UDim2.fromOffset(14,14)
+        arrow.Position = UDim2.new(1,0,0.5,-7)
+        arrow.BackgroundTransparency = 1
+        arrow.Parent = button
+        for i=0,1 do
+            local arm = panel(arrow,"Arm",Themes.TextDim,1)
+            arm.Size = UDim2.fromOffset(7,2)
+            arm.Position = UDim2.fromOffset(1+i*5,6)
+            arm.Rotation = 40-i*80
+        end
+        local refresh = Parts.feedback(button,"choice",list)
+        local function sync()
+            local open = list.Visible
+            Style.paint(button,"BackgroundColor3",open and "Selected" or "Field")
+            TweenService:Create(arrow,Style.Motion,{Rotation=open and 180 or 0}):Play()
+            refresh()
+            if open then
+                local selected = button.Text:gsub("^   ","")
+                for _,option in ipairs(list:GetChildren()) do
+                    if option.Name=="Option" then option.Selected.Visible = option.Text==selected end
+                end
+            end
+        end
+        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),sync)
+        Runtime:Connect(button:GetPropertyChangedSignal("Text"),sync)
+    end

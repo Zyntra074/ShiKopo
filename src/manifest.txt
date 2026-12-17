@@ -14,6 +14,7 @@ modules/visual/minimap.luau.inc
 modules/player/shift_lock.luau.inc
 ui/config.luau.inc
 ui/window.luau.inc
+ui/components.luau.inc
 ui/favorites.luau.inc
 ui/groups.luau.inc
 ui/controls/subgroup.luau.inc

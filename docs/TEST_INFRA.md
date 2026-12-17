@@ -1,8 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.4.0
+# Infraestrutura de testes — ShiKopo 2.5.0
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-windows/](../reports/2026-12-17-windows/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-components/](../reports/2026-12-17-components/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -39,7 +39,7 @@ Os 150 casos da tabela são complementados por dois testes de montagem e uma su�
 
 ### Interface
 
-`python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A suíte também verifica os cinco botões da barra superior, a ordem entre janelas, a centralização e a interrupção de um arraste. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
+`python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A suíte também verifica os cinco botões da barra superior, a ordem entre janelas, a centralização e a interrupção de um arraste. A suíte confere o marcador dos sliders, captura e cancelamento de teclas, seleção das listas e sincronização de Favoritos. O simulador aplica os destinos das animações imediatamente. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
 
 ## Integração
 

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.4.0", Alive = true, Initializing = true,
+    Version = "2.5.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3422,6 +3422,200 @@ function VoidLib:CreateWindow()
         end
     end
 
+    -- Shared visuals. The controls keep ownership of values, callbacks and persistence.
+    local Parts = {}
+    local function edge(node,role,alpha)
+        local stroke = Instance.new("UIStroke")
+        stroke.Name = "Outline"
+        stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        Style.paint(stroke,"Color",role)
+        stroke.Transparency = alpha
+        stroke.Parent = node
+        return stroke
+    end
+
+    function Parts.feedback(button,kind,list)
+        button.AutoButtonColor = false
+        local target = button:FindFirstChild("Pill") or button
+        local line = edge(target,"Accent",1)
+        local hover,down = false,false
+        if kind=="key" then
+            local bevel = panel(button,"KeyEdge",Themes.Track,1)
+            bevel.Size = UDim2.new(1,-10,0,2)
+            bevel.Position = UDim2.new(0,5,1,-3)
+        end
+        local function update()
+            local locked = (kind=="key" and button.Text=="...") or
+                (list and list.Visible)
+            if kind=="action" then
+                TweenService:Create(button,Style.Motion,{BackgroundTransparency=down and 0.32 or hover and 0.12 or 0}):Play()
+            end
+            local alpha = down and 0 or locked and 0.15 or hover and 0.38 or 1
+            TweenService:Create(line,Style.Motion,{Transparency=alpha}):Play()
+        end
+        Runtime:Connect(button.MouseEnter,function() hover=true update() end)
+        Runtime:Connect(button.MouseLeave,function() hover=false down=false update() end)
+        Runtime:Connect(button.MouseButton1Down,function() down=true update() end)
+        Runtime:Connect(button.MouseButton1Up,function() down=false update() end)
+        if kind=="key" then
+            local function listen()
+                Style.paint(button.KeyEdge,"BackgroundColor3",button.Text=="..." and "Accent" or "Track")
+                Style.paint(button,"BackgroundColor3",button.Text=="..." and "Selected" or "Field")
+                update()
+            end
+            Runtime:Connect(button:GetPropertyChangedSignal("Text"),listen)
+            listen()
+        end
+        return update
+    end
+
+    function Parts.switch(button,value)
+        button.Name = "Switch"
+        button.BackgroundTransparency = 1
+        local pill = panel(button,"Pill",Themes.Field,9)
+        pill.Size = UDim2.new(1,-4,0,18)
+        pill.Position = UDim2.fromOffset(2,3)
+        local thumb = panel(pill,"Thumb",Themes.TextDim,7)
+        thumb.Size = UDim2.fromOffset(14,14)
+        local dot = panel(thumb,"Dot",Themes.Action,2)
+        Style.paint(dot,"BackgroundColor3","Action")
+        dot.Position = UDim2.fromOffset(5,5)
+        dot.Size = UDim2.fromOffset(4,4)
+        Parts.feedback(button)
+        local function render(on,instant)
+            Style.paint(pill,"BackgroundColor3",on and "Action" or "Field")
+            thumb.BackgroundColor3 = on and Themes.White or Themes.TextDim
+            dot.Visible = on
+            local pos = on and UDim2.new(1,-16,0,2) or UDim2.fromOffset(2,2)
+            if instant then thumb.Position = pos
+            else TweenService:Create(thumb,Style.Motion,{Position=pos}):Play() end
+        end
+        render(value,true)
+        return render
+    end
+
+    -- A single mouse can move only one slider. Stop if its page or window closes.
+    local activeSlider
+    local function moveSlider(x)
+        local drag = activeSlider
+        if not drag then return end
+        local node = drag.rail
+        while node and node~=ScreenGui do
+            if not node.Visible then activeSlider=nil return end
+            node = node.Parent
+        end
+        if not node then activeSlider=nil return end
+        local width = drag.rail.AbsoluteSize.X
+        if width>0 then
+            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1))
+        end
+    end
+    Runtime:Connect(UIS.InputChanged,function(input)
+        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X) end
+    end)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
+    end)
+    Runtime:Connect(UIS.WindowFocusReleased,function() activeSlider=nil end)
+    function Parts.drag(button,update)
+        Runtime:Connect(button.InputBegan,function(input)
+            if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+            activeSlider = {rail=button.Rail,update=update}
+            moveSlider(input.Position.X)
+        end)
+    end
+
+    function Parts.slider(button,fill)
+        button.BackgroundTransparency = 1
+        button.AutoButtonColor = false
+        local rail = panel(button,"Rail",Themes.Track,2)
+        rail.Size = UDim2.new(1,-12,0,4)
+        rail.Position = UDim2.fromOffset(6,10)
+        fill.Name = "Progress"
+        fill.BorderSizePixel = 0
+        fill.Parent = rail
+        local thumb = panel(button,"Thumb",Themes.White,6)
+        thumb.ZIndex = fill.ZIndex+1
+        thumb.Size = UDim2.fromOffset(12,12)
+        local line = edge(thumb,"Accent",0.25)
+        local function sync()
+            local fraction = fill.Size.X.Scale
+            thumb.Position = UDim2.new(fraction,-12*fraction,0,6)
+        end
+        Runtime:Connect(fill:GetPropertyChangedSignal("Size"),sync)
+        sync()
+        Runtime:Connect(button.MouseEnter,function()
+            TweenService:Create(line,Style.Motion,{Thickness=2,Transparency=0}):Play()
+        end)
+        Runtime:Connect(button.MouseLeave,function()
+            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=0.25}):Play()
+        end)
+    end
+
+    function Parts.input(box)
+        local line = edge(box,"Accent",0.8)
+        Runtime:Connect(box.Focused,function() line.Transparency=0 end)
+        Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
+    end
+
+    function Parts.option(button,field)
+        button.Name = "Option"
+        button.AutoButtonColor = false
+        button.BorderSizePixel = 0
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0,Style.Radius.Control)
+        corner.Parent = button
+        local pad = Instance.new("UIPadding")
+        pad.PaddingLeft = UDim.new(0,12)
+        pad.PaddingRight = UDim.new(0,6)
+        pad.Parent = button
+        local mark = panel(button,"Selected",Themes.Accent,2)
+        Style.paint(mark,"BackgroundColor3","Accent")
+        mark.Size = UDim2.fromOffset(3,14)
+        mark.Position = UDim2.new(0,-9,0.5,-7)
+        mark.Visible = button.Text==field.Text:gsub("^   ","")
+        local function paint(hover)
+            Style.paint(button,"BackgroundColor3",mark.Visible and "Selected" or "Hover")
+            button.BackgroundTransparency = (mark.Visible or hover) and 0 or 1
+            button.TextColor3 = (mark.Visible or hover) and Themes.Text or Themes.TextDim
+        end
+        paint(false)
+        Runtime:Connect(button.MouseEnter,function() paint(true) end)
+        Runtime:Connect(button.MouseLeave,function() paint(false) end)
+        Runtime:Connect(mark:GetPropertyChangedSignal("Visible"),function() paint(false) end)
+    end
+
+    function Parts.dropdown(button,list)
+        button.TextColor3 = Themes.Text
+        local arrow = Instance.new("TextLabel")
+        arrow.Name = "Chevron"
+        arrow.Text = ""
+        arrow.Size = UDim2.fromOffset(14,14)
+        arrow.Position = UDim2.new(1,0,0.5,-7)
+        arrow.BackgroundTransparency = 1
+        arrow.Parent = button
+        for i=0,1 do
+            local arm = panel(arrow,"Arm",Themes.TextDim,1)
+            arm.Size = UDim2.fromOffset(7,2)
+            arm.Position = UDim2.fromOffset(1+i*5,6)
+            arm.Rotation = 40-i*80
+        end
+        local refresh = Parts.feedback(button,"choice",list)
+        local function sync()
+            local open = list.Visible
+            Style.paint(button,"BackgroundColor3",open and "Selected" or "Field")
+            TweenService:Create(arrow,Style.Motion,{Rotation=open and 180 or 0}):Play()
+            refresh()
+            if open then
+                local selected = button.Text:gsub("^   ","")
+                for _,option in ipairs(list:GetChildren()) do
+                    if option.Name=="Option" then option.Selected.Visible = option.Text==selected end
+                end
+            end
+        end
+        Runtime:Connect(list:GetPropertyChangedSignal("Visible"),sync)
+        Runtime:Connect(button:GetPropertyChangedSignal("Text"),sync)
+    end
     local function SaveFavoritesToFile()
         pcall(function()
             if writefile then
@@ -3715,24 +3909,13 @@ function VoidLib:CreateWindow()
                     TBtn.Size = UDim2.new(0, 36, 0, 24)
                     TBtn.Position = UDim2.new(1, -currOffset, 0.5, -12)
                     local isCurrentlyOn = desc.get()
-                    Style.paint(TBtn,"BackgroundColor3",isCurrentlyOn and "Action" or "Track")
                     TBtn.Text = ""
                     TBtn.ZIndex = 888884
                     TBtn.Parent = ItemFrame
-                    local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(1, 0); TBC.Parent = TBtn
 
-                    local circle = Instance.new("Frame")
-                    circle.Size = UDim2.new(0, 14, 0, 14)
-                    circle.Position = isCurrentlyOn and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 5, 0.5, -7)
-                    circle.BackgroundColor3 = Themes.White
-                    circle.ZIndex = 888885
-                    circle.Parent = TBtn
-                    local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
+                    local drawSwitch = Parts.switch(TBtn,isCurrentlyOn)
 
-                    favoriteViews[modName] = function(state)
-                        circle.Position = state and UDim2.new(1,-19,0.5,-7) or UDim2.new(0,5,0.5,-7)
-                        Style.paint(TBtn,"BackgroundColor3",state and "Action" or "Track")
-                    end
+                    favoriteViews[modName] = drawSwitch
                     Runtime:Connect(TBtn.MouseButton1Click, function()
                         desc.set(not desc.get())
                     end)
@@ -3751,6 +3934,7 @@ function VoidLib:CreateWindow()
                         ExtraBtn.TextSize = Style.Size.Micro
                         ExtraBtn.ZIndex = 888884
                         ExtraBtn.Parent = ItemFrame
+                        Parts.feedback(ExtraBtn,"action")
                         local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 5); EBC.Parent = ExtraBtn
 
                         Runtime:Connect(ExtraBtn.MouseButton1Click, function()
@@ -3771,8 +3955,8 @@ function VoidLib:CreateWindow()
                         ExtraBtn2.TextSize = Style.Size.Micro
                         ExtraBtn2.ZIndex = 888884
                         ExtraBtn2.Parent = ItemFrame
+                        Parts.feedback(ExtraBtn2)
                         local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 5); EBC2.Parent = ExtraBtn2
-                        local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                         Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                             pcall(desc.extraBtn2Callback, ExtraBtn2)
@@ -3981,15 +4165,6 @@ function VoidLib:CreateWindow()
         local y = open and 184 or 60
         added.Position = UDim2.fromOffset(10,y)
         frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+8)
-    end
-
-    local function sliderRail(button)
-        button.BackgroundTransparency = 1
-        button.AutoButtonColor = false
-        local rail = panel(button,"Rail",Themes.Track,3)
-        rail.Size = UDim2.new(1,0,0,6)
-        rail.Position = UDim2.new(0,0,0.5,-3)
-        return rail
     end
 
     local function fitDropdown(button)
@@ -4359,19 +4534,11 @@ function VoidLib:CreateWindow()
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    Style.paint(STBtn,"BackgroundColor3",sdefault and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(1, 0); STBC.Parent = STBtn
 
-                    local scircle = Instance.new("Frame")
-                    scircle.Size = UDim2.new(0, 16, 0, 16)
-                    scircle.Position = sdefault and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Themes.White
-                    scircle.ZIndex = 84
-                    scircle.Parent = STBtn
-                    local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
+                    local drawSwitch = Parts.switch(STBtn,sdefault)
 
                     local senabled = sdefault
                     local SToggleObj = {
@@ -4380,15 +4547,12 @@ function VoidLib:CreateWindow()
                         Set = function(val)
                             local previousState=senabled
                             senabled = val
-                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             local ok,err=Runtime:Try("interface",scallback,senabled)
                             if not ok then
                                 senabled=previousState
-                                scircle.Position=senabled and UDim2.new(1,-20,0.5,-8) or UDim2.new(0,4,0.5,-8)
-                                Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                                 return false,err
                             end
+                            drawSwitch(senabled)
                         end
                     }
                     Runtime:Connect(STBtn.MouseButton1Click, function() SToggleObj.Set(not senabled) end)
@@ -4411,7 +4575,6 @@ function VoidLib:CreateWindow()
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
 
-                    -- Barra de linha rosa/magenta com círculo preto articulado no meio
                     local BarTrack = Instance.new("TextButton")
                     BarTrack.Text = ""
                     BarTrack.AutoButtonColor = false
@@ -4432,74 +4595,29 @@ function VoidLib:CreateWindow()
                     Style.paint(FillBar,"BackgroundColor3","Accent")
                     FillBar.BorderSizePixel = 0
                     FillBar.ZIndex = 84
-                    FillBar.Parent = sliderRail(BarTrack)
+                    Parts.slider(BarTrack,FillBar)
                     local FBC = Instance.new("UICorner"); FBC.CornerRadius = UDim.new(1, 0); FBC.Parent = FillBar
 
-                    -- Círculo / Bola preta articulada na linha
-                    local KnobCircle = Instance.new("Frame")
-                    KnobCircle.Size = UDim2.new(0, 16, 0, 16)
-                    KnobCircle.Position = UDim2.new(initialProgress, -8, 0.5, -8)
-                    KnobCircle.BackgroundColor3 = Themes.Background
-                    KnobCircle.ZIndex = 85
-                    KnobCircle.Parent = BarTrack
-                    local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(1, 0); KC.Parent = KnobCircle
-                    local KS = Instance.new("UIStroke"); Style.paint(KS,"Color","Accent"); KS.Thickness = 2; KS.Parent = KnobCircle
-
                     -- Lógica de arrasto do círculo na linha
-                    local isDragging = false
-                    local function UpdateBar(inputPos)
-                        local trackAbsPos = BarTrack.AbsolutePosition.X
-                        local trackAbsSize = BarTrack.AbsoluteSize.X
-                        if trackAbsSize <= 0 then return end
-                        
-                        local relX = math.clamp(inputPos.X - trackAbsPos, 0, trackAbsSize)
-                        local alpha = relX / trackAbsSize
+                    Parts.drag(BarTrack,function(alpha)
                         local val = math.floor(smin + alpha * (smax - smin) + 0.5)
                         val = math.clamp(val, smin, smax)
                         
                         currentSliderVal=val
                         local progress = (val - smin) / (smax - smin)
                         FillBar.Size = UDim2.new(progress, 0, 1, 0)
-                        KnobCircle.Position = UDim2.new(progress, -8, 0.5, -8)
                         Runtime:Try("interface", scallbackSlider, val)
-                    end
-
-                    Runtime:Connect(BarTrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                            isDragging = true
-                            UpdateBar(input.Position)
-                        end
-                    end)
-
-                    Runtime:Connect(UIS.InputChanged, function(input)
-                        if isDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-                            UpdateBar(input.Position)
-                        end
-                    end)
-
-                    Runtime:Connect(UIS.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                            isDragging = false
-                        end
                     end)
 
                     -- Toggle Switch no canto direito
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    Style.paint(STBtn,"BackgroundColor3",sdefaultState and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(1, 0); STBC.Parent = STBtn
 
-                    local scircle = Instance.new("Frame")
-                    scircle.Size = UDim2.new(0, 16, 0, 16)
-                    scircle.Position = sdefaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Themes.White
-                    scircle.ZIndex = 84
-                    scircle.Parent = STBtn
-                    local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
+                    local drawSwitch = Parts.switch(STBtn,sdefaultState)
 
                     local senabled = sdefaultState
                     local SToggleSliderObj = {
@@ -4513,13 +4631,11 @@ function VoidLib:CreateWindow()
                                 currentSliderVal=math.clamp(val.Value,smin,smax)
                                 local progress=(currentSliderVal-smin)/(smax-smin)
                                 FillBar.Size=UDim2.new(progress,0,1,0)
-                                KnobCircle.Position=UDim2.new(progress,-8,0.5,-8)
                                 Runtime:Try("tamanho do nome",scallbackSlider,currentSliderVal)
                                 val=val.Enabled
                             end
                             senabled = val
-                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
+                            drawSwitch(senabled)
                             Runtime:Try("interface", scallbackToggle, senabled)
                         end
                     }
@@ -4555,7 +4671,7 @@ function VoidLib:CreateWindow()
                     STBox.ZIndex = 86
                     STBox.Parent = SIFrame
                     local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0,Style.Radius.Control); STBC.Parent = STBox
-                    local STBS = Instance.new("UIStroke"); Style.paint(STBS,"Color","Accent"); STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
+                    Parts.input(STBox)
 
                     local scurrentValue = tonumber(sdefaultVal) or 50
 
@@ -4682,9 +4798,17 @@ function VoidLib:CreateWindow()
                         {"Space"}
                     }
 
+                    local keys = {MouseButton1=M1Btn,MouseButton2=M2Btn,MouseButton3=M3Btn}
+                    local function paintKeys(selected)
+                        for name,key in pairs(keys) do
+                            Style.paint(key,"BackgroundColor3",name==selected and "Action" or "Field")
+                            key.TextColor3 = name==selected and Themes.White or Themes.TextDim
+                        end
+                    end
                     local currentTarget=initialTarget
                     local function updateSelection(tgtName, displayLabelText)
                         currentTarget=tgtName
+                        paintKeys(tgtName)
                         StatusLab.Text = "Alvo de Auto Click: " .. displayLabelText
                         Runtime:Try("interface", onSelect, tgtName)
                     end
@@ -4720,6 +4844,7 @@ function VoidLib:CreateWindow()
                             KBtn.TextSize = Style.Size.Micro
                             KBtn.ZIndex = 86
                             KBtn.Parent = RowContainer
+                            keys[kName] = KBtn
                             local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(0, 4); KC.Parent = KBtn
 
                             Runtime:Connect(KBtn.MouseButton1Click, function()
@@ -4730,6 +4855,7 @@ function VoidLib:CreateWindow()
                         posY = posY + keyHeight + 4
                     end
 
+                    paintKeys(initialTarget)
                     local control={
                         Frame=DisplayFrame,
                         Get=function() return currentTarget end,
@@ -4769,6 +4895,7 @@ function VoidLib:CreateWindow()
                     SValLab.Font = Style.Font.Body
                     SValLab.TextColor3 = Themes.TextDim
                     SValLab.TextSize = Style.Size.Detail
+                    Style.paint(SValLab,"TextColor3","Accent")
                     SValLab.TextXAlignment = Enum.TextXAlignment.Right
                     SValLab.ZIndex = 83
                     SValLab.Parent = SSFrame
@@ -4786,30 +4913,16 @@ function VoidLib:CreateWindow()
                     SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
                     Style.paint(SFill,"BackgroundColor3","Accent")
                     SFill.ZIndex = 84
-                    SFill.Parent = sliderRail(STrack)
+                    Parts.slider(STrack,SFill)
                     local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
 
                     local sCurrentVal = sdefault
-                    local sdragging = false
-                    local function supdate(input)
-                        local pos = input.Position.X
-                        local rect = STrack.AbsolutePosition.X
-                        local size = STrack.AbsoluteSize.X
-                        local percent = math.clamp((pos - rect) / size, 0, 1)
+                    Parts.drag(STrack,function(percent)
                         local val = math.floor(smin + (smax - smin) * percent)
                         sCurrentVal = val
                         SValLab.Text = fmt(val)
-                        SFill.Size = UDim2.new(percent, 0, 1, 0)
+                        SFill.Size = UDim2.new((val-smin)/(smax-smin), 0, 1, 0)
                         Runtime:Try("interface", scallback, val)
-                    end
-                    Runtime:Connect(STrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = true; supdate(input) end
-                    end)
-                    Runtime:Connect(UserInputService.InputChanged, function(input)
-                        if sdragging and input.UserInputType == Enum.UserInputType.MouseMovement then supdate(input) end
-                    end)
-                    Runtime:Connect(UserInputService.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = false end
                     end)
 
                     local SSliderObj = {
@@ -4861,15 +4974,6 @@ function VoidLib:CreateWindow()
                     SDropBtn.Parent = SDFrame
                     local SDC = Instance.new("UICorner"); SDC.CornerRadius = UDim.new(0, 4); SDC.Parent = SDropBtn
 
-                    local SArrow = Instance.new("TextLabel")
-                    SArrow.Text = "⌄"
-                    SArrow.Size = UDim2.new(0, 20, 1, 0)
-                    SArrow.Position = UDim2.new(1, 0, 0, 0)
-                    SArrow.BackgroundTransparency = 1
-                    SArrow.TextColor3 = Themes.TextDim
-                    SArrow.Font = Style.Font.Title
-                    SArrow.ZIndex = 85
-                    SArrow.Parent = SDropBtn
 
                     local SListFrame = Instance.new("ScrollingFrame")
                     SListFrame.Size = UDim2.new(1, -20, 0, 100)
@@ -4884,6 +4988,7 @@ function VoidLib:CreateWindow()
                     local SLPad = Instance.new("UIPadding"); SLPad.PaddingTop = UDim.new(0, 5); SLPad.PaddingLeft = UDim.new(0, 5); SLPad.Parent = SListFrame
                     local SLLayout = Instance.new("UIListLayout"); SLLayout.Padding = UDim.new(0, 2); SLLayout.SortOrder = Enum.SortOrder.LayoutOrder; SLLayout.Parent = SListFrame
                     watchList(SListFrame,SLLayout)
+                    Parts.dropdown(SDropBtn,SListFrame)
 
                     local sIsOpen = false
                     local SubDropdownObj = {}
@@ -4905,6 +5010,7 @@ function VoidLib:CreateWindow()
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                             OptBtn.Parent = SListFrame
+                            Parts.option(OptBtn,SDropBtn)
 
                             Runtime:Connect(OptBtn.MouseButton1Click, function()
                                 scurrentOption = opt
@@ -4912,7 +5018,6 @@ function VoidLib:CreateWindow()
                                 Runtime:Try("interface", scallback, opt)
                                 sIsOpen = false
                                 SListFrame.Visible = false
-                                TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                                 SDFrame.Size = UDim2.new(1,0,0,58)
                             end)
                         end
@@ -4923,11 +5028,9 @@ function VoidLib:CreateWindow()
                         sIsOpen = not sIsOpen
                         if sIsOpen then
                             SListFrame.Visible = true
-                            TweenService:Create(SArrow, Style.Motion, {Rotation = 180}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,162)
                         else
                             SListFrame.Visible = false
-                            TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,58)
                         end
                     end)
@@ -4976,15 +5079,6 @@ function VoidLib:CreateWindow()
                     SDropBtn.Parent = SIFrame
                     local SDC = Instance.new("UICorner"); SDC.CornerRadius = UDim.new(0, 4); SDC.Parent = SDropBtn
 
-                    local SDropArrow = Instance.new("TextLabel")
-                    SDropArrow.Text = "⌄"
-                    SDropArrow.Size = UDim2.new(0, 20, 1, 0)
-                    SDropArrow.Position = UDim2.new(1, 0, 0, 0)
-                    SDropArrow.BackgroundTransparency = 1
-                    SDropArrow.TextColor3 = Themes.TextDim
-                    SDropArrow.Font = Style.Font.Title
-                    SDropArrow.ZIndex = 85
-                    SDropArrow.Parent = SDropBtn
 
                     local SAddBtn = Instance.new("TextButton")
                     SAddBtn.Size = UDim2.fromOffset(88,28)
@@ -4996,6 +5090,7 @@ function VoidLib:CreateWindow()
                     SAddBtn.TextColor3 = Themes.Text
                     SAddBtn.ZIndex = 84
                     SAddBtn.Parent = SIFrame
+                    Parts.feedback(SAddBtn,"action")
                     local SAC = Instance.new("UICorner"); SAC.CornerRadius = UDim.new(0, 4); SAC.Parent = SAddBtn
 
                     local SAddedList = Instance.new("ScrollingFrame")
@@ -5028,6 +5123,7 @@ function VoidLib:CreateWindow()
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
+                    Parts.dropdown(SDropBtn,SDList)
 
                     local function SRefreshAddedList()
                         for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
@@ -5073,6 +5169,7 @@ function VoidLib:CreateWindow()
                                 DelBtn.TextSize = Style.Size.Control
                                 DelBtn.ZIndex = 86
                                 DelBtn.Parent = ItemFrame
+                                Parts.feedback(DelBtn)
 
                                 Runtime:Connect(DelBtn.MouseButton1Click, function()
                                     table.remove(sAddedItems, table.find(sAddedItems, item))
@@ -5087,8 +5184,6 @@ function VoidLib:CreateWindow()
                     Runtime:Connect(SDropBtn.MouseButton1Click, function()
                         sIsDropdownOpen = not sIsDropdownOpen
                         if sIsDropdownOpen then
-                            SDList.Visible = true
-                            SDropArrow.Rotation = 180
                             for _, c in pairs(SDList:GetChildren()) do if c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end end
                             local opts = getOptionsFunc()
                             for _, opt in pairs(opts) do
@@ -5103,13 +5198,13 @@ function VoidLib:CreateWindow()
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
                                 B.Parent = SDList
+                                Parts.option(B,SDropBtn)
 
                                 Runtime:Connect(B.MouseButton1Click, function()
                                     sSelectedPlayer = opt
                                     SDropBtn.Text = "   " .. opt
                                     sIsDropdownOpen = false
                                     SDList.Visible = false
-                                    SDropArrow.Rotation = 0
                                     SUpdateSize()
                                 end)
                             end
@@ -5118,10 +5213,10 @@ function VoidLib:CreateWindow()
                                 hint.Size = UDim2.new(1,-10,0,28)
                                 hint.ZIndex = 91
                             end
+                            SDList.Visible = true
                             SDList.CanvasSize = UDim2.new(0, 0, 0, SDLL.AbsoluteContentSize.Y + 10)
                         else
                             SDList.Visible = false
-                            SDropArrow.Rotation = 0
                         end
                         SUpdateSize()
                     end)
@@ -5185,8 +5280,8 @@ function VoidLib:CreateWindow()
                     ExtraBtn.TextSize = Style.Size.Caption
                     ExtraBtn.ZIndex = 86
                     ExtraBtn.Parent = TFrame
+                    Parts.feedback(ExtraBtn,"action")
                     local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0,Style.Radius.Control); EBC.Parent = ExtraBtn
-                    local EBS = Instance.new("UIStroke"); EBS.Color = Themes.White; EBS.Thickness = 1; EBS.Transparency = 0.8; EBS.Parent = ExtraBtn
 
                     Runtime:Connect(ExtraBtn.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtnCallback)
@@ -5205,8 +5300,8 @@ function VoidLib:CreateWindow()
                     ExtraBtn2.TextSize = Style.Size.Caption
                     ExtraBtn2.ZIndex = 86
                     ExtraBtn2.Parent = TFrame
+                    Parts.feedback(ExtraBtn2)
                     local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0,Style.Radius.Control); EBC2.Parent = ExtraBtn2
-                    local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                     Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtn2Callback, ExtraBtn2)
@@ -5221,19 +5316,11 @@ function VoidLib:CreateWindow()
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                Style.paint(TBtn,"BackgroundColor3",default and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
-                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(1, 0); TBC.Parent = TBtn
                 
-                local circle = Instance.new("Frame")
-                circle.Size = UDim2.new(0, 16, 0, 16)
-                circle.Position = default and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Themes.White
-                circle.ZIndex = 87
-                circle.Parent = TBtn
-                local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
+                local drawSwitch = Parts.switch(TBtn,default)
 
                 local enabled = default
                 local GearBtn
@@ -5249,6 +5336,7 @@ function VoidLib:CreateWindow()
                     Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
+                    Parts.feedback(GearBtn)
 
                     -- Criar o Hub Secundário (Sub-Hub)
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
@@ -5275,8 +5363,7 @@ function VoidLib:CreateWindow()
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
+                        drawSwitch(enabled)
                         
                         if GearBtn then
                             Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
@@ -5338,8 +5425,8 @@ function VoidLib:CreateWindow()
                 KeyBtn.TextSize = Style.Size.Caption
                 KeyBtn.ZIndex = 86
                 KeyBtn.Parent = TFrame
+                Parts.feedback(KeyBtn,"key")
                 local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
-                local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Border; KBS.Thickness = 1; KBS.Transparency = 0.5; KBS.Parent = KeyBtn
 
                 local listening = false
                 Runtime:Connect(KeyBtn.MouseButton1Click, function()
@@ -5382,19 +5469,11 @@ function VoidLib:CreateWindow()
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                Style.paint(TBtn,"BackgroundColor3",defaultState and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
-                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(1, 0); TBC.Parent = TBtn
                 
-                local circle = Instance.new("Frame")
-                circle.Size = UDim2.new(0, 16, 0, 16)
-                circle.Position = defaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Themes.White
-                circle.ZIndex = 87
-                circle.Parent = TBtn
-                local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
+                local drawSwitch = Parts.switch(TBtn,defaultState)
 
                 local enabled = defaultState
                 local GearBtn = nil
@@ -5410,6 +5489,7 @@ function VoidLib:CreateWindow()
                     Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
+                    Parts.feedback(GearBtn)
 
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
                     subWindowFrame = subFrame
@@ -5434,8 +5514,7 @@ function VoidLib:CreateWindow()
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
+                        drawSwitch(enabled)
                         if GearBtn then
                             Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                             TweenService:Create(GearBtn, Style.Motion, {
@@ -5490,6 +5569,7 @@ function VoidLib:CreateWindow()
                 ValLab.Font = Style.Font.Body
                 ValLab.TextColor3 = Themes.TextDim
                 ValLab.TextSize = Style.Size.Detail
+                Style.paint(ValLab,"TextColor3","Accent")
                 ValLab.TextXAlignment = Enum.TextXAlignment.Right
                 ValLab.Parent = SFrame
                 
@@ -5504,39 +5584,16 @@ function VoidLib:CreateWindow()
                 local Fill = Instance.new("Frame")
                 Fill.Size = UDim2.new((default - min)/(max - min), 0, 1, 0)
                 Style.paint(Fill,"BackgroundColor3","Accent")
-                Fill.Parent = sliderRail(Track)
+                Parts.slider(Track,Fill)
                 local FC = Instance.new("UICorner"); FC.CornerRadius = UDim.new(1, 0); FC.Parent = Fill
                 
                 local currentVal = default
-                local dragging = false
-                local function update(input)
-                    local pos = input.Position.X
-                    local rect = Track.AbsolutePosition.X
-                    local size = Track.AbsoluteSize.X
-                    if size <= 0 then return end
-                    local percent = math.clamp((pos - rect) / size, 0, 1)
+                Parts.drag(Track,function(percent)
                     local val = math.floor(min + (max - min) * percent)
                     currentVal = val
                     ValLab.Text = formatter(val)
-                    Fill.Size = UDim2.new(percent, 0, 1, 0)
+                    Fill.Size = UDim2.new((val-min)/(max-min), 0, 1, 0)
                     Runtime:Try("interface", callback, val)
-                end
-                
-                Runtime:Connect(Track.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        dragging = true
-                        update(input) 
-                    end
-                end)
-                Runtime:Connect(UserInputService.InputChanged, function(input)
-                    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-                        update(input) 
-                    end
-                end)
-                Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        dragging = false 
-                    end
                 end)
 
                 local SliderObj = {
@@ -5581,7 +5638,7 @@ function VoidLib:CreateWindow()
                 TBox.ZIndex = 86
                 TBox.Parent = IFrame
                 local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(0,Style.Radius.Control); TBC.Parent = TBox
-                local TBS = Instance.new("UIStroke"); Style.paint(TBS,"Color","Accent"); TBS.Thickness = 1; TBS.Transparency = 0.5; TBS.Parent = TBox
+                Parts.input(TBox)
 
                 local currentValue = tonumber(defaultVal) or 50
 
@@ -5626,6 +5683,7 @@ function VoidLib:CreateWindow()
                 Btn.TextColor3 = Themes.Text
                 Btn.TextSize = Style.Size.Body
                 Btn.Parent = BFrame
+                Parts.feedback(Btn)
                 Runtime:Connect(Btn.MouseButton1Click, callback)
                 return BFrame
             end
@@ -5649,8 +5707,8 @@ function VoidLib:CreateWindow()
                 TLab.Parent = AFrame
                 
                 local ActionBtn = Instance.new("TextButton")
-                ActionBtn.Size = UDim2.new(0, 75, 0, 24)
-                ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -12)
+                ActionBtn.Size = UDim2.fromOffset(75,28)
+                ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -14)
                 Style.paint(ActionBtn,"BackgroundColor3","Action")
                 ActionBtn.Text = btnText or "Abrir"
                 ActionBtn.Font = Style.Font.Title
@@ -5658,8 +5716,8 @@ function VoidLib:CreateWindow()
                 ActionBtn.TextSize = Style.Size.Detail
                 ActionBtn.ZIndex = 86
                 ActionBtn.Parent = AFrame
+                Parts.feedback(ActionBtn,"action")
                 local ABC = Instance.new("UICorner"); ABC.CornerRadius = UDim.new(0,Style.Radius.Control); ABC.Parent = ActionBtn
-                local ABS = Instance.new("UIStroke"); ABS.Color = Themes.White; ABS.Thickness = 1; ABS.Transparency = 0.8; ABS.Parent = ActionBtn
 
                 Runtime:Connect(ActionBtn.MouseButton1Click, function()
                     Runtime:Try("interface", callback)
@@ -5675,6 +5733,7 @@ function VoidLib:CreateWindow()
                     Style.paint(GearBtn,"ImageColor3","Accent")
                     GearBtn.ImageTransparency = 0
                     GearBtn.Parent = AFrame
+                    Parts.feedback(GearBtn)
 
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
                     Runtime:Connect(GearBtn.MouseButton1Click, function()
@@ -5712,6 +5771,7 @@ function VoidLib:CreateWindow()
                 Style.paint(BindBtn,"TextColor3","Text")
                 BindBtn.TextSize = Style.Size.Detail
                 BindBtn.Parent = BFrame
+                Parts.feedback(BindBtn,"key")
                 local BBC = Instance.new("UICorner"); BBC.CornerRadius = UDim.new(0, 4); BBC.Parent = BindBtn
                 
                 ConfigManager.ShowCursorKey = function(key)
@@ -5784,14 +5844,6 @@ function VoidLib:CreateWindow()
                 DropBtn.Parent = DFrame
                 local DC = Instance.new("UICorner"); DC.CornerRadius = UDim.new(0, 4); DC.Parent = DropBtn
                 
-                local Arrow = Instance.new("TextLabel")
-                Arrow.Text = "⌄"
-                Arrow.Size = UDim2.new(0, 20, 1, 0)
-                Arrow.Position = UDim2.new(1, 0, 0, 0)
-                Arrow.BackgroundTransparency = 1
-                Arrow.TextColor3 = Themes.TextDim
-                Arrow.Font = Style.Font.Title
-                Arrow.Parent = DropBtn
 
                 -- Container for list
                 local ListFrame = Instance.new("ScrollingFrame")
@@ -5807,6 +5859,7 @@ function VoidLib:CreateWindow()
                 local LPad = Instance.new("UIPadding"); LPad.PaddingTop = UDim.new(0,5); LPad.PaddingLeft = UDim.new(0,5); LPad.Parent = ListFrame
                 local LLayout = Instance.new("UIListLayout"); LLayout.Padding = UDim.new(0, 2); LLayout.SortOrder = Enum.SortOrder.LayoutOrder; LLayout.Parent = ListFrame
                 watchList(ListFrame,LLayout)
+                Parts.dropdown(DropBtn,ListFrame)
 
                 local isOpen = false
                 
@@ -5848,15 +5901,13 @@ function VoidLib:CreateWindow()
                         OptBtn.ZIndex = 11
                         OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                         OptBtn.Parent = ListFrame
+                        Parts.option(OptBtn,DropBtn)
                         
                         Runtime:Connect(OptBtn.MouseButton1Click, function()
-                            currentOption = opt
-                            DropBtn.Text = "   " .. tostring(opt)
-                            Runtime:Try("interface", callback, opt)
+                            if DropdownObj.Set(opt)==false then return end
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                             DFrame.Size = UDim2.new(1,0,0,58)
                             
                         end)
@@ -5868,11 +5919,9 @@ function VoidLib:CreateWindow()
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        TweenService:Create(Arrow, Style.Motion, {Rotation = 180}):Play()
                         DFrame.Size = UDim2.new(1,0,0,162)
                     else
                         ListFrame.Visible = false
-                        TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                         DFrame.Size = UDim2.new(1,0,0,58)
                     end
                 end)
@@ -5918,14 +5967,6 @@ function VoidLib:CreateWindow()
                 DropBtn.Parent = IFrame
                 local DC = Instance.new("UICorner"); DC.CornerRadius = UDim.new(0, 4); DC.Parent = DropBtn
                 
-                local DropArrow = Instance.new("TextLabel")
-                DropArrow.Text = "⌄"
-                DropArrow.Size = UDim2.new(0, 20, 1, 0)
-                DropArrow.Position = UDim2.new(1, 0, 0, 0)
-                DropArrow.BackgroundTransparency = 1
-                DropArrow.TextColor3 = Themes.TextDim
-                DropArrow.Font = Style.Font.Title
-                DropArrow.Parent = DropBtn
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
@@ -5937,6 +5978,7 @@ function VoidLib:CreateWindow()
                 AddBtn.TextSize = Style.Size.Detail
                 AddBtn.TextColor3 = Themes.Text
                 AddBtn.Parent = IFrame
+                Parts.feedback(AddBtn,"action")
                 local AC = Instance.new("UICorner"); AC.CornerRadius = UDim.new(0, 4); AC.Parent = AddBtn
 
                 -- Added Items List Container
@@ -5970,6 +6012,7 @@ function VoidLib:CreateWindow()
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)
+                Parts.dropdown(DropBtn,DList)
 
                 local function RefreshAddedList()
                     -- clear
@@ -6013,6 +6056,7 @@ function VoidLib:CreateWindow()
                             DelBtn.Font = Style.Font.Title
                             DelBtn.TextSize = Style.Size.Control
                             DelBtn.Parent = ItemFrame
+                            Parts.feedback(DelBtn)
                             
                             Runtime:Connect(DelBtn.MouseButton1Click, function()
                                 table.remove(addedItems, table.find(addedItems, item))
@@ -6028,8 +6072,6 @@ function VoidLib:CreateWindow()
                     isDropdownOpen = not isDropdownOpen
                     
                     if isDropdownOpen then
-                        DList.Visible = true
-                        DropArrow.Rotation = 180
                          -- Refresh Options
                          for _, c in pairs(DList:GetChildren()) do if c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end end
                          local opts = getOptionsFunc()
@@ -6046,12 +6088,12 @@ function VoidLib:CreateWindow()
                              B.TextXAlignment = Enum.TextXAlignment.Left
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
+                             Parts.option(B,DropBtn)
                              Runtime:Connect(B.MouseButton1Click, function()
                                 selectedPlayer = opt
                                 DropBtn.Text = "   " .. selectedPlayer
                                 isDropdownOpen = false
                                 DList.Visible = false
-                                DropArrow.Rotation = 0
                                 UpdateSize()
                              end)
                              count = count + 1
@@ -6069,10 +6111,10 @@ function VoidLib:CreateWindow()
                              B.Parent = DList
                          end
                          
+                         DList.Visible = true
                          DList.CanvasSize = UDim2.new(0,0,0, DLL.AbsoluteContentSize.Y + 10)
                     else
                         DList.Visible = false
-                        DropArrow.Rotation = 0
                     end
                     UpdateSize()
                 end)

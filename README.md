@@ -1,4 +1,4 @@
-# ShiKopo 2.4.0
+# ShiKopo 2.5.0
 
 ## Interface para desktop
 
@@ -10,9 +10,10 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em j
 - **Buscar** abre o menu e posiciona o cursor no filtro da aba atual. **Configs** abre diretamente as configurações.
 - **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar.
 - **Favoritos** abre o painel de acesso rápido, também disponível em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela.
-- **Atalhos** mostram nomes abreviados. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
+- **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
+- **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-windows/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-components/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

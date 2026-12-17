@@ -103,19 +103,11 @@
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    Style.paint(STBtn,"BackgroundColor3",sdefault and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(1, 0); STBC.Parent = STBtn
 
-                    local scircle = Instance.new("Frame")
-                    scircle.Size = UDim2.new(0, 16, 0, 16)
-                    scircle.Position = sdefault and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Themes.White
-                    scircle.ZIndex = 84
-                    scircle.Parent = STBtn
-                    local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
+                    local drawSwitch = Parts.switch(STBtn,sdefault)
 
                     local senabled = sdefault
                     local SToggleObj = {
@@ -124,15 +116,12 @@
                         Set = function(val)
                             local previousState=senabled
                             senabled = val
-                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             local ok,err=Runtime:Try("interface",scallback,senabled)
                             if not ok then
                                 senabled=previousState
-                                scircle.Position=senabled and UDim2.new(1,-20,0.5,-8) or UDim2.new(0,4,0.5,-8)
-                                Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                                 return false,err
                             end
+                            drawSwitch(senabled)
                         end
                     }
                     Runtime:Connect(STBtn.MouseButton1Click, function() SToggleObj.Set(not senabled) end)
@@ -155,7 +144,6 @@
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
 
-                    -- Barra de linha rosa/magenta com círculo preto articulado no meio
                     local BarTrack = Instance.new("TextButton")
                     BarTrack.Text = ""
                     BarTrack.AutoButtonColor = false
@@ -176,74 +164,29 @@
                     Style.paint(FillBar,"BackgroundColor3","Accent")
                     FillBar.BorderSizePixel = 0
                     FillBar.ZIndex = 84
-                    FillBar.Parent = sliderRail(BarTrack)
+                    Parts.slider(BarTrack,FillBar)
                     local FBC = Instance.new("UICorner"); FBC.CornerRadius = UDim.new(1, 0); FBC.Parent = FillBar
 
-                    -- Círculo / Bola preta articulada na linha
-                    local KnobCircle = Instance.new("Frame")
-                    KnobCircle.Size = UDim2.new(0, 16, 0, 16)
-                    KnobCircle.Position = UDim2.new(initialProgress, -8, 0.5, -8)
-                    KnobCircle.BackgroundColor3 = Themes.Background
-                    KnobCircle.ZIndex = 85
-                    KnobCircle.Parent = BarTrack
-                    local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(1, 0); KC.Parent = KnobCircle
-                    local KS = Instance.new("UIStroke"); Style.paint(KS,"Color","Accent"); KS.Thickness = 2; KS.Parent = KnobCircle
-
                     -- Lógica de arrasto do círculo na linha
-                    local isDragging = false
-                    local function UpdateBar(inputPos)
-                        local trackAbsPos = BarTrack.AbsolutePosition.X
-                        local trackAbsSize = BarTrack.AbsoluteSize.X
-                        if trackAbsSize <= 0 then return end
-                        
-                        local relX = math.clamp(inputPos.X - trackAbsPos, 0, trackAbsSize)
-                        local alpha = relX / trackAbsSize
+                    Parts.drag(BarTrack,function(alpha)
                         local val = math.floor(smin + alpha * (smax - smin) + 0.5)
                         val = math.clamp(val, smin, smax)
                         
                         currentSliderVal=val
                         local progress = (val - smin) / (smax - smin)
                         FillBar.Size = UDim2.new(progress, 0, 1, 0)
-                        KnobCircle.Position = UDim2.new(progress, -8, 0.5, -8)
                         Runtime:Try("interface", scallbackSlider, val)
-                    end
-
-                    Runtime:Connect(BarTrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                            isDragging = true
-                            UpdateBar(input.Position)
-                        end
-                    end)
-
-                    Runtime:Connect(UIS.InputChanged, function(input)
-                        if isDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-                            UpdateBar(input.Position)
-                        end
-                    end)
-
-                    Runtime:Connect(UIS.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                            isDragging = false
-                        end
                     end)
 
                     -- Toggle Switch no canto direito
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    Style.paint(STBtn,"BackgroundColor3",sdefaultState and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(1, 0); STBC.Parent = STBtn
 
-                    local scircle = Instance.new("Frame")
-                    scircle.Size = UDim2.new(0, 16, 0, 16)
-                    scircle.Position = sdefaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Themes.White
-                    scircle.ZIndex = 84
-                    scircle.Parent = STBtn
-                    local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
+                    local drawSwitch = Parts.switch(STBtn,sdefaultState)
 
                     local senabled = sdefaultState
                     local SToggleSliderObj = {
@@ -257,13 +200,11 @@
                                 currentSliderVal=math.clamp(val.Value,smin,smax)
                                 local progress=(currentSliderVal-smin)/(smax-smin)
                                 FillBar.Size=UDim2.new(progress,0,1,0)
-                                KnobCircle.Position=UDim2.new(progress,-8,0.5,-8)
                                 Runtime:Try("tamanho do nome",scallbackSlider,currentSliderVal)
                                 val=val.Enabled
                             end
                             senabled = val
-                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
+                            drawSwitch(senabled)
                             Runtime:Try("interface", scallbackToggle, senabled)
                         end
                     }
@@ -299,7 +240,7 @@
                     STBox.ZIndex = 86
                     STBox.Parent = SIFrame
                     local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0,Style.Radius.Control); STBC.Parent = STBox
-                    local STBS = Instance.new("UIStroke"); Style.paint(STBS,"Color","Accent"); STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
+                    Parts.input(STBox)
 
                     local scurrentValue = tonumber(sdefaultVal) or 50
 
@@ -426,9 +367,17 @@
                         {"Space"}
                     }
 
+                    local keys = {MouseButton1=M1Btn,MouseButton2=M2Btn,MouseButton3=M3Btn}
+                    local function paintKeys(selected)
+                        for name,key in pairs(keys) do
+                            Style.paint(key,"BackgroundColor3",name==selected and "Action" or "Field")
+                            key.TextColor3 = name==selected and Themes.White or Themes.TextDim
+                        end
+                    end
                     local currentTarget=initialTarget
                     local function updateSelection(tgtName, displayLabelText)
                         currentTarget=tgtName
+                        paintKeys(tgtName)
                         StatusLab.Text = "Alvo de Auto Click: " .. displayLabelText
                         Runtime:Try("interface", onSelect, tgtName)
                     end
@@ -464,6 +413,7 @@
                             KBtn.TextSize = Style.Size.Micro
                             KBtn.ZIndex = 86
                             KBtn.Parent = RowContainer
+                            keys[kName] = KBtn
                             local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(0, 4); KC.Parent = KBtn
 
                             Runtime:Connect(KBtn.MouseButton1Click, function()
@@ -474,6 +424,7 @@
                         posY = posY + keyHeight + 4
                     end
 
+                    paintKeys(initialTarget)
                     local control={
                         Frame=DisplayFrame,
                         Get=function() return currentTarget end,
@@ -513,6 +464,7 @@
                     SValLab.Font = Style.Font.Body
                     SValLab.TextColor3 = Themes.TextDim
                     SValLab.TextSize = Style.Size.Detail
+                    Style.paint(SValLab,"TextColor3","Accent")
                     SValLab.TextXAlignment = Enum.TextXAlignment.Right
                     SValLab.ZIndex = 83
                     SValLab.Parent = SSFrame
@@ -530,30 +482,16 @@
                     SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
                     Style.paint(SFill,"BackgroundColor3","Accent")
                     SFill.ZIndex = 84
-                    SFill.Parent = sliderRail(STrack)
+                    Parts.slider(STrack,SFill)
                     local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
 
                     local sCurrentVal = sdefault
-                    local sdragging = false
-                    local function supdate(input)
-                        local pos = input.Position.X
-                        local rect = STrack.AbsolutePosition.X
-                        local size = STrack.AbsoluteSize.X
-                        local percent = math.clamp((pos - rect) / size, 0, 1)
+                    Parts.drag(STrack,function(percent)
                         local val = math.floor(smin + (smax - smin) * percent)
                         sCurrentVal = val
                         SValLab.Text = fmt(val)
-                        SFill.Size = UDim2.new(percent, 0, 1, 0)
+                        SFill.Size = UDim2.new((val-smin)/(smax-smin), 0, 1, 0)
                         Runtime:Try("interface", scallback, val)
-                    end
-                    Runtime:Connect(STrack.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = true; supdate(input) end
-                    end)
-                    Runtime:Connect(UserInputService.InputChanged, function(input)
-                        if sdragging and input.UserInputType == Enum.UserInputType.MouseMovement then supdate(input) end
-                    end)
-                    Runtime:Connect(UserInputService.InputEnded, function(input)
-                        if input.UserInputType == Enum.UserInputType.MouseButton1 then sdragging = false end
                     end)
 
                     local SSliderObj = {
@@ -605,15 +543,6 @@
                     SDropBtn.Parent = SDFrame
                     local SDC = Instance.new("UICorner"); SDC.CornerRadius = UDim.new(0, 4); SDC.Parent = SDropBtn
 
-                    local SArrow = Instance.new("TextLabel")
-                    SArrow.Text = "⌄"
-                    SArrow.Size = UDim2.new(0, 20, 1, 0)
-                    SArrow.Position = UDim2.new(1, 0, 0, 0)
-                    SArrow.BackgroundTransparency = 1
-                    SArrow.TextColor3 = Themes.TextDim
-                    SArrow.Font = Style.Font.Title
-                    SArrow.ZIndex = 85
-                    SArrow.Parent = SDropBtn
 
                     local SListFrame = Instance.new("ScrollingFrame")
                     SListFrame.Size = UDim2.new(1, -20, 0, 100)
@@ -628,6 +557,7 @@
                     local SLPad = Instance.new("UIPadding"); SLPad.PaddingTop = UDim.new(0, 5); SLPad.PaddingLeft = UDim.new(0, 5); SLPad.Parent = SListFrame
                     local SLLayout = Instance.new("UIListLayout"); SLLayout.Padding = UDim.new(0, 2); SLLayout.SortOrder = Enum.SortOrder.LayoutOrder; SLLayout.Parent = SListFrame
                     watchList(SListFrame,SLLayout)
+                    Parts.dropdown(SDropBtn,SListFrame)
 
                     local sIsOpen = false
                     local SubDropdownObj = {}
@@ -649,6 +579,7 @@
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
                             OptBtn.Parent = SListFrame
+                            Parts.option(OptBtn,SDropBtn)
 
                             Runtime:Connect(OptBtn.MouseButton1Click, function()
                                 scurrentOption = opt
@@ -656,7 +587,6 @@
                                 Runtime:Try("interface", scallback, opt)
                                 sIsOpen = false
                                 SListFrame.Visible = false
-                                TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                                 SDFrame.Size = UDim2.new(1,0,0,58)
                             end)
                         end
@@ -667,11 +597,9 @@
                         sIsOpen = not sIsOpen
                         if sIsOpen then
                             SListFrame.Visible = true
-                            TweenService:Create(SArrow, Style.Motion, {Rotation = 180}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,162)
                         else
                             SListFrame.Visible = false
-                            TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,58)
                         end
                     end)
@@ -720,15 +648,6 @@
                     SDropBtn.Parent = SIFrame
                     local SDC = Instance.new("UICorner"); SDC.CornerRadius = UDim.new(0, 4); SDC.Parent = SDropBtn
 
-                    local SDropArrow = Instance.new("TextLabel")
-                    SDropArrow.Text = "⌄"
-                    SDropArrow.Size = UDim2.new(0, 20, 1, 0)
-                    SDropArrow.Position = UDim2.new(1, 0, 0, 0)
-                    SDropArrow.BackgroundTransparency = 1
-                    SDropArrow.TextColor3 = Themes.TextDim
-                    SDropArrow.Font = Style.Font.Title
-                    SDropArrow.ZIndex = 85
-                    SDropArrow.Parent = SDropBtn
 
                     local SAddBtn = Instance.new("TextButton")
                     SAddBtn.Size = UDim2.fromOffset(88,28)
@@ -740,6 +659,7 @@
                     SAddBtn.TextColor3 = Themes.Text
                     SAddBtn.ZIndex = 84
                     SAddBtn.Parent = SIFrame
+                    Parts.feedback(SAddBtn,"action")
                     local SAC = Instance.new("UICorner"); SAC.CornerRadius = UDim.new(0, 4); SAC.Parent = SAddBtn
 
                     local SAddedList = Instance.new("ScrollingFrame")
@@ -772,6 +692,7 @@
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
+                    Parts.dropdown(SDropBtn,SDList)
 
                     local function SRefreshAddedList()
                         for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
@@ -817,6 +738,7 @@
                                 DelBtn.TextSize = Style.Size.Control
                                 DelBtn.ZIndex = 86
                                 DelBtn.Parent = ItemFrame
+                                Parts.feedback(DelBtn)
 
                                 Runtime:Connect(DelBtn.MouseButton1Click, function()
                                     table.remove(sAddedItems, table.find(sAddedItems, item))
@@ -831,8 +753,6 @@
                     Runtime:Connect(SDropBtn.MouseButton1Click, function()
                         sIsDropdownOpen = not sIsDropdownOpen
                         if sIsDropdownOpen then
-                            SDList.Visible = true
-                            SDropArrow.Rotation = 180
                             for _, c in pairs(SDList:GetChildren()) do if c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end end
                             local opts = getOptionsFunc()
                             for _, opt in pairs(opts) do
@@ -847,13 +767,13 @@
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
                                 B.Parent = SDList
+                                Parts.option(B,SDropBtn)
 
                                 Runtime:Connect(B.MouseButton1Click, function()
                                     sSelectedPlayer = opt
                                     SDropBtn.Text = "   " .. opt
                                     sIsDropdownOpen = false
                                     SDList.Visible = false
-                                    SDropArrow.Rotation = 0
                                     SUpdateSize()
                                 end)
                             end
@@ -862,10 +782,10 @@
                                 hint.Size = UDim2.new(1,-10,0,28)
                                 hint.ZIndex = 91
                             end
+                            SDList.Visible = true
                             SDList.CanvasSize = UDim2.new(0, 0, 0, SDLL.AbsoluteContentSize.Y + 10)
                         else
                             SDList.Visible = false
-                            SDropArrow.Rotation = 0
                         end
                         SUpdateSize()
                     end)

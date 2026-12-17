@@ -55,15 +55,6 @@
         frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+8)
     end
 
-    local function sliderRail(button)
-        button.BackgroundTransparency = 1
-        button.AutoButtonColor = false
-        local rail = panel(button,"Rail",Themes.Track,3)
-        rail.Size = UDim2.new(1,0,0,6)
-        rail.Position = UDim2.new(0,0,0.5,-3)
-        return rail
-    end
-
     local function fitDropdown(button)
         button.TextTruncate = Enum.TextTruncate.AtEnd
         local inset = Instance.new("UIPadding")

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 · 17/12/2026
+
+- Interruptores com indicador de estado e transição compartilhados por menu, subjanelas e Favoritos.
+- Sliders com trilho fino, marcador e posição ajustada ao valor arredondado. O arraste é interrompido ao perder foco.
+- Opções selecionadas ganham marcador. Setas, atalhos, campos e botões indicam abertura, captura, foco e pressão.
+- Os testes conferem a posição do marcador e os estados dos componentes no simulador.
+
 ## 2.4.0 · 17/12/2026
 
 - Barra superior com Menu, Favoritos, Buscar, Configs e Centralizar. Minimizar preserva a barra.
