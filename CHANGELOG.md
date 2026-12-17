@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 · 17/12/2026
+
+- As cinco abas passam para uma faixa horizontal sob o cabeçalho. O perfil, a busca e a versão ficam no topo.
+- As cinco páginas distribuem os grupos em duas colunas a partir de 776 px. A rolagem considera a maior altura e a busca aproveita a largura inteira quando resta apenas uma coluna.
+- A aba User separa TP e Destino. Os 54 controles persistidos mantêm as chaves anteriores.
+- Os testes verificam nove resoluções, o estado inicial das abas, a abertura de listas e a reorganização dos resultados.
+
 ## 2.5.0 · 17/12/2026
 
 - Interruptores com indicador de estado e transição compartilhados por menu, subjanelas e Favoritos.

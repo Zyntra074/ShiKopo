@@ -150,7 +150,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1,-252,0,62)
+    MainTopDragBar.Size = UDim2.new(1,-248,0,54)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -252,10 +252,14 @@ function VoidLib:CreateWindow()
         desk.bar.Visible = true
     end)
 
-    local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
-    local Brand = panel(Sidebar,"Brand",Themes.Action,8)
+    local Header = panel(Main,"Header",Themes.Sidebar,10)
+    Header.Size = UDim2.new(1,0,0,54)
+    local rule = panel(Header,"Divider",Themes.Border)
+    rule.Size = UDim2.new(1,0,0,1)
+    rule.Position = UDim2.new(0,0,1,-1)
+    local Brand = panel(Header,"Brand",Themes.Action,8)
     Style.paint(Brand,"BackgroundColor3","Action")
-    Brand.Position = UDim2.fromOffset(16,18)
+    Brand.Position = UDim2.fromOffset(16,11)
     Brand.Size = UDim2.fromOffset(32,32)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
@@ -264,31 +268,29 @@ function VoidLib:CreateWindow()
         slash.Size = UDim2.fromOffset(4,18)
         slash.Rotation = 24
     end
-    local Title = label(Sidebar,"Title","  ShiKopo",Style.Size.Brand,Themes.Text)
-    Title.Position = UDim2.fromOffset(49,8)
-    Title.Size = UDim2.fromOffset(112,30)
-    local version = label(Sidebar,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
-    version.Position = UDim2.fromOffset(59,34)
-    version.Size = UDim2.fromOffset(98,16)
-    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",Style.Size.Micro,Themes.TextDim)
-    navTitle.Size = UDim2.fromOffset(120,18)
-    navTitle.Position = UDim2.fromOffset(19,78)
-    local TabContainer = panel(Sidebar,"Tabs",Themes.Sidebar)
+    local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
+    Title.Position = UDim2.fromOffset(58,12)
+    Title.Size = UDim2.fromOffset(85,30)
+    local version = label(Header,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
+    version.Position = UDim2.fromOffset(148,19)
+    version.Size = UDim2.fromOffset(64,16)
+    local TabContainer = panel(Main,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
 
     -- Profile Section
     local Profile = Instance.new("Frame")
-    Profile.Size = UDim2.new(1, -20, 0, 50)
-    Profile.Position = UDim2.new(0, 10, 1, -60)
-    Profile.BackgroundColor3 = Themes.Element
+    Profile.Name = "Profile"
+    Profile.Size = UDim2.fromOffset(150,40)
+    Profile.Position = UDim2.new(1,-403,0,7)
+    Profile.BackgroundTransparency = 1
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
-    Profile.Parent = Sidebar
+    Profile.Parent = Header
     local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ProfCorner.Parent = Profile
     
     local ProfImg = Instance.new("ImageLabel")
-    ProfImg.Size = UDim2.new(0, 36, 0, 36)
-    ProfImg.Position = UDim2.new(0, 7, 0.5, -18)
+    ProfImg.Size = UDim2.new(0, 30, 0, 30)
+    ProfImg.Position = UDim2.new(0, 7, 0.5, -15)
     ProfImg.BackgroundColor3 = Themes.Field
     ProfImg.Parent = Profile
     local ImgCorner = Instance.new("UICorner"); ImgCorner.CornerRadius = UDim.new(1, 0); ImgCorner.Parent = ProfImg
@@ -299,8 +301,8 @@ function VoidLib:CreateWindow()
     
     local ProfName = Instance.new("TextLabel")
     ProfName.Text = player.DisplayName
-    ProfName.Size = UDim2.new(1, -55, 0.5, 0)
-    ProfName.Position = UDim2.new(0, 50, 0, 5)
+    ProfName.Size = UDim2.new(1, -47, 0.5, 0)
+    ProfName.Position = UDim2.new(0, 44, 0, 1)
     ProfName.BackgroundTransparency = 1
     ProfName.Font = Style.Font.Title
     ProfName.TextSize = Style.Size.Detail
@@ -311,8 +313,8 @@ function VoidLib:CreateWindow()
     
     local ProfSub = Instance.new("TextLabel")
     ProfSub.Text = "@" .. player.Name
-    ProfSub.Size = UDim2.new(1, -55, 0.5, 0)
-    ProfSub.Position = UDim2.new(0, 50, 0.5, -2)
+    ProfSub.Size = UDim2.new(1, -47, 0.5, 0)
+    ProfSub.Position = UDim2.new(0, 44, 0.5, -1)
     ProfSub.BackgroundTransparency = 1
     ProfSub.Font = Style.Font.Body
     ProfSub.TextSize = Style.Size.Micro
@@ -323,7 +325,6 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local heading = label(Main,"Section","",Style.Size.Heading,Themes.Text)
     local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
     Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
@@ -367,28 +368,26 @@ function VoidLib:CreateWindow()
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false
 
-    local left,top = 174,68
-    Sidebar.Size = UDim2.new(0,left,1,0)
-    TabContainer.Size = UDim2.new(1,-24,1,-178)
-    TabContainer.Position = UDim2.fromOffset(12,104)
-    Pages.Position = UDim2.fromOffset(left+4,top)
-    Pages.Size = UDim2.new(1,-left-8,1,-top)
-    heading.Position = UDim2.fromOffset(left+18,10)
-    heading.Size = UDim2.new(1,-left-286,0,30)
-    count.Position = UDim2.fromOffset(left+19,39)
-    count.Size = UDim2.fromOffset(150,18)
+    TabContainer.Size = UDim2.new(1,-104,0,34)
+    TabContainer.Position = UDim2.fromOffset(14,62)
+    Pages.Position = UDim2.fromOffset(10,106)
+    Pages.Size = UDim2.new(1,-14,1,-106)
+    count.Position = UDim2.new(1,-86,0,62)
+    count.Size = UDim2.fromOffset(70,34)
+    count.TextXAlignment = Enum.TextXAlignment.Right
     filter.Size = UDim2.fromOffset(188,32)
-    filter.Position = UDim2.new(1,-242,0,18)
-    minimize.Position = UDim2.new(1,-46,0,18)
+    filter.Position = UDim2.new(1,-242,0,11)
+    minimize.Position = UDim2.new(1,-46,0,11)
 
     local function reflow()
-        -- O painel mantém a mesma organização em janelas menores do desktop.
         local w,h = viewport()
         local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
-        local width = math.clamp(math.floor((w-16)/scale),620,760)
-        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,550)
+        local width = math.clamp(math.floor((w-16)/scale),620,884)
+        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,596)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
+        Window.Wide = w>=776 -- Two 356 px groups plus gutter and outer margins.
+        for _,tab in ipairs(Window.Tabs) do tab.Layout() end
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else

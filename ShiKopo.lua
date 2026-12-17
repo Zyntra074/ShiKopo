@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.5.0", Alive = true, Initializing = true,
+    Version = "2.6.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3141,7 +3141,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1,-252,0,62)
+    MainTopDragBar.Size = UDim2.new(1,-248,0,54)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -3243,10 +3243,14 @@ function VoidLib:CreateWindow()
         desk.bar.Visible = true
     end)
 
-    local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
-    local Brand = panel(Sidebar,"Brand",Themes.Action,8)
+    local Header = panel(Main,"Header",Themes.Sidebar,10)
+    Header.Size = UDim2.new(1,0,0,54)
+    local rule = panel(Header,"Divider",Themes.Border)
+    rule.Size = UDim2.new(1,0,0,1)
+    rule.Position = UDim2.new(0,0,1,-1)
+    local Brand = panel(Header,"Brand",Themes.Action,8)
     Style.paint(Brand,"BackgroundColor3","Action")
-    Brand.Position = UDim2.fromOffset(16,18)
+    Brand.Position = UDim2.fromOffset(16,11)
     Brand.Size = UDim2.fromOffset(32,32)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
@@ -3255,31 +3259,29 @@ function VoidLib:CreateWindow()
         slash.Size = UDim2.fromOffset(4,18)
         slash.Rotation = 24
     end
-    local Title = label(Sidebar,"Title","  ShiKopo",Style.Size.Brand,Themes.Text)
-    Title.Position = UDim2.fromOffset(49,8)
-    Title.Size = UDim2.fromOffset(112,30)
-    local version = label(Sidebar,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
-    version.Position = UDim2.fromOffset(59,34)
-    version.Size = UDim2.fromOffset(98,16)
-    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",Style.Size.Micro,Themes.TextDim)
-    navTitle.Size = UDim2.fromOffset(120,18)
-    navTitle.Position = UDim2.fromOffset(19,78)
-    local TabContainer = panel(Sidebar,"Tabs",Themes.Sidebar)
+    local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
+    Title.Position = UDim2.fromOffset(58,12)
+    Title.Size = UDim2.fromOffset(85,30)
+    local version = label(Header,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
+    version.Position = UDim2.fromOffset(148,19)
+    version.Size = UDim2.fromOffset(64,16)
+    local TabContainer = panel(Main,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
 
     -- Profile Section
     local Profile = Instance.new("Frame")
-    Profile.Size = UDim2.new(1, -20, 0, 50)
-    Profile.Position = UDim2.new(0, 10, 1, -60)
-    Profile.BackgroundColor3 = Themes.Element
+    Profile.Name = "Profile"
+    Profile.Size = UDim2.fromOffset(150,40)
+    Profile.Position = UDim2.new(1,-403,0,7)
+    Profile.BackgroundTransparency = 1
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
-    Profile.Parent = Sidebar
+    Profile.Parent = Header
     local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ProfCorner.Parent = Profile
     
     local ProfImg = Instance.new("ImageLabel")
-    ProfImg.Size = UDim2.new(0, 36, 0, 36)
-    ProfImg.Position = UDim2.new(0, 7, 0.5, -18)
+    ProfImg.Size = UDim2.new(0, 30, 0, 30)
+    ProfImg.Position = UDim2.new(0, 7, 0.5, -15)
     ProfImg.BackgroundColor3 = Themes.Field
     ProfImg.Parent = Profile
     local ImgCorner = Instance.new("UICorner"); ImgCorner.CornerRadius = UDim.new(1, 0); ImgCorner.Parent = ProfImg
@@ -3290,8 +3292,8 @@ function VoidLib:CreateWindow()
     
     local ProfName = Instance.new("TextLabel")
     ProfName.Text = player.DisplayName
-    ProfName.Size = UDim2.new(1, -55, 0.5, 0)
-    ProfName.Position = UDim2.new(0, 50, 0, 5)
+    ProfName.Size = UDim2.new(1, -47, 0.5, 0)
+    ProfName.Position = UDim2.new(0, 44, 0, 1)
     ProfName.BackgroundTransparency = 1
     ProfName.Font = Style.Font.Title
     ProfName.TextSize = Style.Size.Detail
@@ -3302,8 +3304,8 @@ function VoidLib:CreateWindow()
     
     local ProfSub = Instance.new("TextLabel")
     ProfSub.Text = "@" .. player.Name
-    ProfSub.Size = UDim2.new(1, -55, 0.5, 0)
-    ProfSub.Position = UDim2.new(0, 50, 0.5, -2)
+    ProfSub.Size = UDim2.new(1, -47, 0.5, 0)
+    ProfSub.Position = UDim2.new(0, 44, 0.5, -1)
     ProfSub.BackgroundTransparency = 1
     ProfSub.Font = Style.Font.Body
     ProfSub.TextSize = Style.Size.Micro
@@ -3314,7 +3316,6 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local heading = label(Main,"Section","",Style.Size.Heading,Themes.Text)
     local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
     Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
@@ -3358,28 +3359,26 @@ function VoidLib:CreateWindow()
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false
 
-    local left,top = 174,68
-    Sidebar.Size = UDim2.new(0,left,1,0)
-    TabContainer.Size = UDim2.new(1,-24,1,-178)
-    TabContainer.Position = UDim2.fromOffset(12,104)
-    Pages.Position = UDim2.fromOffset(left+4,top)
-    Pages.Size = UDim2.new(1,-left-8,1,-top)
-    heading.Position = UDim2.fromOffset(left+18,10)
-    heading.Size = UDim2.new(1,-left-286,0,30)
-    count.Position = UDim2.fromOffset(left+19,39)
-    count.Size = UDim2.fromOffset(150,18)
+    TabContainer.Size = UDim2.new(1,-104,0,34)
+    TabContainer.Position = UDim2.fromOffset(14,62)
+    Pages.Position = UDim2.fromOffset(10,106)
+    Pages.Size = UDim2.new(1,-14,1,-106)
+    count.Position = UDim2.new(1,-86,0,62)
+    count.Size = UDim2.fromOffset(70,34)
+    count.TextXAlignment = Enum.TextXAlignment.Right
     filter.Size = UDim2.fromOffset(188,32)
-    filter.Position = UDim2.new(1,-242,0,18)
-    minimize.Position = UDim2.new(1,-46,0,18)
+    filter.Position = UDim2.new(1,-242,0,11)
+    minimize.Position = UDim2.new(1,-46,0,11)
 
     local function reflow()
-        -- O painel mantém a mesma organização em janelas menores do desktop.
         local w,h = viewport()
         local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
-        local width = math.clamp(math.floor((w-16)/scale),620,760)
-        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,550)
+        local width = math.clamp(math.floor((w-16)/scale),620,884)
+        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,596)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
+        Window.Wide = w>=776 -- Two 356 px groups plus gutter and outer margins.
+        for _,tab in ipairs(Window.Tabs) do tab.Layout() end
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else
@@ -4141,6 +4140,7 @@ function VoidLib:CreateWindow()
             group.Visible = visible
             if visible then found = found+1 end
         end
+        tab.Layout()
         count.Text = tostring(found) .. (found == 1 and " grupo" or " grupos")
         empty.Visible = found == 0
         tab.Page.CanvasPosition = Vector2.new(0,0)
@@ -4201,17 +4201,22 @@ function VoidLib:CreateWindow()
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
-        TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
-        TabBtn.Size = UDim2.new(1,0,0,40)
-        TabBtn.TextSize = Style.Size.Control
+        local slot = #Window.Tabs
+        TabBtn.Position = UDim2.new(slot/5,0,0,0)
+        TabBtn.Size = UDim2.new(0.2,-4,0,34)
+        TabBtn.TextSize = Style.Size.Body
+        TabBtn.BorderSizePixel = 0
+        TabBtn.BackgroundTransparency = 1
+        TabBtn.TextColor3 = Themes.TextDim
         TabBtn.TextXAlignment = Enum.TextXAlignment.Left
         TabBtn.Font = Style.Font.Control
         Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
-        pad.PaddingLeft = UDim.new(0,44)
+        pad.PaddingLeft = UDim.new(0,36)
         pad.Parent = TabBtn
         local index = drawIcon(TabBtn,name)
+        index.Position = UDim2.new(0,-27,0.5,-9)
         TabBtn.AutoButtonColor = false
         local function hover(active)
             if Window.Active and Window.Active.Btn == TabBtn then return end
@@ -4223,8 +4228,9 @@ function VoidLib:CreateWindow()
         Runtime:Connect(TabBtn.MouseLeave,function() hover(false) end)
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
         Style.paint(line,"BackgroundColor3","Accent")
-        line.Size = UDim2.fromOffset(3,18)
-        line.Position = UDim2.new(0,-44,0.5,-9)
+        line.Visible = false
+        line.Size = UDim2.new(1,16,0,2)
+        line.Position = UDim2.new(0,-26,1,-2)
         local TabCorner = Instance.new("UICorner")
         TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
@@ -4240,22 +4246,36 @@ function VoidLib:CreateWindow()
         TabPage.Name = name
         TabPage.Parent = Pages
         
-        -- Fix Scrolling & Padding
-        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, Style.Gap.Section); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
-        local padding = Instance.new("UIPadding"); padding.PaddingTop = UDim.new(0, 2); padding.PaddingBottom = UDim.new(0, 10); padding.PaddingLeft = UDim.new(0, 2); padding.PaddingRight = UDim.new(0, 10); padding.Parent = TabPage
-
-        -- Automatic Canvas Size
-        Runtime:Connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-            TabPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
-        end)
-
-        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}}
+        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}, Columns={}}
+        -- Keep each group on its assigned side as controls grow. Both sides scroll together.
+        function TabObj.Layout()
+            local gap = Style.Gap.Section
+            local sides = {}
+            for _,group in ipairs(TabObj.Groups) do
+                if group.Visible then sides[TabObj.Columns[group]] = true end
+            end
+            local split = Window.Wide and sides[1] and sides[2]
+            local left,rightInset = 2,10
+            local margins = left+rightInset
+            local halfOffset = (margins+gap)/2
+            local nextY = {2,2}
+            for _,group in ipairs(TabObj.Groups) do
+                if group.Visible then
+                    local column = split and TabObj.Columns[group] or 1
+                    local right = column==2
+                    group.Position = UDim2.new(right and 0.5 or 0,right and left+gap-halfOffset or left,0,nextY[column])
+                    group.Size = UDim2.new(split and 0.5 or 1,split and -halfOffset or -margins,0,group.Size.Y.Offset)
+                    nextY[column] += group.Size.Y.Offset+gap
+                end
+            end
+            TabPage.CanvasSize = UDim2.fromOffset(0,math.max(nextY[1],nextY[2]))
+        end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
             showDialog(nil)
             ContextMenuFrame.Visible = false
             Window.Active = TabObj
-            heading.Text = name
+            Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
                 t.Page.Visible = selected
@@ -4266,6 +4286,10 @@ function VoidLib:CreateWindow()
                     Style.paint(part,"BackgroundColor3",selected and "Accent" or "TextDim")
                 end
                 t.Line.Visible = selected
+                if selected then
+                    t.Line.Size = UDim2.fromOffset(0,2)
+                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,16,0,2)}):Play()
+                end
             end
             filter.Text = ""
             applyFilter()
@@ -4275,7 +4299,7 @@ function VoidLib:CreateWindow()
         if #Window.Tabs == 1 then selectTab() end
 
         -- Group Logic
-        function TabObj:Group(text)
+        function TabObj:Group(text,column)
             local GroupFrame = Instance.new("Frame")
             GroupFrame.Size = UDim2.new(1, 0, 0, 0) -- Auto Size
             GroupFrame.BackgroundColor3 = Themes.GroupDB
@@ -4284,8 +4308,9 @@ function VoidLib:CreateWindow()
             GroupFrame.Name = text
             GroupFrame.Parent = TabPage
             TabObj.Details[GroupFrame] = {}
+            TabObj.Columns[GroupFrame] = column or 1
             table.insert(TabObj.Groups,GroupFrame)
-            if Window.Active == TabObj then applyFilter() end
+            if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
@@ -4315,7 +4340,9 @@ function VoidLib:CreateWindow()
             Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                 local newHeight = GLayout.AbsoluteContentSize.Y
                 Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
-                GroupFrame.Size = UDim2.new(1,0,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
+                local width = GroupFrame.Size.X
+                GroupFrame.Size = UDim2.new(width.Scale,width.Offset,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
+                TabObj.Layout()
             end)
             
             local GroupObj = {ConfigPrefix=text}
@@ -6291,13 +6318,13 @@ function VoidLib:CreateWindow()
             for _,tab in ipairs(Window.Tabs) do
                 if tab.Btn.Name == "Configs" then tab.Select() break end
             end
-        end,function() return Main.Visible and heading.Text=="Configs" end)
+        end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
         tool("Center","Centralizar",402,106,function()
             desk.moved = {}
             resizeWindow()
         end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)
-        Runtime:Connect(heading:GetPropertyChangedSignal("Text"),updateSettings)
+        Window.UpdateSettings = updateSettings
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
         Runtime:Connect(filter.FocusLost,updateSearch)
@@ -6429,7 +6456,7 @@ do
         AimbotCore:UnignoreTeam(itemName)
     end)
 
-    local HitboxGroup = Combat:Group("Hitbox")
+    local HitboxGroup = Combat:Group("Hitbox",2)
     local hitboxToggle = HitboxGroup:Toggle("Expandir Hitbox", HitboxExpand:IsEnabled(), function(v)
         HitboxExpand:SetEnabled(v)
     end, function(sub)
@@ -6458,7 +6485,7 @@ do
     end)
 
     -- >>> CATEGORIA: AUTO SHOT
-    local AutoShotGroup = Combat:Group("AutoShot")
+    local AutoShotGroup = Combat:Group("AutoShot",2)
     local autoShotToggle = AutoShotGroup:Toggle("Ativar AutoShot", AutoShotCore:IsEnabled(), function(v)
         AutoShotCore:SetEnabled(v)
     end, function(sub)
@@ -6725,7 +6752,8 @@ do
             return list
         end
     
-        local TargetDrop = TP:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
+        local destination = User:Group("Destino",2)
+        local TargetDrop = destination:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
             if KillAuraCore then KillAuraCore:SetTargetMode(val) end
         end)
     
@@ -6743,7 +6771,7 @@ do
         end
     
         ConfigManager:Register("tpTarget",TargetDrop)
-        local TeamDrop = TP:Dropdown("TP Time", GetTeamsList(), "Nada", function(val)
+        local TeamDrop = destination:Dropdown("TP Time", GetTeamsList(), "Nada", function(val)
             if KillAuraCore then KillAuraCore:SetTeamTarget(val) end
         end)
     
@@ -6823,7 +6851,7 @@ do
     -- ============================================
     -- GRUPO: ALERTA DE AMEAÇA (HIGH ALERT)
     -- ============================================
-    local AlertGroup = Visual:Group("Alerta de Ameaça (High Alert)")
+    local AlertGroup = Visual:Group("Alerta de Ameaça (High Alert)",2)
     local alertToggle = AlertGroup:Toggle("High Alert (Bordas)", HighAlertCore:IsEnabled(), function(v)
         HighAlertCore:SetEnabled(v)
     end, function(sub)
@@ -6914,7 +6942,7 @@ do
         MouseUnlocker:SetUnlocked(false)
     end)
 
-    local AntiAFKGroup = Local:Group("Anti-AFK")
+    local AntiAFKGroup = Local:Group("Anti-AFK",2)
 
     -- Mini-HUD Creation
     local AFKHud = Instance.new("Frame")
@@ -7002,7 +7030,7 @@ do
     ConfigManager:Register("antiAfkEnabled", antiAfkToggle)
 
     -- >>> CATEGORIA: AUTO CLICK
-    local AutoClickGroup = Local:Group("Auto Click")
+    local AutoClickGroup = Local:Group("Auto Click",2)
     local autoClickToggle = AutoClickGroup:ToggleKeybind("Selecionar/Ativar Auto Click", AutoClickerCore:IsMainEnabled(), AutoClickerCore:GetTriggerKey(), function(v)
         AutoClickerCore:SetMainEnabled(v)
     end, function(k)
@@ -7041,7 +7069,7 @@ do
 
     local autoReexecuteReload = false
 
-    local ServerGroup = Settings:Group("Servidores")
+    local ServerGroup = Settings:Group("Servidores",2)
     ServerGroup:ActionButton("Reload no Server", "Reload", function()
         local TeleportService = game:GetService("TeleportService")
         local Players = game:GetService("Players")
@@ -7111,7 +7139,7 @@ do
         end
     end
 
-    local PerfGroup=Settings:Group("Desempenho")
+    local PerfGroup=Settings:Group("Desempenho",2)
     local profile=PerfGroup:Dropdown("Perfil de desempenho",{"Econômico","Equilibrado","Alta atualização"},Runtime.Profile,function(value) Runtime:SetProfile(value) end)
     ConfigManager:Register("performanceProfile",profile)
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
@@ -7155,7 +7183,7 @@ do
         end
     end)
 
-    local InfoGroup = Settings:Group("Informações")
+    local InfoGroup = Settings:Group("Informações",2)
     InfoGroup:Button("ShiKopo", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 

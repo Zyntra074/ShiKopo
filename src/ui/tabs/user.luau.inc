@@ -235,7 +235,8 @@ do
             return list
         end
     
-        local TargetDrop = TP:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
+        local destination = User:Group("Destino",2)
+        local TargetDrop = destination:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
             if KillAuraCore then KillAuraCore:SetTargetMode(val) end
         end)
     
@@ -253,7 +254,7 @@ do
         end
     
         ConfigManager:Register("tpTarget",TargetDrop)
-        local TeamDrop = TP:Dropdown("TP Time", GetTeamsList(), "Nada", function(val)
+        local TeamDrop = destination:Dropdown("TP Time", GetTeamsList(), "Nada", function(val)
             if KillAuraCore then KillAuraCore:SetTeamTarget(val) end
         end)
     

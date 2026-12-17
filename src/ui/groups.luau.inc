@@ -29,6 +29,7 @@
             group.Visible = visible
             if visible then found = found+1 end
         end
+        tab.Layout()
         count.Text = tostring(found) .. (found == 1 and " grupo" or " grupos")
         empty.Visible = found == 0
         tab.Page.CanvasPosition = Vector2.new(0,0)
@@ -89,17 +90,22 @@
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
-        TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
-        TabBtn.Size = UDim2.new(1,0,0,40)
-        TabBtn.TextSize = Style.Size.Control
+        local slot = #Window.Tabs
+        TabBtn.Position = UDim2.new(slot/5,0,0,0)
+        TabBtn.Size = UDim2.new(0.2,-4,0,34)
+        TabBtn.TextSize = Style.Size.Body
+        TabBtn.BorderSizePixel = 0
+        TabBtn.BackgroundTransparency = 1
+        TabBtn.TextColor3 = Themes.TextDim
         TabBtn.TextXAlignment = Enum.TextXAlignment.Left
         TabBtn.Font = Style.Font.Control
         Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
-        pad.PaddingLeft = UDim.new(0,44)
+        pad.PaddingLeft = UDim.new(0,36)
         pad.Parent = TabBtn
         local index = drawIcon(TabBtn,name)
+        index.Position = UDim2.new(0,-27,0.5,-9)
         TabBtn.AutoButtonColor = false
         local function hover(active)
             if Window.Active and Window.Active.Btn == TabBtn then return end
@@ -111,8 +117,9 @@
         Runtime:Connect(TabBtn.MouseLeave,function() hover(false) end)
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
         Style.paint(line,"BackgroundColor3","Accent")
-        line.Size = UDim2.fromOffset(3,18)
-        line.Position = UDim2.new(0,-44,0.5,-9)
+        line.Visible = false
+        line.Size = UDim2.new(1,16,0,2)
+        line.Position = UDim2.new(0,-26,1,-2)
         local TabCorner = Instance.new("UICorner")
         TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
@@ -128,22 +135,36 @@
         TabPage.Name = name
         TabPage.Parent = Pages
         
-        -- Fix Scrolling & Padding
-        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, Style.Gap.Section); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
-        local padding = Instance.new("UIPadding"); padding.PaddingTop = UDim.new(0, 2); padding.PaddingBottom = UDim.new(0, 10); padding.PaddingLeft = UDim.new(0, 2); padding.PaddingRight = UDim.new(0, 10); padding.Parent = TabPage
-
-        -- Automatic Canvas Size
-        Runtime:Connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-            TabPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
-        end)
-
-        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}}
+        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Index=index, Line=line, Groups={}, Columns={}}
+        -- Keep each group on its assigned side as controls grow. Both sides scroll together.
+        function TabObj.Layout()
+            local gap = Style.Gap.Section
+            local sides = {}
+            for _,group in ipairs(TabObj.Groups) do
+                if group.Visible then sides[TabObj.Columns[group]] = true end
+            end
+            local split = Window.Wide and sides[1] and sides[2]
+            local left,rightInset = 2,10
+            local margins = left+rightInset
+            local halfOffset = (margins+gap)/2
+            local nextY = {2,2}
+            for _,group in ipairs(TabObj.Groups) do
+                if group.Visible then
+                    local column = split and TabObj.Columns[group] or 1
+                    local right = column==2
+                    group.Position = UDim2.new(right and 0.5 or 0,right and left+gap-halfOffset or left,0,nextY[column])
+                    group.Size = UDim2.new(split and 0.5 or 1,split and -halfOffset or -margins,0,group.Size.Y.Offset)
+                    nextY[column] += group.Size.Y.Offset+gap
+                end
+            end
+            TabPage.CanvasSize = UDim2.fromOffset(0,math.max(nextY[1],nextY[2]))
+        end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
             showDialog(nil)
             ContextMenuFrame.Visible = false
             Window.Active = TabObj
-            heading.Text = name
+            Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
                 t.Page.Visible = selected
@@ -154,6 +175,10 @@
                     Style.paint(part,"BackgroundColor3",selected and "Accent" or "TextDim")
                 end
                 t.Line.Visible = selected
+                if selected then
+                    t.Line.Size = UDim2.fromOffset(0,2)
+                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,16,0,2)}):Play()
+                end
             end
             filter.Text = ""
             applyFilter()
@@ -163,7 +188,7 @@
         if #Window.Tabs == 1 then selectTab() end
 
         -- Group Logic
-        function TabObj:Group(text)
+        function TabObj:Group(text,column)
             local GroupFrame = Instance.new("Frame")
             GroupFrame.Size = UDim2.new(1, 0, 0, 0) -- Auto Size
             GroupFrame.BackgroundColor3 = Themes.GroupDB
@@ -172,8 +197,9 @@
             GroupFrame.Name = text
             GroupFrame.Parent = TabPage
             TabObj.Details[GroupFrame] = {}
+            TabObj.Columns[GroupFrame] = column or 1
             table.insert(TabObj.Groups,GroupFrame)
-            if Window.Active == TabObj then applyFilter() end
+            if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
@@ -203,7 +229,9 @@
             Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                 local newHeight = GLayout.AbsoluteContentSize.Y
                 Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
-                GroupFrame.Size = UDim2.new(1,0,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
+                local width = GroupFrame.Size.X
+                GroupFrame.Size = UDim2.new(width.Scale,width.Offset,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
+                TabObj.Layout()
             end)
             
             local GroupObj = {ConfigPrefix=text}

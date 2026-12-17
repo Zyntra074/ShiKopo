@@ -499,12 +499,12 @@ end)
 
 test("ShiKopo aparece no menu, boas-vindas e notificações",function()
     local r=setup()
-    assert(r.Version=="2.5.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.6.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local welcome,title=false,false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
         if obj.Text=="Bem-vindo ao ShiKopo" then welcome=true end
-        if obj.Text=="  ShiKopo" then title=true end
+        if obj==r.Gui.Main.Header.Title and obj.Text=="ShiKopo" then title=true end
         assert(not tostring(obj.Name):lower():find("dreez",1,true))
         assert(not tostring(obj.Text or ""):lower():find("dreez",1,true))
     end

@@ -114,13 +114,13 @@
             for _,tab in ipairs(Window.Tabs) do
                 if tab.Btn.Name == "Configs" then tab.Select() break end
             end
-        end,function() return Main.Visible and heading.Text=="Configs" end)
+        end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
         tool("Center","Centralizar",402,106,function()
             desk.moved = {}
             resizeWindow()
         end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)
-        Runtime:Connect(heading:GetPropertyChangedSignal("Text"),updateSettings)
+        Window.UpdateSettings = updateSettings
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
         Runtime:Connect(filter.FocusLost,updateSearch)

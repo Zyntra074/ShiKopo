@@ -115,7 +115,7 @@ do
         AimbotCore:UnignoreTeam(itemName)
     end)
 
-    local HitboxGroup = Combat:Group("Hitbox")
+    local HitboxGroup = Combat:Group("Hitbox",2)
     local hitboxToggle = HitboxGroup:Toggle("Expandir Hitbox", HitboxExpand:IsEnabled(), function(v)
         HitboxExpand:SetEnabled(v)
     end, function(sub)
@@ -144,7 +144,7 @@ do
     end)
 
     -- >>> CATEGORIA: AUTO SHOT
-    local AutoShotGroup = Combat:Group("AutoShot")
+    local AutoShotGroup = Combat:Group("AutoShot",2)
     local autoShotToggle = AutoShotGroup:Toggle("Ativar AutoShot", AutoShotCore:IsEnabled(), function(v)
         AutoShotCore:SetEnabled(v)
     end, function(sub)

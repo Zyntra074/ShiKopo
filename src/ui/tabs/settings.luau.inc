@@ -17,7 +17,7 @@ do
 
     local autoReexecuteReload = false
 
-    local ServerGroup = Settings:Group("Servidores")
+    local ServerGroup = Settings:Group("Servidores",2)
     ServerGroup:ActionButton("Reload no Server", "Reload", function()
         local TeleportService = game:GetService("TeleportService")
         local Players = game:GetService("Players")
@@ -87,7 +87,7 @@ do
         end
     end
 
-    local PerfGroup=Settings:Group("Desempenho")
+    local PerfGroup=Settings:Group("Desempenho",2)
     local profile=PerfGroup:Dropdown("Perfil de desempenho",{"Econômico","Equilibrado","Alta atualização"},Runtime.Profile,function(value) Runtime:SetProfile(value) end)
     ConfigManager:Register("performanceProfile",profile)
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
@@ -131,7 +131,7 @@ do
         end
     end)
 
-    local InfoGroup = Settings:Group("Informações")
+    local InfoGroup = Settings:Group("Informações",2)
     InfoGroup:Button("ShiKopo", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 

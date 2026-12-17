@@ -17,7 +17,7 @@ do
         MouseUnlocker:SetUnlocked(false)
     end)
 
-    local AntiAFKGroup = Local:Group("Anti-AFK")
+    local AntiAFKGroup = Local:Group("Anti-AFK",2)
 
     -- Mini-HUD Creation
     local AFKHud = Instance.new("Frame")
@@ -105,7 +105,7 @@ do
     ConfigManager:Register("antiAfkEnabled", antiAfkToggle)
 
     -- >>> CATEGORIA: AUTO CLICK
-    local AutoClickGroup = Local:Group("Auto Click")
+    local AutoClickGroup = Local:Group("Auto Click",2)
     local autoClickToggle = AutoClickGroup:ToggleKeybind("Selecionar/Ativar Auto Click", AutoClickerCore:IsMainEnabled(), AutoClickerCore:GetTriggerKey(), function(v)
         AutoClickerCore:SetMainEnabled(v)
     end, function(k)

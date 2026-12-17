@@ -33,7 +33,7 @@ do
     -- ============================================
     -- GRUPO: ALERTA DE AMEAÇA (HIGH ALERT)
     -- ============================================
-    local AlertGroup = Visual:Group("Alerta de Ameaça (High Alert)")
+    local AlertGroup = Visual:Group("Alerta de Ameaça (High Alert)",2)
     local alertToggle = AlertGroup:Toggle("High Alert (Bordas)", HighAlertCore:IsEnabled(), function(v)
         HighAlertCore:SetEnabled(v)
     end, function(sub)

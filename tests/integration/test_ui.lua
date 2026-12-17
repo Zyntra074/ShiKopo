@@ -89,9 +89,18 @@ local function runUI(setup)
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     local pages={}
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,1,3,4,7}
+    local groups={3,2,3,4,7}
+    local function checkSelection(active)
+        for _,name in ipairs(tabs) do
+            local button=main.Tabs[name]
+            assert(button.Indicator.Visible==(name==active),name)
+            assert(button.BackgroundTransparency==(name==active and 0 or 1),name)
+        end
+    end
+    checkSelection("Combate")
     for i,name in ipairs(tabs) do
         trigger(main,name)
+        checkSelection(name)
         local page=matching(main,function(o)
             return o:IsA("ScrollingFrame") and o:FindFirstChildOfClass("Frame") and visible(o)
         end)
@@ -104,10 +113,10 @@ local function runUI(setup)
         assert(count==groups[i],"Categorias em "..name..": "..count)
         for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
     end
-    print("[PASS] Cinco abas e 18 categorias")
+    print("[PASS] Cinco abas e 19 categorias")
     do
         local theme=controls.uiTheme
-        local nav=main.Sidebar.Tabs
+        local nav=main.Tabs
         local ring=main.Filter.FocusRing
         assert(theme.Get()=="Iris" and not theme.Validate("invalid") and not ring.Enabled)
         main.Filter:CaptureFocus()
@@ -533,7 +542,33 @@ local function runUI(setup)
     click(bar.Menu)
     assert(not getgenv().CurrentlyDraggingObj and not visible(main))
     click(bar.Menu)
-    local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{640,480},{635,431},{568,320}}
+    -- The mock does not measure UIListLayout. Inject unequal content heights in all five pages.
+    local pageGroups={}
+    for i,page in ipairs(pages) do
+        pageGroups[i]={}
+        for _,group in ipairs(page:GetChildren()) do
+            if group:IsA("Frame") then
+                table.insert(pageGroups[i],group)
+                local list=matching(group,function(o) return o:IsA("UIListLayout") and o.Parent.Parent==group end)[1]
+                assert(list and list.Parent.Parent==group)
+                list.AbsoluteContentSize=Vector2.new(320,60+#pageGroups[i]*19)
+            end
+        end
+        assert(#pageGroups[i]==groups[i])
+    end
+    local function verifyPage(i,wide)
+        local bottom,hasRight=0,false
+        for j,group in ipairs(pageGroups[i]) do
+            local x,y,width,height,pw=rect(group)
+            assert(x>=0 and width>=350 and x+width<=pw and height>44,group.Name)
+            if x>pw/3 then hasRight=true end
+            assert(group.Size.X.Scale==(wide and 0.5 or 1),group.Name)
+            for k=1,j-1 do distinct(group,pageGroups[i][k]) end
+            bottom=math.max(bottom,y+height)
+        end
+        assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+12,tabs[i])
+    end
+    local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{776,600},{775,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
     for _,size in ipairs(sizes) do
         gui.AbsoluteSize=Vector2.new(size[1],size[2])
@@ -552,13 +587,19 @@ local function runUI(setup)
             end
         end
         assert(scale>0 and scale<=1 and w>=620 and h>=416)
-        assert(main.Sidebar.Size.X.Offset==174 and visible(main.Sidebar.Title))
+        assert(not main:FindFirstChild("Sidebar") and visible(main.Header.Title))
         for i,name in ipairs(tabs) do
-            local tab=main.Sidebar.Tabs[name]
-            assert(tab.Position.Y.Offset==(i-1)*46 and visible(tab.Index))
+            verifyPage(i,size[1]>=776)
+            local tab=main.Tabs[name]
+            assert(tab.Position.X.Scale==(i-1)/5 and tab.Position.Y.Offset==0 and visible(tab.Index))
+            if i>1 then distinct(tab,main.Tabs[tabs[i-1]]) end
             inside(tab)
         end
-        for _,node in ipairs({main.Sidebar,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        for _,node in ipairs({main.Header,main.Tabs,main.GroupCount,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        distinct(main.Header.Version,main.Header.Profile)
+        distinct(main.Tabs,main.Pages)
+        distinct(main.Tabs,main.GroupCount)
+        distinct(main.MainTopDragBar,main.Tabs)
         distinct(main.Filter,main.Minimize)
         distinct(main.Filter,main.Pages)
         for _,dialog in ipairs(dialogs) do inside(dialog) end
@@ -590,6 +631,18 @@ local function runUI(setup)
         end
     end
     print("[PASS] Limites geométricos de janelas e controles em "..#sizes.." resoluções")
+    gui.AbsoluteSize=Vector2.new(1024,768)
+    tickUI()
+    local leftGroup=pages[5]["Aparência"]
+    local rightGroup=pages[5].Servidores
+    local layout=matching(leftGroup,function(o) return o:IsA("UIListLayout") and o.Parent.Parent==leftGroup end)[1]
+    local rightY=rightGroup.Position.Y.Offset
+    for _,height in ipairs({1000,36}) do
+        layout.AbsoluteContentSize=Vector2.new(320,height)
+        assert(rightGroup.Position.Y.Offset==rightY)
+        verifyPage(5,true)
+    end
+    print("[PASS] Cinco páginas, colunas estáveis e rolagem pela maior altura")
     local scrollers=matching(gui,function(o)
         return o:IsA("ScrollingFrame") and o:FindFirstChildOfClass("UIListLayout")
     end)
@@ -601,7 +654,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers>=31)
+    assert(#scrollers+#pages==32)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
@@ -655,8 +708,10 @@ local function runUI(setup)
     local search=main.Filter
     search.Text="  hITbox "
     assert(main.GroupCount.Text=="1 grupo" and visible(pages[1].Hitbox))
+    assert(pages[1].Hitbox.Size.X.Scale==1 and pages[1].Hitbox.Position.Y.Offset==2)
     search.Text="excecao"
     assert(main.GroupCount.Text=="2 grupos" and not visible(pages[1].Hitbox))
+    assert(pages[1].AutoShot.Size.X.Scale==0.5 and pages[1].AutoShot.Position.Y.Offset==2)
     search.Text="VISÃO"
     assert(main.GroupCount.Text=="1 grupo" and visible(pages[1]["Aimbot Principal"]))
     search.Text="[%"

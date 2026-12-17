@@ -1,8 +1,8 @@
-# ShiKopo 2.5.0
+# ShiKopo 2.6.0
 
 ## Interface para desktop
 
-O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em janelas menores, o painel reduz a escala e mantém a posição dos controles. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
+O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. A partir de 776 px de largura disponível, os grupos ocupam duas colunas com rolagem compartilhada. Em janelas menores, ficam em uma coluna. Na aba User, procure Alvo e TP Time no grupo Destino. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa.
@@ -13,7 +13,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em j
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-components/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-layout/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
