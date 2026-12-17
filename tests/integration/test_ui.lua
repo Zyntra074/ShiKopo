@@ -168,13 +168,13 @@ local function runUI(setup)
             assert(not menu.Visible and label(drop)==text,k)
             click(add)
             click(add)
-            assert(#c.Get()==i and c.Get()[i]==text,k)
+            assert(#c.Get()==i and c.Get()[i]==text and added.Visible,k)
         end
         for i=#texts,1,-1 do
             trigger(c.Frame,"x")
             assert(#c.Get()==i-1,k)
         end
-        assert(added:FindFirstChildOfClass("TextLabel").Text=="Nenhum item adicionado",k)
+        assert(not added.Visible and c.Frame.Size.Y.Offset==32,k)
     end
     local function testDropdown(row,c)
         local menu=assert(row:FindFirstChildOfClass("ScrollingFrame"))
@@ -497,6 +497,31 @@ local function runUI(setup)
         check()
     end
     assert(visible(bar) and bar.ZIndex>main.ZIndex)
+    assert(gui.IgnoreGuiInset and bar.Size.X.Offset==166 and bar.Size.Y.Offset==30)
+    local service=game:GetService("GuiService")
+    local function topInset(x,maxX)
+        service.TopbarInset={Min=Vector2.new(x,0),Max=Vector2.new(maxX,58),Height=58}
+        tickUI()
+    end
+    gui.AbsoluteSize=Vector2.new(1919,1079)
+    topInset(368,1919)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==876)
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    topInset(368,1280)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==557)
+    topInset(620,1280)
+    assert(bar.Position.X.Offset>=626 and bar.Position.Y.Offset==10)
+    topInset(1200,1280)
+    assert(bar.Position.Y.Offset>=58 and main.Position.Y.Offset>=bar.Position.Y.Offset+30)
+    service.TopbarInset=nil
+    tickUI()
+    for id,title in pairs({Menu="Menu",Favorites="Favoritos",Configs="Configs",Search="Buscar",Center="Centralizar"}) do
+        bar[id].MouseEnter:Fire()
+        assert(visible(bar.Tooltip) and bar.Tooltip.Text==title)
+        bar[id].MouseLeave:Fire()
+        assert(not visible(bar.Tooltip))
+    end
+    print("[PASS] Barra compacta, cinco rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
     click(bar.Search)
@@ -608,7 +633,7 @@ local function runUI(setup)
             for k=1,j-1 do distinct(group,pageGroups[i][k]) end
             bottom=math.max(bottom,y+height)
         end
-        assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+12,tabs[i])
+        assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+8,tabs[i])
     end
     local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{776,600},{775,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
@@ -628,7 +653,7 @@ local function runUI(setup)
                 end
             end
         end
-        assert(scale>0 and scale<=1 and w>=620 and h>=416)
+        assert(scale>0 and scale<=1 and w>=620 and w<=764 and h>=216 and h<=440)
         assert(not main:FindFirstChild("Sidebar") and visible(main.Header.Title))
         for i,name in ipairs(tabs) do
             verifyPage(i,size[1]>=776)
@@ -679,10 +704,12 @@ local function runUI(setup)
     local rightGroup=pages[5].Servidores
     local layout=matching(leftGroup,function(o) return o:IsA("UIListLayout") and o.Parent.Parent==leftGroup end)[1]
     local rightY=rightGroup.Position.Y.Offset
+    trigger(main,"Configs")
     for _,height in ipairs({1000,36}) do
         layout.AbsoluteContentSize=Vector2.new(320,height)
         assert(rightGroup.Position.Y.Offset==rightY)
         verifyPage(5,true)
+        assert(main.Size.Y.Offset==math.clamp(pages[5].CanvasSize.Y.Offset+90,216,440))
     end
     print("[PASS] Cinco páginas, colunas estáveis e rolagem pela maior altura")
     local scrollers=matching(gui,function(o)

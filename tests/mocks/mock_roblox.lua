@@ -1687,6 +1687,7 @@ function ContextActionService:BindActionAtPriority(name, fn, touch, priority, ..
 
 -- Wire Services to game:GetService
 local _services = {
+    ["GuiService"] = Instance.new("GuiService", game),
     ["Workspace"] = workspace,
     ["Players"] = Players,
     ["Teams"] = Teams,

@@ -70,7 +70,7 @@
                 end
 
                 TLab.TextWrapped = true
-                TFrame.Size = UDim2.new(1,0,0,44)
+                TFrame.Size = UDim2.new(1,0,0,32)
                 TLab.Size = UDim2.new(1,-(rightOffset + totalExtraWidth + 16),1,0)
 
                 local TBtn = Instance.new("TextButton")
@@ -164,7 +164,7 @@
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
                 if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
                 if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                TFrame.Size = UDim2.new(1,0,0,44)
+                TFrame.Size = UDim2.new(1,0,0,32)
                 TLab.TextWrapped = true
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
@@ -516,26 +516,27 @@
             
             function GroupObj:Dropdown(text, options, default, callback)
                 local DFrame = CreateElementFrame()
-                DFrame.Size = UDim2.new(1, 0, 0, 58) -- Default height closed
+                DFrame.Size = UDim2.new(1, 0, 0, 32) -- Default height closed
                 DFrame.ClipsDescendants = true
                 DFrame.ZIndex = 5 -- Higher ZIndex for dropdown
 
                 local DLab = Instance.new("TextLabel")
                 DLab.Text = text
-                DLab.Size = UDim2.new(1, -10, 0, 20)
-                DLab.Position = UDim2.new(0, 10, 0, 5)
+                DLab.Size = UDim2.new(0, 116, 0, 32)
+                DLab.Position = UDim2.new(0, 8, 0, 0)
                 DLab.BackgroundTransparency = 1
                 DLab.Font = Style.Font.Control
                 DLab.TextColor3 = Themes.Text
-                DLab.TextSize = Style.Size.Body
+                DLab.TextSize = Style.Size.Detail
+                DLab.TextWrapped = true
                 DLab.TextXAlignment = Enum.TextXAlignment.Left
                 DLab.Parent = DFrame
                 
                 local currentOption = default or options[1] or "..."
                 
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1, -20, 0, 26)
-                DropBtn.Position = UDim2.new(0, 10, 0, 25)
+                DropBtn.Size = UDim2.new(1, -132, 0, 24)
+                DropBtn.Position = UDim2.fromOffset(126,4)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. tostring(currentOption)
                 DropBtn.Font = Style.Font.Body
@@ -550,7 +551,7 @@
                 -- Container for list
                 local ListFrame = Instance.new("ScrollingFrame")
                 ListFrame.Size = UDim2.new(1, -20, 0, 100)
-                ListFrame.Position = UDim2.new(0, 10, 0, 55) -- Under the button
+                ListFrame.Position = UDim2.new(0, 10, 0, 32) -- Under the button
                 ListFrame.BackgroundColor3 = Themes.Field
                 ListFrame.BorderSizePixel = 0
                 ListFrame.ScrollBarThickness = 2
@@ -593,7 +594,7 @@
                     -- Rebuild
                     for i, opt in pairs(options) do
                         local OptBtn = Instance.new("TextButton")
-                        OptBtn.Size = UDim2.new(1, -10, 0, 28)
+                        OptBtn.Size = UDim2.new(1, -10, 0, 24)
                         OptBtn.BackgroundTransparency = 1
                         OptBtn.Text = tostring(opt)
                         OptBtn.TextColor3 = Themes.TextDim
@@ -610,7 +611,7 @@
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            DFrame.Size = UDim2.new(1,0,0,58)
+                            DFrame.Size = UDim2.new(1,0,0,32)
                             
                         end)
                     end
@@ -621,10 +622,10 @@
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        DFrame.Size = UDim2.new(1,0,0,162)
+                        DFrame.Size = UDim2.new(1,0,0,136)
                     else
                         ListFrame.Visible = false
-                        DFrame.Size = UDim2.new(1,0,0,58)
+                        DFrame.Size = UDim2.new(1,0,0,32)
                     end
                 end)
                 
@@ -639,26 +640,27 @@
 
             function GroupObj:InteractiveList(text, getOptionsFunc, onAdd, onRemove)
                 local IFrame = CreateElementFrame()
-                IFrame.Size = UDim2.new(1, 0, 0, 80) -- Initial size
+                IFrame.Size = UDim2.new(1, 0, 0, 32) -- Initial size
                 IFrame.ClipsDescendants = true
                 IFrame.ZIndex = 4
 
                 local ILab = Instance.new("TextLabel")
                 ILab.Text = text
-                ILab.Size = UDim2.new(1, -10, 0, 20)
-                ILab.Position = UDim2.new(0, 10, 0, 5)
+                ILab.Size = UDim2.new(0, 116, 0, 32)
+                ILab.Position = UDim2.new(0, 8, 0, 0)
                 ILab.BackgroundTransparency = 1
                 ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = Style.Size.Body
+                ILab.TextSize = Style.Size.Detail
+                ILab.TextWrapped = true
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
                 -- Dropdown for selection
                 local selectedPlayer = "Selecionar..."
                 local DropBtn = Instance.new("TextButton")
-                DropBtn.Size = UDim2.new(1,-116,0,28)
-                DropBtn.Position = UDim2.new(0, 10, 0, 25)
+                DropBtn.Size = UDim2.new(1,-214,0,24)
+                DropBtn.Position = UDim2.fromOffset(126,4)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. selectedPlayer
                 DropBtn.Font = Style.Font.Body
@@ -672,8 +674,8 @@
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
-                AddBtn.Size = UDim2.fromOffset(88,28)
-                AddBtn.Position = UDim2.new(1,-98,0,25)
+                AddBtn.Size = UDim2.fromOffset(76,24)
+                AddBtn.Position = UDim2.new(1,-82,0,4)
                 Style.paint(AddBtn,"BackgroundColor3","Action")
                 AddBtn.Text = "Adicionar"
                 AddBtn.Font = Style.Font.Title
@@ -686,7 +688,7 @@
                 -- Added Items List Container
                 local AddedList = Instance.new("ScrollingFrame")
                 AddedList.Size = UDim2.new(1, -20, 0, 0) -- Height dynamic
-                AddedList.Position = UDim2.new(0, 10, 0, 60)
+                AddedList.Position = UDim2.new(0, 10, 0, 32)
                 AddedList.BackgroundTransparency = 1
                 AddedList.BorderSizePixel = 0
                 AddedList.ScrollBarThickness = 2
@@ -696,7 +698,7 @@
                 -- Dropdown List (Options)
                 local DList = Instance.new("ScrollingFrame")
                 DList.Size = UDim2.new(1,-20,0,120)
-                DList.Position = UDim2.new(0, 10, 0, 58)
+                DList.Position = UDim2.new(0, 10, 0, 32)
                 DList.BackgroundColor3 = Themes.Field
                 DList.Visible = false
                 DList.ZIndex = 20
@@ -710,7 +712,7 @@
                 local isDropdownOpen = false
                 
                 local function UpdateSize()
-                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen)
+                    sizeSelection(IFrame,AddedList,ALL,isDropdownOpen,#addedItems)
                 end
                 Runtime:Connect(ALL:GetPropertyChangedSignal("AbsoluteContentSize"),UpdateSize)
                 watchList(DList,DLL)
@@ -720,17 +722,7 @@
                     -- clear
                     for _, c in pairs(AddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
                     
-                    if #addedItems == 0 then
-                         local Hint = Instance.new("TextLabel")
-                         Hint.Text = "Nenhum item adicionado"
-                         Hint.Size = UDim2.new(1,0,0,20)
-                         Hint.BackgroundTransparency = 1
-                         Hint.TextColor3 = Themes.TextDim
-                         Hint.TextTransparency = 0
-                         Hint.Font = Style.Font.Body
-                         Hint.TextSize = Style.Size.Detail
-                         Hint.Parent = AddedList
-                    else
+                    if #addedItems > 0 then
                         for i, item in pairs(addedItems) do
                             local ItemFrame = Instance.new("Frame")
                             ItemFrame.Size = UDim2.new(1, 0, 0, 24)
@@ -781,7 +773,7 @@
                          local count = 0
                          for _, opt in pairs(opts) do
                              local B = Instance.new("TextButton")
-                             B.Size = UDim2.new(1, -10, 0, 28)
+                             B.Size = UDim2.new(1, -10, 0, 24)
                              B.Text = opt
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim
@@ -803,7 +795,7 @@
 
                          if count == 0 then
                              local B = Instance.new("TextLabel")
-                             B.Size = UDim2.new(1, -10, 0, 28)
+                             B.Size = UDim2.new(1, -10, 0, 24)
                              B.Text = "Sem opções disponíveis"
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim

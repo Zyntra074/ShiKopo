@@ -511,18 +511,19 @@
 
                 function SubGroupObj:Dropdown(stext, soptions, sdefault, scallback)
                     local SDFrame = CreateSubElementFrame()
-                    SDFrame.Size = UDim2.new(1, 0, 0, 58)
+                    SDFrame.Size = UDim2.new(1, 0, 0, 32)
                     SDFrame.ClipsDescendants = true
                     SDFrame.ZIndex = 83
 
                     local SDLab = Instance.new("TextLabel")
                     SDLab.Text = stext
-                    SDLab.Size = UDim2.new(1, -10, 0, 20)
-                    SDLab.Position = UDim2.new(0, 10, 0, 5)
+                    SDLab.Size = UDim2.new(0, 116, 0, 32)
+                    SDLab.Position = UDim2.new(0, 8, 0, 0)
                     SDLab.BackgroundTransparency = 1
                     SDLab.Font = Style.Font.Control
                     SDLab.TextColor3 = Themes.Text
-                    SDLab.TextSize = Style.Size.Body
+                    SDLab.TextSize = Style.Size.Detail
+                    SDLab.TextWrapped = true
                     SDLab.TextXAlignment = Enum.TextXAlignment.Left
                     SDLab.ZIndex = 84
                     SDLab.Parent = SDFrame
@@ -530,8 +531,8 @@
                     local scurrentOption = sdefault or soptions[1] or "..."
 
                     local SDropBtn = Instance.new("TextButton")
-                    SDropBtn.Size = UDim2.new(1, -20, 0, 26)
-                    SDropBtn.Position = UDim2.new(0, 10, 0, 25)
+                    SDropBtn.Size = UDim2.new(1, -132, 0, 24)
+                    SDropBtn.Position = UDim2.fromOffset(126,4)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. tostring(scurrentOption)
                     SDropBtn.Font = Style.Font.Body
@@ -546,7 +547,7 @@
 
                     local SListFrame = Instance.new("ScrollingFrame")
                     SListFrame.Size = UDim2.new(1, -20, 0, 100)
-                    SListFrame.Position = UDim2.new(0, 10, 0, 55)
+                    SListFrame.Position = UDim2.new(0, 10, 0, 32)
                     SListFrame.BackgroundColor3 = Themes.Field
                     SListFrame.BorderSizePixel = 0
                     SListFrame.ScrollBarThickness = 2
@@ -569,7 +570,7 @@
                         end
                         for _, opt in pairs(soptions) do
                             local OptBtn = Instance.new("TextButton")
-                            OptBtn.Size = UDim2.new(1, -10, 0, 28)
+                            OptBtn.Size = UDim2.new(1, -10, 0, 24)
                             OptBtn.BackgroundTransparency = 1
                             OptBtn.Text = tostring(opt)
                             OptBtn.TextColor3 = Themes.TextDim
@@ -587,7 +588,7 @@
                                 Runtime:Try("interface", scallback, opt)
                                 sIsOpen = false
                                 SListFrame.Visible = false
-                                SDFrame.Size = UDim2.new(1,0,0,58)
+                                SDFrame.Size = UDim2.new(1,0,0,32)
                             end)
                         end
                         SListFrame.CanvasSize = UDim2.new(0, 0, 0, SLLayout.AbsoluteContentSize.Y + 10)
@@ -597,10 +598,10 @@
                         sIsOpen = not sIsOpen
                         if sIsOpen then
                             SListFrame.Visible = true
-                            SDFrame.Size = UDim2.new(1,0,0,162)
+                            SDFrame.Size = UDim2.new(1,0,0,136)
                         else
                             SListFrame.Visible = false
-                            SDFrame.Size = UDim2.new(1,0,0,58)
+                            SDFrame.Size = UDim2.new(1,0,0,32)
                         end
                     end)
 
@@ -617,26 +618,27 @@
 
                 function SubGroupObj:InteractiveList(stext, getOptionsFunc, onAdd, onRemove)
                     local SIFrame = CreateSubElementFrame()
-                    SIFrame.Size = UDim2.new(1, 0, 0, 80)
+                    SIFrame.Size = UDim2.new(1, 0, 0, 32)
                     SIFrame.ClipsDescendants = true
                     SIFrame.ZIndex = 83
 
                     local SILab = Instance.new("TextLabel")
                     SILab.Text = stext
-                    SILab.Size = UDim2.new(1, -10, 0, 20)
-                    SILab.Position = UDim2.new(0, 10, 0, 5)
+                    SILab.Size = UDim2.new(0, 116, 0, 32)
+                    SILab.Position = UDim2.new(0, 8, 0, 0)
                     SILab.BackgroundTransparency = 1
                     SILab.Font = Style.Font.Control
                     SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = Style.Size.Body
+                    SILab.TextSize = Style.Size.Detail
+                    SILab.TextWrapped = true
                     SILab.TextXAlignment = Enum.TextXAlignment.Left
                     SILab.ZIndex = 84
                     SILab.Parent = SIFrame
 
                     local sSelectedPlayer = "Selecionar..."
                     local SDropBtn = Instance.new("TextButton")
-                    SDropBtn.Size = UDim2.new(1,-116,0,28)
-                    SDropBtn.Position = UDim2.new(0, 10, 0, 25)
+                    SDropBtn.Size = UDim2.new(1,-214,0,24)
+                    SDropBtn.Position = UDim2.fromOffset(126,4)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. sSelectedPlayer
                     SDropBtn.Font = Style.Font.Body
@@ -650,8 +652,8 @@
 
 
                     local SAddBtn = Instance.new("TextButton")
-                    SAddBtn.Size = UDim2.fromOffset(88,28)
-                    SAddBtn.Position = UDim2.new(1,-98,0,25)
+                    SAddBtn.Size = UDim2.fromOffset(76,24)
+                    SAddBtn.Position = UDim2.new(1,-82,0,4)
                     Style.paint(SAddBtn,"BackgroundColor3","Action")
                     SAddBtn.Text = "Adicionar"
                     SAddBtn.Font = Style.Font.Title
@@ -664,7 +666,7 @@
 
                     local SAddedList = Instance.new("ScrollingFrame")
                     SAddedList.Size = UDim2.new(1, -20, 0, 0)
-                    SAddedList.Position = UDim2.new(0, 10, 0, 60)
+                    SAddedList.Position = UDim2.new(0, 10, 0, 32)
                     SAddedList.BackgroundTransparency = 1
                     SAddedList.BorderSizePixel = 0
                     SAddedList.ScrollBarThickness = 2
@@ -674,7 +676,7 @@
 
                     local SDList = Instance.new("ScrollingFrame")
                     SDList.Size = UDim2.new(1,-20,0,120)
-                    SDList.Position = UDim2.new(0, 10, 0, 58)
+                    SDList.Position = UDim2.new(0, 10, 0, 32)
                     SDList.BackgroundColor3 = Themes.Field
                     SDList.Visible = false
                     SDList.ZIndex = 90
@@ -688,7 +690,7 @@
                     local sIsDropdownOpen = false
 
                     local function SUpdateSize()
-                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen)
+                        sizeSelection(SIFrame,SAddedList,SALL,sIsDropdownOpen,#sAddedItems)
                     end
                     Runtime:Connect(SALL:GetPropertyChangedSignal("AbsoluteContentSize"),SUpdateSize)
                     watchList(SDList,SDLL)
@@ -696,18 +698,7 @@
 
                     local function SRefreshAddedList()
                         for _, c in pairs(SAddedList:GetChildren()) do if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end end
-                        if #sAddedItems == 0 then
-                            local Hint = Instance.new("TextLabel")
-                            Hint.Text = "Nenhum item adicionado"
-                            Hint.Size = UDim2.new(1,0,0,20)
-                            Hint.BackgroundTransparency = 1
-                            Hint.TextColor3 = Themes.TextDim
-                            Hint.TextTransparency = 0
-                            Hint.Font = Style.Font.Body
-                            Hint.TextSize = Style.Size.Detail
-                            Hint.ZIndex = 85
-                            Hint.Parent = SAddedList
-                        else
+                        if #sAddedItems > 0 then
                             for _, item in pairs(sAddedItems) do
                                 local ItemFrame = Instance.new("Frame")
                                 ItemFrame.Size = UDim2.new(1, 0, 0, 24)
@@ -757,7 +748,7 @@
                             local opts = getOptionsFunc()
                             for _, opt in pairs(opts) do
                                 local B = Instance.new("TextButton")
-                                B.Size = UDim2.new(1, -10, 0, 28)
+                                B.Size = UDim2.new(1, -10, 0, 24)
                                 B.Text = opt
                                 B.BackgroundTransparency = 1
                                 B.TextColor3 = Themes.TextDim

@@ -50,13 +50,14 @@
         resize()
     end
 
-    local function sizeSelection(frame, added, layout, open)
-        local height = layout.AbsoluteContentSize.Y
-        added.CanvasSize = UDim2.fromOffset(0,height)
+    local function sizeSelection(frame, added, layout, open, count)
+        local height = count>0 and layout.AbsoluteContentSize.Y or 0
+        added.Visible = count>0
+        added.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y)
         added.Size = UDim2.new(1,-20,0,math.min(height,150))
-        local y = open and 184 or 60
+        local y = open and 156 or 32
         added.Position = UDim2.fromOffset(10,y)
-        frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+8)
+        frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+(count>0 and 4 or 0))
     end
 
     local function fitDropdown(button)
@@ -95,7 +96,7 @@
         TabBtn.Text = name
         local slot = #Window.Tabs
         TabBtn.Position = UDim2.new(slot/5,0,0,0)
-        TabBtn.Size = UDim2.new(0.2,-4,0,34)
+        TabBtn.Size = UDim2.new(0.2,-4,0,28)
         TabBtn.TextSize = Style.Size.Body
         TabBtn.BorderSizePixel = 0
         TabBtn.BackgroundTransparency = 1
@@ -160,7 +161,9 @@
                     nextY[column] += group.Size.Y.Offset+gap
                 end
             end
-            TabPage.CanvasSize = UDim2.fromOffset(0,math.max(nextY[1],nextY[2]))
+            local contentHeight = math.max(nextY[1],nextY[2])
+            TabPage.CanvasSize = UDim2.fromOffset(0,contentHeight)
+            if Window.Active==TabObj then Window.FitPage(contentHeight) end
         end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
@@ -210,10 +213,10 @@
             local GTitle = Instance.new("TextLabel")
             GTitle.Text = text
             GTitle.Size = UDim2.new(1, -32, 0, Style.Gap.Header)
-            GTitle.Position = UDim2.fromOffset(23,0)
+            GTitle.Position = UDim2.fromOffset(18,0)
             local marker = panel(GroupFrame,"Marker",Themes.Accent,2)
             Style.paint(marker,"BackgroundColor3","Accent")
-            marker.Position = UDim2.fromOffset(10,12)
+            marker.Position = UDim2.fromOffset(8,7)
             marker.Size = UDim2.fromOffset(4,12)
             GTitle.BackgroundTransparency = 1
             GTitle.Font = Style.Font.Title
@@ -243,7 +246,7 @@
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
                 local EFrame = Instance.new("Frame")
-                EFrame.Size = UDim2.new(1, 0, 0, 42)
+                EFrame.Size = UDim2.new(1, 0, 0, 32)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
@@ -342,7 +345,7 @@
                 local SubGroupObj = {}
                 local function CreateSubElementFrame()
                     local SEFrame = Instance.new("Frame")
-                    SEFrame.Size = UDim2.new(1, 0, 0, 42)
+                    SEFrame.Size = UDim2.new(1, 0, 0, 32)
                     SEFrame.BackgroundColor3 = Themes.Element
                     SEFrame.ZIndex = 82
                     SEFrame.Parent = SubContent

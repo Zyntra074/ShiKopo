@@ -22,12 +22,24 @@
     local function resizeWindow()
         desk.stop()
         stopFavorites()
+        -- Desktop coordinates start at the screen edge. Keep clear of native buttons.
+        local width = viewport()
+        local area = guiService.TopbarInset
+        local left,right,y = 6,width-6,10
+        local barWidth = desk.bar.Size.X.Offset
+        if area and area.Height>0 then
+            left,right = area.Min.X+6, math.min(width,area.Max.X)-6
+            if right-left<barWidth or area.Height<desk.bar.Size.Y.Offset then
+                left,right,y = 6,width-6,area.Max.Y+4
+            else
+                y = area.Min.Y+math.min(10,math.floor((area.Height-desk.bar.Size.Y.Offset)/2))
+            end
+        end
+        desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
+        desk.bar.Position = UDim2.fromOffset(math.floor(math.clamp((width-barWidth)/2,left,math.max(left,right-barWidth))),y)
         reflow()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
-        local w = viewport()
-        desk.scale.Scale = math.min(1,(w-16)/desk.bar.Size.X.Offset)
-        desk.bar.Position = UDim2.fromOffset(math.floor((w-desk.bar.Size.X.Offset*desk.scale.Scale)/2),8)
     end
 
     -- Persistent desktop launcher, independent of the selected page.
@@ -37,40 +49,45 @@
         bar.Visible = false
         bar.Active = true
         bar.ZIndex = 100
-        bar.Size = UDim2.fromOffset(512,40)
-        desk.scale = Instance.new("UIScale")
-        desk.scale.Parent = bar
+        bar.Size = UDim2.fromOffset(166,30)
         local outline = Instance.new("UIStroke")
         outline.Color = Themes.Border
         outline.Parent = bar
         local divider = panel(bar,"Divider",Themes.Border)
-        divider.Size = UDim2.fromOffset(1,18)
-        divider.Position = UDim2.fromOffset(397,11)
+        divider.Size = UDim2.fromOffset(1,14)
+        divider.Position = UDim2.fromOffset(130,8)
+        local tip = label(bar,"Tooltip","",Style.Size.Caption,Themes.Text)
+        tip.BackgroundColor3 = Themes.Sidebar
+        tip.BackgroundTransparency = 0
+        tip.TextXAlignment = Enum.TextXAlignment.Center
+        tip.Size = UDim2.fromOffset(88,24)
+        tip.BorderSizePixel = 0
+        tip.Visible = false
+        local rounding = Instance.new("UICorner")
+        rounding.CornerRadius = UDim.new(0,6)
+        rounding.Parent = tip
+        local owner
+        Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function() tip.Visible=false end)
 
         icons.Menu = {{1,2,16,2},{1,8,16,2},{1,14,11,2}}
         icons.Favorites = {{3,1,12,3},{3,3,3,13},{12,3,3,13},{3,12,8,3,1,-35},{7,12,8,3,1,35}}
         icons.Search = {{1,1,13,13,7},{10,13,8,3,1,45}}
         icons.Center = {{1,1,6,2},{1,1,2,6},{11,1,6,2},{15,1,2,6},{1,15,6,2},{1,11,2,6},{11,15,6,2},{15,11,2,6},{7,7,4,4}}
-        local function tool(id,title,x,width,action,active)
+        local function tool(id,title,x,action,active)
             local button = Instance.new("TextButton")
             button.Name = id
-            button.Text = title
+            button.Text = ""
             button.Font = Style.Font.Control
-            button.TextSize = Style.Size.Detail
-            button.TextXAlignment = Enum.TextXAlignment.Left
-            button.Size = UDim2.fromOffset(width,32)
-            button.Position = UDim2.fromOffset(x,4)
+            button.Size = UDim2.fromOffset(28,26)
+            button.Position = UDim2.fromOffset(x,2)
             button.BorderSizePixel = 0
             button.AutoButtonColor = false
             button.Parent = bar
-            local pad = Instance.new("UIPadding")
-            pad.PaddingLeft = UDim.new(0,34)
-            pad.Parent = button
             local corner = Instance.new("UICorner")
             corner.CornerRadius = UDim.new(0,8)
             corner.Parent = button
             local icon = drawIcon(button,id)
-            icon.Position = UDim2.new(0,-26,0.5,-9)
+            icon.Position = UDim2.fromOffset(5,4)
             local lens
             if id == "Search" then
                 lens = panel(icon,"Lens",Themes.Sidebar,5)
@@ -92,10 +109,21 @@
                     end
                 end
             end
-            Runtime:Connect(button.MouseEnter,function() hover=true refresh() end)
-            Runtime:Connect(button.MouseLeave,function() hover=false refresh() end)
+            Runtime:Connect(button.MouseEnter,function()
+                owner,hover = button,true
+                tip.Text = title
+                tip.Position = UDim2.fromOffset(math.clamp(x-30,0,78),34)
+                tip.Visible = true
+                refresh()
+            end)
+            Runtime:Connect(button.MouseLeave,function()
+                if owner==button then tip.Visible=false end
+                hover = false
+                refresh()
+            end)
             Runtime:Connect(button.MouseButton1Click,function()
                 if not welcomed then return end
+                tip.Visible = false
                 ContextMenuFrame.Visible = false
                 action()
                 refresh()
@@ -103,19 +131,19 @@
             refresh()
             return refresh
         end
-        local updateMenu = tool("Menu","Menu",4,80,function() menu(not Main.Visible) end,function() return Main.Visible end)
-        local updateFav = tool("Favorites","Favoritos",88,108,function() Window:ToggleFavHUD() end,function() return FavHUDFrame.Visible end)
-        local updateSearch = tool("Search","Buscar",200,92,function()
+        local updateMenu = tool("Menu","Menu",4,function() menu(not Main.Visible) end,function() return Main.Visible end)
+        local updateFav = tool("Favorites","Favoritos",35,function() Window:ToggleFavHUD() end,function() return FavHUDFrame.Visible end)
+        local updateSearch = tool("Search","Buscar",66,function()
             menu(true)
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
-        local updateSettings = tool("Configs","Configs",296,96,function()
+        local updateSettings = tool("Configs","Configs",97,function()
             menu(true)
             for _,tab in ipairs(Window.Tabs) do
                 if tab.Btn.Name == "Configs" then tab.Select() break end
             end
         end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
-        tool("Center","Centralizar",402,106,function()
+        tool("Center","Centralizar",134,function()
             desk.moved = {}
             resizeWindow()
         end)
@@ -125,6 +153,7 @@
         Runtime:Connect(filter.Focused,updateSearch)
         Runtime:Connect(filter.FocusLost,updateSearch)
     end
+    Runtime:Connect(guiService:GetPropertyChangedSignal("TopbarInset"),resizeWindow)
     Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), resizeWindow)
     resizeWindow()
 

@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.6.1
+# Estado real do ShiKopo — 2.7.0
 
 Estrutura atualizada em 17/12/2026.
 
@@ -32,7 +32,7 @@ O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas s�
 
 ## Janelas e barra superior
 
-O gerenciador em [window.luau.inc](../src/ui/window.luau.inc) mantém as janelas em ordem de foco, com uma única operação de arraste. A área de trabalho começa 56 px abaixo do topo. Ao mudar a resolução, as janelas movidas são limitadas à nova área e as demais voltam à posição padrão. As posições duram pela sessão.
+O gerenciador em [window.luau.inc](../src/ui/window.luau.inc) mantém as janelas em ordem de foco, com uma única operação de arraste. A posição da barra considera [GuiService.TopbarInset](https://create.roblox.com/docs/reference/engine/classes/GuiService#TopbarInset). Com espaço suficiente, a margem superior é de até 10 px. Se a faixa livre for pequena demais, a barra desce para evitar os controles nativos. Ao mudar a resolução, as janelas movidas são limitadas à nova área e as demais voltam à posição padrão. As posições duram pela sessão.
 
 A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as cores do tema ativo. Buscar usa o filtro existente e Configs chama a mesma seleção da aba horizontal. Fechar a janela principal fecha diálogos associados e preserva Favoritos.
 
@@ -44,7 +44,7 @@ Os sliders mantêm uma área de entrada de 24 px e um trilho de 4 px. O único a
 
 ## Organização das páginas
 
-[window.luau.inc](../src/ui/window.luau.inc) mantém o perfil e a busca no cabeçalho e define a largura máxima do painel em 884 px. A faixa horizontal permanece disponível durante a rolagem. Com 776 px de largura disponível, cada grupo tem 356 px no painel de 760 px.
+[window.luau.inc](../src/ui/window.luau.inc) mantém o perfil e a busca no cabeçalho e define o limite do painel em 764 × 440 px. A faixa horizontal permanece disponível durante a rolagem. Com 776 px de largura disponível, cada grupo tem 361 px no painel de 760 px.
 
 Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group escolhe a coluna. A primeira é o padrão. TabObj.Layout recalcula posições e extensão vertical ao redimensionar, filtrar ou expandir conteúdo. Cada grupo mantém a coluna atribuída. Quando só uma coluna contém resultados, a página usa toda a largura. Na aba User, o grupo Destino reúne os seletores de jogador e equipe.
 
@@ -58,15 +58,15 @@ Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group es
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-review/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-compact/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.6.1 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.7.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-review/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-compact/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

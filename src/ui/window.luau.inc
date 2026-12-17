@@ -4,12 +4,14 @@ function VoidLib:CreateWindow()
     local ScreenGui = Runtime:Own(Instance.new("ScreenGui"))
     ScreenGui.Name = "ShiKopoGui"
     Runtime.Gui=ScreenGui
+    ScreenGui.IgnoreGuiInset = true
     ScreenGui.Parent = game:GetService("CoreGui")
     if getgenv().MinimapEnabled then MinimapCore:SetEnabled(true) end
     ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ScreenGui.DisplayOrder = 999999
     ScreenGui.ResetOnSpawn = false
     
+    local guiService = game:GetService("GuiService")
     local UIS = game:GetService("UserInputService")
 
     local function viewport()
@@ -150,7 +152,7 @@ function VoidLib:CreateWindow()
     -- Barra de Arraste Superior Exclusiva do Main HUB (Sem botões X/Minimizar)
     local MainTopDragBar = Instance.new("Frame")
     MainTopDragBar.Name = "MainTopDragBar"
-    MainTopDragBar.Size = UDim2.new(1,-248,0,54)
+    MainTopDragBar.Size = UDim2.new(1,-248,0,42)
     MainTopDragBar.Position = UDim2.new(0, 0, 0, 0)
     MainTopDragBar.BackgroundTransparency = 1
     MainTopDragBar.ZIndex = 95
@@ -253,26 +255,26 @@ function VoidLib:CreateWindow()
     end)
 
     local Header = panel(Main,"Header",Themes.Sidebar,10)
-    Header.Size = UDim2.new(1,0,0,54)
+    Header.Size = UDim2.new(1,0,0,42)
     local rule = panel(Header,"Divider",Themes.Border)
     rule.Size = UDim2.new(1,0,0,1)
     rule.Position = UDim2.new(0,0,1,-1)
     local Brand = panel(Header,"Brand",Themes.Action,8)
     Style.paint(Brand,"BackgroundColor3","Action")
-    Brand.Position = UDim2.fromOffset(16,11)
-    Brand.Size = UDim2.fromOffset(32,32)
+    Brand.Position = UDim2.fromOffset(12,8)
+    Brand.Size = UDim2.fromOffset(26,26)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
         Style.paint(slash,"BackgroundColor3",i==0 and "Text" or "Accent")
-        slash.Position = UDim2.fromOffset(10+i*8,7)
-        slash.Size = UDim2.fromOffset(4,18)
+        slash.Position = UDim2.fromOffset(8+i*7,6)
+        slash.Size = UDim2.fromOffset(3,14)
         slash.Rotation = 24
     end
     local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
-    Title.Position = UDim2.fromOffset(58,12)
-    Title.Size = UDim2.fromOffset(85,30)
+    Title.Position = UDim2.fromOffset(46,6)
+    Title.Size = UDim2.fromOffset(80,30)
     local version = label(Header,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
-    version.Position = UDim2.fromOffset(148,19)
+    version.Position = UDim2.fromOffset(128,13)
     version.Size = UDim2.fromOffset(64,16)
     local TabContainer = panel(Main,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
@@ -281,7 +283,7 @@ function VoidLib:CreateWindow()
     local Profile = Instance.new("Frame")
     Profile.Name = "Profile"
     Profile.Size = UDim2.fromOffset(150,40)
-    Profile.Position = UDim2.new(1,-403,0,7)
+    Profile.Position = UDim2.new(1,-403,0,1)
     Profile.BackgroundTransparency = 1
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
@@ -395,25 +397,34 @@ function VoidLib:CreateWindow()
         filter:CaptureFocus()
     end)
 
-    TabContainer.Size = UDim2.new(1,-104,0,34)
-    TabContainer.Position = UDim2.fromOffset(14,62)
-    Pages.Position = UDim2.fromOffset(10,106)
-    Pages.Size = UDim2.new(1,-14,1,-106)
-    count.Position = UDim2.new(1,-86,0,62)
-    count.Size = UDim2.fromOffset(70,34)
+    TabContainer.Size = UDim2.new(1,-104,0,28)
+    TabContainer.Position = UDim2.fromOffset(12,46)
+    Pages.Position = UDim2.fromOffset(6,80)
+    Pages.Size = UDim2.new(1,-8,1,-80)
+    count.Position = UDim2.new(1,-86,0,46)
+    count.Size = UDim2.fromOffset(70,28)
     count.TextXAlignment = Enum.TextXAlignment.Right
-    filter.Size = UDim2.fromOffset(188,32)
-    filter.Position = UDim2.new(1,-242,0,11)
-    minimize.Position = UDim2.new(1,-46,0,11)
+    filter.Size = UDim2.fromOffset(188,28)
+    filter.Position = UDim2.new(1,-242,0,7)
+    minimize.Position = UDim2.new(1,-46,0,5)
+
+    -- Keep the tab row still while the lower edge follows the active page.
+    function Window.FitPage(contentHeight)
+        local height = math.clamp(contentHeight+90,216,Window.MaxHeight)
+        if height==Main.Size.Y.Offset then return end
+        Main.Size = UDim2.fromOffset(Main.Size.X.Offset,height)
+        contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
+    end
 
     local function reflow()
         local w,h = viewport()
         local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
-        local width = math.clamp(math.floor((w-16)/scale),620,884)
-        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,596)
+        local width = math.clamp(math.floor((w-16)/scale),620,764)
+        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,440)
+        Window.MaxHeight = height
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
-        Window.Wide = w>=776 -- Two 356 px groups plus gutter and outer margins.
+        Window.Wide = w>=776
         for _,tab in ipairs(Window.Tabs) do tab.Layout() end
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)

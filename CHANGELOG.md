@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 · 17/12/2026
+
+- A barra superior ocupa 166 × 30 px e mostra os nomes dos cinco comandos ao passar o mouse. A posição acompanha o espaço livre do Roblox.
+- A janela principal ajusta a altura à aba ativa, até 764 × 440 px. O cabeçalho e a navegação ocupam 80 px.
+- Seletores, rótulos e botões de adicionar ficam na mesma linha. Listas sem itens deixam de reservar espaço para uma mensagem.
+
 ## 2.6.1 · 17/12/2026
 
 - Corrigida a captura de atalhos interrompida por perda de foco, navegação e cliques já processados.
