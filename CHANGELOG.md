@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.1 · 17/12/2026
+
+- Corrigida a captura de atalhos interrompida por perda de foco, navegação e cliques já processados.
+- Favoritos mantém o tamanho escolhido ao restaurar a resolução. O arraste termina ao perder foco ou fechar a janela e respeita entradas antigas sem controle disponível.
+- Adicionados contador de favoritos visíveis e ação para limpar uma busca sem resultados. O filtro fecha diálogos de grupos que saíram da busca.
+- Melhorado o contraste do teclado visual. A suíte cobre interrupções e alternância repetida de abas.
+
 ## 2.6.0 · 17/12/2026
 
 - As cinco abas passam para uma faixa horizontal sob o cabeçalho. O perfil, a busca e a versão ficam no topo.

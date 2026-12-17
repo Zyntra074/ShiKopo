@@ -363,10 +363,37 @@ function VoidLib:CreateWindow()
     local mc = Instance.new("UICorner")
     mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     mc.Parent = minimize
-    local empty = label(Pages,"Empty","Nenhum grupo encontrado",Style.Size.Control,Themes.TextDim)
-    empty.Position = UDim2.fromOffset(12,12)
-    empty.Size = UDim2.new(1,-24,0,32)
+    local empty = panel(Pages,"Empty",Themes.GroupDB,Style.Radius.Panel)
+    empty.Position = UDim2.fromOffset(6,2)
+    empty.Size = UDim2.new(1,-22,0,116)
     empty.Visible = false
+    empty.ZIndex = 5
+    local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
+    emptyTitle.Size = UDim2.new(1,-24,0,20)
+    emptyTitle.Position = UDim2.fromOffset(12,15)
+    emptyTitle.TextXAlignment = Enum.TextXAlignment.Center
+    local hint = label(empty,"Hint","Tente outro termo ou volte a ver todos os grupos desta aba.",Style.Size.Detail,Themes.TextDim)
+    hint.Size = UDim2.new(1,-24,0,18)
+    hint.Position = UDim2.fromOffset(12,38)
+    hint.TextXAlignment = Enum.TextXAlignment.Center
+    local clear = Instance.new("TextButton")
+    clear.Name = "Clear"
+    clear.Text = "Limpar filtro"
+    clear.Font = Style.Font.Control
+    clear.TextSize = Style.Size.Body
+    clear.TextColor3 = Themes.White
+    clear.Size = UDim2.fromOffset(124,30)
+    clear.Position = UDim2.new(0.5,-62,0,68)
+    clear.BorderSizePixel = 0
+    Style.paint(clear,"BackgroundColor3","Action")
+    clear.Parent = empty
+    local clearCorner = Instance.new("UICorner")
+    clearCorner.CornerRadius = UDim.new(0,Style.Radius.Control)
+    clearCorner.Parent = clear
+    Runtime:Connect(clear.MouseButton1Click,function()
+        filter.Text = ""
+        filter:CaptureFocus()
+    end)
 
     TabContainer.Size = UDim2.new(1,-104,0,34)
     TabContainer.Position = UDim2.fromOffset(14,62)

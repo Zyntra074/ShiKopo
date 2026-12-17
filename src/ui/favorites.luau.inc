@@ -53,6 +53,7 @@
 
     -- Header do HUD
     local FavHeader = Instance.new("Frame")
+    FavHeader.Name = "Header"
     FavHeader.Size = UDim2.new(1, 0, 0, 36)
     FavHeader.BackgroundColor3 = Themes.Sidebar
     FavHeader.BorderSizePixel = 0
@@ -64,16 +65,26 @@
     MakeDraggable(FavHeader, FavHUDFrame)
 
     local FavTitle = Instance.new("TextLabel")
-    FavTitle.Text = "★ Acesso Rápido (Favoritos)"
+    FavTitle.Name = "Title"
+    FavTitle.Text = "Favoritos"
     FavTitle.Font = Style.Font.Title
     FavTitle.TextSize = Style.Size.Body
     Style.paint(FavTitle,"TextColor3","Accent")
-    FavTitle.Size = UDim2.new(1, -50, 1, 0)
+    FavTitle.Size = UDim2.new(1,-94,1,0)
     FavTitle.Position = UDim2.new(0, 12, 0, 0)
     FavTitle.BackgroundTransparency = 1
     FavTitle.TextXAlignment = Enum.TextXAlignment.Left
     FavTitle.ZIndex = 888882
     FavTitle.Parent = FavHeader
+    local badge = panel(FavHeader,"Badge",Themes.Selected,6)
+    Style.paint(badge,"BackgroundColor3","Selected")
+    badge.Size = UDim2.fromOffset(34,24)
+    badge.Position = UDim2.new(1,-74,0,6)
+    badge.ZIndex = FavTitle.ZIndex
+    local amount = label(badge,"Count","0",Style.Size.Detail,Themes.Accent)
+    Style.paint(amount,"TextColor3","Accent")
+    amount.Size = UDim2.new(1,0,1,0)
+    amount.TextXAlignment = Enum.TextXAlignment.Center
 
     -- Botão X de Fechar
     local FavCloseBtn = Instance.new("TextButton")
@@ -82,10 +93,11 @@
     FavCloseBtn.TextSize = Style.Size.Detail
     FavCloseBtn.TextColor3 = Themes.Danger
     FavCloseBtn.BackgroundColor3 = Themes.DangerSurface
-    FavCloseBtn.Size = UDim2.new(0, 22, 0, 22)
-    FavCloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
+    FavCloseBtn.Size = UDim2.fromOffset(24,24)
+    FavCloseBtn.Position = UDim2.new(1,-32,0,6)
     FavCloseBtn.ZIndex = 888883
     FavCloseBtn.Parent = FavHeader
+    Parts.feedback(FavCloseBtn)
     local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0,Style.Radius.Control); FCC.Parent = FavCloseBtn
     Runtime:Connect(FavCloseBtn.MouseButton1Click, function() FavHUDFrame.Visible = false end)
 
@@ -120,6 +132,7 @@
     ResizeGrip.Parent = FavHUDFrame
 
     -- Lógica de Redimensionamento ao arrastar os 2 rabiscos (ResizeGrip)
+    local preferredSize = FavHUDFrame.Size
     local isResizing = false
     local startMousePos, startSize
 
@@ -145,17 +158,56 @@
             local pos = FavHUDFrame.Position
             desk.moved[FavHUDFrame] = true
             FavHUDFrame.Size = UDim2.fromOffset(math.min(w-pos.X.Offset,newW), math.min(h-pos.Y.Offset,newH))
+            preferredSize = FavHUDFrame.Size
         end
     end)
 
-    Runtime:Connect(UserInputService.InputEnded, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-            isResizing = false
+    -- Reordering uses the persisted indices, including unavailable entries.
+    local reordering
+    local function finishReorder()
+        local item = reordering
+        if not item then return end
+        reordering = nil
+        item.ZIndex = 888882
+        local stroke = item:FindFirstChild("DragStroke")
+        if stroke then stroke:Destroy() end
+        SaveFavoritesToFile()
+    end
+    local function stopFavorites()
+        isResizing = false
+        finishReorder()
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,stopFavorites)
+    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),stopFavorites)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then stopFavorites() end
+    end)
+    Runtime:Connect(UIS.InputChanged,function(input)
+        if not reordering or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+        local pos = input.Position
+        local start,size = FavContent.AbsolutePosition,FavContent.AbsoluteSize
+        if size.X>0 and (pos.X<start.X or pos.X>start.X+size.X) then return end
+        if size.Y>0 and (pos.Y<start.Y or pos.Y>start.Y+size.Y) then return end
+        local rows = FavContent:GetChildren()
+        for _,row in ipairs(rows) do
+            if row:IsA("Frame") and row:FindFirstChild("ModNameVal") then
+                local top = row.AbsolutePosition.Y
+                if pos.Y>=top and pos.Y<top+row.AbsoluteSize.Y then
+                    local from,to = reordering.LayoutOrder,row.LayoutOrder
+                    if from==to then return end
+                    local order = getgenv().FavoritedOrder
+                    table.insert(order,to,table.remove(order,from))
+                    local indices = {}
+                    for i,name in ipairs(order) do indices[name] = i end
+                    for _,item in ipairs(rows) do
+                        local name = item:FindFirstChild("ModNameVal")
+                        if name then item.LayoutOrder = indices[name.Value] end
+                    end
+                    return
+                end
+            end
         end
     end)
-
-    Runtime:Connect(UIS.WindowFocusReleased,function() isResizing = false end)
-    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),function() isResizing = false end)
 
     getgenv().RegisteredSockets = {}
 
@@ -163,6 +215,7 @@
 
     -- Função para atualizar a lista do HUD Acesso Rápido (Favoritos) com suporte a Drag & Drop Reorder
     local function RefreshFavHUD()
+        finishReorder()
         table.clear(favoriteViews)
         for _, c in pairs(FavContent:GetChildren()) do
             if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end
@@ -200,80 +253,24 @@
                 DragHandle.ZIndex = 888883
                 DragHandle.Parent = ItemFrame
 
-                local isReordering = false
-                local dragConn, endConn
-                Runtime:Once(ItemFrame.Destroying,function()
-                    isReordering=false
-                    Runtime:Disconnect(dragConn)
-                    Runtime:Disconnect(endConn)
-                end)
-
-                Runtime:Connect(DragHandle.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        isReordering = true
-                        ItemFrame.ZIndex = 888890
-                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; Style.paint(stroke,"Color","Accent"); stroke.Thickness = 1.5; stroke.Parent = ItemFrame
-                        
-                        dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
-                            if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
-                                local mouseY = mInput.Position.Y
-                                local allFrames = {}
-                                for _, child in ipairs(FavContent:GetChildren()) do
-                                    if child:IsA("Frame") and child:FindFirstChild("ModNameVal") then
-                                        table.insert(allFrames, child)
-                                    end
-                                end
-                                table.sort(allFrames, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-
-                                for currentPos, childFrame in ipairs(allFrames) do
-                                    local topY = childFrame.AbsolutePosition.Y
-                                    local meY = childFrame.AbsoluteSize.Y
-                                    if mouseY >= topY and mouseY <= (topY + meY) then
-                                        local oldPos = ItemFrame.LayoutOrder
-                                        if oldPos ~= currentPos then
-                                            local movedMod = table.remove(getgenv().FavoritedOrder, oldPos)
-                                            table.insert(getgenv().FavoritedOrder, currentPos, movedMod)
-
-                                            for newIdx, nameInOrd in ipairs(getgenv().FavoritedOrder) do
-                                                for _, f in ipairs(allFrames) do
-                                                    if f.ModNameVal.Value == nameInOrd then
-                                                        f.LayoutOrder = newIdx
-                                                    end
-                                                end
-                                            end
-                                        end
-                                        break
-                                    end
-                                end
-                            end
-                        end)
-                    end
-                end)
-
-                endConn=Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        if isReordering then
-                            isReordering = false
-                            ItemFrame.ZIndex = 888882
-                            if ItemFrame:FindFirstChild("DragStroke") then ItemFrame.DragStroke:Destroy() end
-                            if dragConn then Runtime:Disconnect(dragConn); dragConn = nil end
-                            SaveFavoritesToFile()
-                        end
-                    end
+                DragHandle.Name = "Reorder"
+                Runtime:Connect(DragHandle.InputBegan,function(input)
+                    if input.UserInputType~=Enum.UserInputType.MouseButton1 or reordering or isResizing then return end
+                    reordering = ItemFrame
+                    ItemFrame.ZIndex = 888890
+                    local stroke = Instance.new("UIStroke")
+                    stroke.Name = "DragStroke"
+                    Style.paint(stroke,"Color","Accent")
+                    stroke.Thickness = 1.5
+                    stroke.Parent = ItemFrame
                 end)
 
                 if desc and desc.type == "Toggle" then
                     local hasExtra = desc.extraBtnText and type(desc.extraBtnCallback) == "function"
                     local hasExtra2 = desc.extraBtn2Text and type(desc.extraBtn2Callback) == "function"
 
-                    local rightWidth = 46
-                    if hasExtra then rightWidth = rightWidth + 66 end
-                    if hasExtra2 then rightWidth = rightWidth + 76 end
-
                     local ItemLab = Instance.new("TextLabel")
                     ItemLab.Text = modName
-                    DragHandle.Size = UDim2.new(1,-rightWidth,1,0)
-                    ItemLab.Size = UDim2.new(1, -(rightWidth + 10), 1, 0)
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
                     ItemLab.Font = Style.Font.Control
@@ -344,6 +341,9 @@
                             pcall(desc.extraBtn2Callback, ExtraBtn2)
                         end)
                     end
+                    local reserved = currOffset+4
+                    DragHandle.Size = UDim2.new(1,-reserved,1,0)
+                    ItemLab.Size = UDim2.new(1,-reserved-10,1,0)
                 else
                     -- Fallback genérico para soquetes simples
                     local ItemLab = Instance.new("TextLabel")
@@ -362,9 +362,10 @@
             end
         end
 
+        amount.Text = tostring(count)
         if count == 0 then
             local EmptyLab = Instance.new("TextLabel")
-            EmptyLab.Text = "Nenhum mod favoritado ainda!\n(Clique com o Botão Direito em qualquer mod para favoritar)"
+            EmptyLab.Text = "Nenhum favorito ainda\nClique com o botão direito no nome de um interruptor e selecione a estrela."
             EmptyLab.Size = UDim2.new(1, 0, 0, 80)
             EmptyLab.BackgroundTransparency = 1
             EmptyLab.Font = Style.Font.Body

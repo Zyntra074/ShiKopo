@@ -21,9 +21,9 @@
 
     local function resizeWindow()
         desk.stop()
-        isResizing = false
+        stopFavorites()
         reflow()
-        center(FavHUDFrame,FavHUDFrame.Size.X.Offset,FavHUDFrame.Size.Y.Offset)
+        center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
         local w = viewport()
         desk.scale.Scale = math.min(1,(w-16)/desk.bar.Size.X.Offset)

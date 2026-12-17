@@ -45,6 +45,42 @@
         return update
     end
 
+    Parts.feedback(clear,"action")
+    Parts.feedback(minimize)
+
+    -- Only one pending key capture. Detach before invoking a callback that may yield.
+    local capture
+    function Parts.cancelCapture()
+        if not capture then return end
+        local pending = capture
+        capture = nil
+        Runtime:Disconnect(pending.connection)
+        getgenv().IsBindingKey = false
+        pending.button.Text = pending.original
+        Style.paint(pending.button,"TextColor3","Text")
+    end
+    function Parts.bind(button,allowMouse,accept)
+        Runtime:Connect(button.MouseButton1Click,function()
+            if getgenv().IsBindingKey then return end
+            getgenv().IsBindingKey = true
+            local pending = {button=button,original=button.Text}
+            capture = pending
+            button.Text = "..."
+            Style.paint(button,"TextColor3","Accent")
+            pending.connection = Runtime:Connect(UIS.InputBegan,function(input,processed)
+                if capture~=pending then return end
+                local kind = input.UserInputType
+                local mouse = kind==Enum.UserInputType.MouseButton1 or kind==Enum.UserInputType.MouseButton2 or kind==Enum.UserInputType.MouseButton3
+                if not mouse and kind~=Enum.UserInputType.Keyboard then return end
+                Parts.cancelCapture()
+                if processed or (mouse and not allowMouse) then return end
+                local key = mouse and kind or input.KeyCode
+                if key~=Enum.KeyCode.Escape and key~=Enum.KeyCode.Unknown then accept(key) end
+            end)
+        end)
+    end
+    Runtime:Connect(filter.Focused,Parts.cancelCapture)
+
     function Parts.switch(button,value)
         button.Name = "Switch"
         button.BackgroundTransparency = 1
@@ -92,7 +128,12 @@
     Runtime:Connect(UIS.InputEnded,function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
     end)
-    Runtime:Connect(UIS.WindowFocusReleased,function() activeSlider=nil end)
+    function Parts.stopInteraction()
+        activeSlider = nil
+        Parts.cancelCapture()
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,Parts.stopInteraction)
+    Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
     function Parts.drag(button,update)
         Runtime:Connect(button.InputBegan,function(input)
             if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end

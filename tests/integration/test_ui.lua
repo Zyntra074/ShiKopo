@@ -345,6 +345,17 @@ local function runUI(setup)
             elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P") then
                 local original=label(obj)
                 click(obj)
+                UserInputService.WindowFocusReleased:Fire()
+                assert(not getgenv().IsBindingKey and label(obj)==original,"Captura sobreviveu ao foco")
+                click(obj)
+                MockRoblox.input("MouseButton1",true,true)
+                MockRoblox.input("MouseButton1",false,true)
+                assert(not getgenv().IsBindingKey and label(obj)==original,"Clique da interface virou atalho")
+                click(obj)
+                trigger(main,"User")
+                assert(not getgenv().IsBindingKey and label(obj)==original,"Captura sobreviveu à navegação")
+                trigger(main,name)
+                click(obj)
                 assert(getgenv().IsBindingKey and obj.Outline.Transparency<1)
                 assert(obj.KeyEdge.BackgroundColor3==main.GroupCount.TextColor3)
                 press("Escape")
@@ -367,7 +378,7 @@ local function runUI(setup)
         end
     end
     assert(binds==5 and favorites==#getgenv().FavoritedOrder,binds)
-    print("[PASS] "..binds.." atalhos e "..favorites.." favoritos")
+    print("[PASS] "..binds.." atalhos com cancelamento por foco, navegação e clique processado, "..favorites.." favoritos")
     local function actions(root)
         trigger(root,"Click TP")
         trigger(root,"Click TP PL")
@@ -383,11 +394,13 @@ local function runUI(setup)
     assert(not r.Modules.MouseUnlocker:IsUnlocked())
     trigger(main,"Configs")
     local settings=pages[5]
+    getgenv().FavoritedMods["Legado"]=true
+    table.insert(getgenv().FavoritedOrder,1,"Legado")
     trigger(settings,"Abrir")
     assert(visible(shortcuts))
     actions(shortcuts)
     local items=matching(shortcuts,function(o) return o.ModNameVal~=nil end)
-    assert(#items==favorites)
+    assert(#items==favorites and shortcuts.Header.Badge.Count.Text==tostring(favorites))
     for i,item in ipairs(items) do
         local socket=getgenv().RegisteredSockets[item.ModNameVal.Value]
         local initial=socket.get()
@@ -397,15 +410,24 @@ local function runUI(setup)
         assert(socket.get()==initial)
         item.AbsolutePosition=Vector2.new(0,i*40)
     end
+    shortcuts:FindFirstChildOfClass("ScrollingFrame").AbsoluteSize=Vector2.new(300,200)
     local drag=matching(items[1],function(o) return #o.InputBegan._listeners>0 end)[1]
+    for _=1,4 do
+        drag.InputBegan:Fire(mouse("MouseButton1",0,40))
+        drag.InputBegan:Fire(mouse("MouseButton1",0,40))
+        UserInputService.WindowFocusReleased:Fire()
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",0,85))
+        assert(not items[1].DragStroke and getgenv().FavoritedOrder[2]==items[1].ModNameVal.Value,"Arraste órfão")
+    end
     drag.InputBegan:Fire(mouse("MouseButton1",0,40))
     UserInputService.InputChanged:Fire(mouse("MouseMovement",0,85))
     UserInputService.InputEnded:Fire(mouse("MouseButton1",0,85))
-    assert(getgenv().FavoritedOrder[2]==items[1].ModNameVal.Value)
+    assert(getgenv().FavoritedOrder[3]==items[1].ModNameVal.Value)
     local stored=HttpService:JSONDecode(readfile("ShiKopo/Favorites.json"))
-    assert(stored.Order[2]==items[1].ModNameVal.Value)
+    assert(stored.Order[1]=="Legado" and stored.Order[3]==items[1].ModNameVal.Value)
+    drag.InputBegan:Fire(mouse("MouseButton1",0,40))
     trigger(shortcuts,"X")
-    assert(not visible(shortcuts))
+    assert(not visible(shortcuts) and not items[1].DragStroke)
     trigger(settings,"Reload")
     assert(#MockRoblox.Teleports==1)
     trigger(settings,"Salvar Configurações")
@@ -534,7 +556,27 @@ local function runUI(setup)
         inside(shortcuts)
         assert(shortcuts.Size.X.Offset~=shortcuts.AbsoluteSize.X)
     end
+    shortcuts.AbsoluteSize=Vector2.new(dimensions(shortcuts))
+    grip.InputBegan:Fire(event)
+    pointer=Vector2.new(pointer.X+170,pointer.Y+230)
+    UserInputService.InputChanged:Fire({UserInputType=Enum.UserInputType.MouseMovement})
+    UserInputService.InputEnded:Fire(event)
+    for _,item in ipairs(shortcuts:GetDescendants()) do
+        if item:FindFirstChild("Reorder") then
+            for _,button in ipairs(item:GetChildren()) do
+                if wired(button) then distinct(item.Reorder,button) end
+            end
+        end
+    end
     local resized=shortcuts.Size
+    assert(resized.Y.Offset>256)
+    gui.AbsoluteSize=Vector2.new(568,320)
+    tickUI()
+    inside(shortcuts)
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    tickUI()
+    assert(shortcuts.Size.Y.Offset==resized.Y.Offset,"Favoritos perdeu o tamanho escolhido")
+    print("[PASS] Favoritos com entrada legada, arraste interrompido e tamanho restaurado")
     click(bar.Center)
     assert(shortcuts.Size.X.Offset==resized.X.Offset and shortcuts.Size.Y.Offset==resized.Y.Offset)
     trigger(shortcuts,"X")
@@ -716,6 +758,11 @@ local function runUI(setup)
     assert(main.GroupCount.Text=="1 grupo" and visible(pages[1]["Aimbot Principal"]))
     search.Text="[%"
     assert(main.Pages.Empty.Visible and main.GroupCount.Text=="0 grupos")
+    trigger(main.Pages.Empty,"Limpar filtro")
+    assert(search:IsFocused() and search.Text=="" and main.GroupCount.Text=="3 grupos")
+    search:ReleaseFocus()
+    search.Text="[%"
+
     trigger(main,"Configs")
     assert(search.Text=="" and not main.Pages.Empty.Visible and main.GroupCount.Text=="7 grupos")
     local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
@@ -724,6 +771,12 @@ local function runUI(setup)
     local function openDialogs()
         return #matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)
     end
+    assert(openDialogs()==1)
+    search.Text="inexistente"
+    assert(openDialogs()==0 and visible(main.Pages.Empty.Clear))
+    click(main.Pages.Empty.Clear)
+    search:ReleaseFocus()
+    click(gear[2])
     assert(openDialogs()==1)
     search:CaptureFocus()
     click(main.Minimize)
@@ -737,6 +790,29 @@ local function runUI(setup)
         assert(visible(main) and visible(bar))
     end
     print("[PASS] Filtro por grupo e controle, consulta literal, minimizar, restaurar, foco e atalhos")
+    local function listeners()
+        local counts={}
+        for _,signal in ipairs({UserInputService.InputBegan,UserInputService.InputEnded,UserInputService.InputChanged,UserInputService.WindowFocusReleased}) do
+            table.insert(counts,tostring(#signal._listeners))
+        end
+        return table.concat(counts,",")
+    end
+    local baseline=listeners()
+    for cycle=1,20 do
+        for _,name in ipairs(tabs) do
+            trigger(main,name)
+            checkSelection(name)
+            search.Text=string.rep("Filtro inexistente ",16)
+            assert(visible(main.Pages.Empty.Clear))
+            click(main.Pages.Empty.Clear)
+            assert(not main.Pages.Empty.Visible and search.Text=="")
+            search:ReleaseFocus()
+        end
+        click(bar.Favorites)
+        click(bar.Favorites)
+        assert(not visible(shortcuts) and listeners()==baseline)
+    end
+    print("[PASS] 100 trocas de aba e filtros longos, 20 reaberturas de Favoritos sem acumular eventos globais")
     trigger(settings,"Descarregar HUB")
     assert(not r.Alive and not gui.Parent)
     for _,obj in ipairs(expected) do

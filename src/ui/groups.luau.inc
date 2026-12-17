@@ -26,6 +26,9 @@
                     end
                 end
             end
+            if not visible and group.Visible then
+                for _,dialog in ipairs(tab.Details[group]) do dialog.Visible = false end
+            end
             group.Visible = visible
             if visible then found = found+1 end
         end
@@ -161,6 +164,7 @@
         end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
+            Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
             Window.Active = TabObj
@@ -273,6 +277,7 @@
                 Header.Parent = SubWindowFrame
 
                 MakeDraggable(Header, SubWindowFrame)
+                Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
                 local HeaderCorner = Instance.new("UICorner"); HeaderCorner.CornerRadius = UDim.new(0, 10); HeaderCorner.Parent = Header
                 local HeaderFix = Instance.new("Frame"); HeaderFix.Size = UDim2.new(1, 0, 0, 10); HeaderFix.Position = UDim2.new(0, 0, 1, -10); HeaderFix.BackgroundColor3 = Themes.Sidebar; HeaderFix.BorderSizePixel = 0; HeaderFix.ZIndex = 81; HeaderFix.Parent = Header
 

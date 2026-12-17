@@ -188,44 +188,12 @@
                 Parts.feedback(KeyBtn,"key")
                 local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
 
-                local listening = false
-                Runtime:Connect(KeyBtn.MouseButton1Click, function()
-                    if listening then return end
-                    if getgenv().IsBindingKey then return end
-                    getgenv().IsBindingKey=true
-                    listening = true
-                    KeyBtn.Text = "..."
-                    Style.paint(KeyBtn,"TextColor3","Accent")
-                    
-                    local conn
-                    conn = Runtime:Connect(game:GetService("UserInputService").InputBegan, function(input, gpe)
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            local pressedKey = input.KeyCode
-                            if pressedKey ~= Enum.KeyCode.Escape then
-                                currentKey = pressedKey
-                                KeyBtn.Text = FormatKeyName(currentKey)
-                                Runtime:Try("interface", keybindCallback, currentKey)
-                            else
-                                KeyBtn.Text = FormatKeyName(currentKey)
-                            end
-                            listening = false
-                            getgenv().IsBindingKey=false
-                            Style.paint(KeyBtn,"TextColor3","Text")
-                            Runtime:Disconnect(conn)
-                        elseif input.UserInputType == Enum.UserInputType.MouseButton1 
-                            or input.UserInputType == Enum.UserInputType.MouseButton2 
-                            or input.UserInputType == Enum.UserInputType.MouseButton3 then
-                            currentKey = input.UserInputType
-                            KeyBtn.Text = FormatKeyName(currentKey)
-                            Runtime:Try("interface", keybindCallback, currentKey)
-                            listening = false
-                            getgenv().IsBindingKey=false
-                            Style.paint(KeyBtn,"TextColor3","Text")
-                            Runtime:Disconnect(conn)
-                        end
-                    end)
+                Parts.bind(KeyBtn,true,function(key)
+                    currentKey = key
+                    KeyBtn.Text = FormatKeyName(key)
+                    Runtime:Try("interface",keybindCallback,key)
                 end)
-                
+
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
@@ -538,36 +506,10 @@
                     currentKey = key
                     BindBtn.Text = FormatKeyName(key)
                 end
-                Runtime:Connect(BindBtn.MouseButton1Click, function()
-                    if getgenv().IsBindingKey then return end
-                    getgenv().IsBindingKey = true
-                    BindBtn.Text = "..."
-                    Style.paint(BindBtn,"TextColor3","Accent")
-                    
-                    local conn
-                    conn = Runtime:Connect(UserInputService.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            local newKey = input.KeyCode
-                            if newKey ~= Enum.KeyCode.Escape then
-                                currentKey = newKey
-                                BindBtn.Text = FormatKeyName(currentKey)
-                                Runtime:Try("interface", callback, currentKey)
-                            else
-                                BindBtn.Text = FormatKeyName(currentKey)
-                            end
-                            Style.paint(BindBtn,"TextColor3","Text")
-                            getgenv().IsBindingKey = false
-                            Runtime:Disconnect(conn)
-                        elseif input.UserInputType == Enum.UserInputType.MouseButton1 
-                            or input.UserInputType == Enum.UserInputType.MouseButton2 
-                            or input.UserInputType == Enum.UserInputType.MouseButton3 then
-                            -- O cursor usa apenas KeyCode. Um clique cancela a captura.
-                            BindBtn.Text = FormatKeyName(currentKey)
-                            Style.paint(BindBtn,"TextColor3","Text")
-                            getgenv().IsBindingKey = false
-                            Runtime:Disconnect(conn)
-                        end
-                    end)
+                Parts.bind(BindBtn,false,function(key)
+                    currentKey = key
+                    BindBtn.Text = FormatKeyName(key)
+                    Runtime:Try("interface",callback,key)
                 end)
                 return BFrame
             end

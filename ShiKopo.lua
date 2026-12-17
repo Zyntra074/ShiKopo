@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.6.0", Alive = true, Initializing = true,
+    Version = "2.6.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3354,10 +3354,37 @@ function VoidLib:CreateWindow()
     local mc = Instance.new("UICorner")
     mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     mc.Parent = minimize
-    local empty = label(Pages,"Empty","Nenhum grupo encontrado",Style.Size.Control,Themes.TextDim)
-    empty.Position = UDim2.fromOffset(12,12)
-    empty.Size = UDim2.new(1,-24,0,32)
+    local empty = panel(Pages,"Empty",Themes.GroupDB,Style.Radius.Panel)
+    empty.Position = UDim2.fromOffset(6,2)
+    empty.Size = UDim2.new(1,-22,0,116)
     empty.Visible = false
+    empty.ZIndex = 5
+    local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
+    emptyTitle.Size = UDim2.new(1,-24,0,20)
+    emptyTitle.Position = UDim2.fromOffset(12,15)
+    emptyTitle.TextXAlignment = Enum.TextXAlignment.Center
+    local hint = label(empty,"Hint","Tente outro termo ou volte a ver todos os grupos desta aba.",Style.Size.Detail,Themes.TextDim)
+    hint.Size = UDim2.new(1,-24,0,18)
+    hint.Position = UDim2.fromOffset(12,38)
+    hint.TextXAlignment = Enum.TextXAlignment.Center
+    local clear = Instance.new("TextButton")
+    clear.Name = "Clear"
+    clear.Text = "Limpar filtro"
+    clear.Font = Style.Font.Control
+    clear.TextSize = Style.Size.Body
+    clear.TextColor3 = Themes.White
+    clear.Size = UDim2.fromOffset(124,30)
+    clear.Position = UDim2.new(0.5,-62,0,68)
+    clear.BorderSizePixel = 0
+    Style.paint(clear,"BackgroundColor3","Action")
+    clear.Parent = empty
+    local clearCorner = Instance.new("UICorner")
+    clearCorner.CornerRadius = UDim.new(0,Style.Radius.Control)
+    clearCorner.Parent = clear
+    Runtime:Connect(clear.MouseButton1Click,function()
+        filter.Text = ""
+        filter:CaptureFocus()
+    end)
 
     TabContainer.Size = UDim2.new(1,-104,0,34)
     TabContainer.Position = UDim2.fromOffset(14,62)
@@ -3468,6 +3495,42 @@ function VoidLib:CreateWindow()
         return update
     end
 
+    Parts.feedback(clear,"action")
+    Parts.feedback(minimize)
+
+    -- Only one pending key capture. Detach before invoking a callback that may yield.
+    local capture
+    function Parts.cancelCapture()
+        if not capture then return end
+        local pending = capture
+        capture = nil
+        Runtime:Disconnect(pending.connection)
+        getgenv().IsBindingKey = false
+        pending.button.Text = pending.original
+        Style.paint(pending.button,"TextColor3","Text")
+    end
+    function Parts.bind(button,allowMouse,accept)
+        Runtime:Connect(button.MouseButton1Click,function()
+            if getgenv().IsBindingKey then return end
+            getgenv().IsBindingKey = true
+            local pending = {button=button,original=button.Text}
+            capture = pending
+            button.Text = "..."
+            Style.paint(button,"TextColor3","Accent")
+            pending.connection = Runtime:Connect(UIS.InputBegan,function(input,processed)
+                if capture~=pending then return end
+                local kind = input.UserInputType
+                local mouse = kind==Enum.UserInputType.MouseButton1 or kind==Enum.UserInputType.MouseButton2 or kind==Enum.UserInputType.MouseButton3
+                if not mouse and kind~=Enum.UserInputType.Keyboard then return end
+                Parts.cancelCapture()
+                if processed or (mouse and not allowMouse) then return end
+                local key = mouse and kind or input.KeyCode
+                if key~=Enum.KeyCode.Escape and key~=Enum.KeyCode.Unknown then accept(key) end
+            end)
+        end)
+    end
+    Runtime:Connect(filter.Focused,Parts.cancelCapture)
+
     function Parts.switch(button,value)
         button.Name = "Switch"
         button.BackgroundTransparency = 1
@@ -3515,7 +3578,12 @@ function VoidLib:CreateWindow()
     Runtime:Connect(UIS.InputEnded,function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
     end)
-    Runtime:Connect(UIS.WindowFocusReleased,function() activeSlider=nil end)
+    function Parts.stopInteraction()
+        activeSlider = nil
+        Parts.cancelCapture()
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,Parts.stopInteraction)
+    Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
     function Parts.drag(button,update)
         Runtime:Connect(button.InputBegan,function(input)
             if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
@@ -3670,6 +3738,7 @@ function VoidLib:CreateWindow()
 
     -- Header do HUD
     local FavHeader = Instance.new("Frame")
+    FavHeader.Name = "Header"
     FavHeader.Size = UDim2.new(1, 0, 0, 36)
     FavHeader.BackgroundColor3 = Themes.Sidebar
     FavHeader.BorderSizePixel = 0
@@ -3681,16 +3750,26 @@ function VoidLib:CreateWindow()
     MakeDraggable(FavHeader, FavHUDFrame)
 
     local FavTitle = Instance.new("TextLabel")
-    FavTitle.Text = "★ Acesso Rápido (Favoritos)"
+    FavTitle.Name = "Title"
+    FavTitle.Text = "Favoritos"
     FavTitle.Font = Style.Font.Title
     FavTitle.TextSize = Style.Size.Body
     Style.paint(FavTitle,"TextColor3","Accent")
-    FavTitle.Size = UDim2.new(1, -50, 1, 0)
+    FavTitle.Size = UDim2.new(1,-94,1,0)
     FavTitle.Position = UDim2.new(0, 12, 0, 0)
     FavTitle.BackgroundTransparency = 1
     FavTitle.TextXAlignment = Enum.TextXAlignment.Left
     FavTitle.ZIndex = 888882
     FavTitle.Parent = FavHeader
+    local badge = panel(FavHeader,"Badge",Themes.Selected,6)
+    Style.paint(badge,"BackgroundColor3","Selected")
+    badge.Size = UDim2.fromOffset(34,24)
+    badge.Position = UDim2.new(1,-74,0,6)
+    badge.ZIndex = FavTitle.ZIndex
+    local amount = label(badge,"Count","0",Style.Size.Detail,Themes.Accent)
+    Style.paint(amount,"TextColor3","Accent")
+    amount.Size = UDim2.new(1,0,1,0)
+    amount.TextXAlignment = Enum.TextXAlignment.Center
 
     -- Botão X de Fechar
     local FavCloseBtn = Instance.new("TextButton")
@@ -3699,10 +3778,11 @@ function VoidLib:CreateWindow()
     FavCloseBtn.TextSize = Style.Size.Detail
     FavCloseBtn.TextColor3 = Themes.Danger
     FavCloseBtn.BackgroundColor3 = Themes.DangerSurface
-    FavCloseBtn.Size = UDim2.new(0, 22, 0, 22)
-    FavCloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
+    FavCloseBtn.Size = UDim2.fromOffset(24,24)
+    FavCloseBtn.Position = UDim2.new(1,-32,0,6)
     FavCloseBtn.ZIndex = 888883
     FavCloseBtn.Parent = FavHeader
+    Parts.feedback(FavCloseBtn)
     local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0,Style.Radius.Control); FCC.Parent = FavCloseBtn
     Runtime:Connect(FavCloseBtn.MouseButton1Click, function() FavHUDFrame.Visible = false end)
 
@@ -3737,6 +3817,7 @@ function VoidLib:CreateWindow()
     ResizeGrip.Parent = FavHUDFrame
 
     -- Lógica de Redimensionamento ao arrastar os 2 rabiscos (ResizeGrip)
+    local preferredSize = FavHUDFrame.Size
     local isResizing = false
     local startMousePos, startSize
 
@@ -3762,17 +3843,56 @@ function VoidLib:CreateWindow()
             local pos = FavHUDFrame.Position
             desk.moved[FavHUDFrame] = true
             FavHUDFrame.Size = UDim2.fromOffset(math.min(w-pos.X.Offset,newW), math.min(h-pos.Y.Offset,newH))
+            preferredSize = FavHUDFrame.Size
         end
     end)
 
-    Runtime:Connect(UserInputService.InputEnded, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-            isResizing = false
+    -- Reordering uses the persisted indices, including unavailable entries.
+    local reordering
+    local function finishReorder()
+        local item = reordering
+        if not item then return end
+        reordering = nil
+        item.ZIndex = 888882
+        local stroke = item:FindFirstChild("DragStroke")
+        if stroke then stroke:Destroy() end
+        SaveFavoritesToFile()
+    end
+    local function stopFavorites()
+        isResizing = false
+        finishReorder()
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,stopFavorites)
+    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),stopFavorites)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then stopFavorites() end
+    end)
+    Runtime:Connect(UIS.InputChanged,function(input)
+        if not reordering or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+        local pos = input.Position
+        local start,size = FavContent.AbsolutePosition,FavContent.AbsoluteSize
+        if size.X>0 and (pos.X<start.X or pos.X>start.X+size.X) then return end
+        if size.Y>0 and (pos.Y<start.Y or pos.Y>start.Y+size.Y) then return end
+        local rows = FavContent:GetChildren()
+        for _,row in ipairs(rows) do
+            if row:IsA("Frame") and row:FindFirstChild("ModNameVal") then
+                local top = row.AbsolutePosition.Y
+                if pos.Y>=top and pos.Y<top+row.AbsoluteSize.Y then
+                    local from,to = reordering.LayoutOrder,row.LayoutOrder
+                    if from==to then return end
+                    local order = getgenv().FavoritedOrder
+                    table.insert(order,to,table.remove(order,from))
+                    local indices = {}
+                    for i,name in ipairs(order) do indices[name] = i end
+                    for _,item in ipairs(rows) do
+                        local name = item:FindFirstChild("ModNameVal")
+                        if name then item.LayoutOrder = indices[name.Value] end
+                    end
+                    return
+                end
+            end
         end
     end)
-
-    Runtime:Connect(UIS.WindowFocusReleased,function() isResizing = false end)
-    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),function() isResizing = false end)
 
     getgenv().RegisteredSockets = {}
 
@@ -3780,6 +3900,7 @@ function VoidLib:CreateWindow()
 
     -- Função para atualizar a lista do HUD Acesso Rápido (Favoritos) com suporte a Drag & Drop Reorder
     local function RefreshFavHUD()
+        finishReorder()
         table.clear(favoriteViews)
         for _, c in pairs(FavContent:GetChildren()) do
             if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end
@@ -3817,80 +3938,24 @@ function VoidLib:CreateWindow()
                 DragHandle.ZIndex = 888883
                 DragHandle.Parent = ItemFrame
 
-                local isReordering = false
-                local dragConn, endConn
-                Runtime:Once(ItemFrame.Destroying,function()
-                    isReordering=false
-                    Runtime:Disconnect(dragConn)
-                    Runtime:Disconnect(endConn)
-                end)
-
-                Runtime:Connect(DragHandle.InputBegan, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        isReordering = true
-                        ItemFrame.ZIndex = 888890
-                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; Style.paint(stroke,"Color","Accent"); stroke.Thickness = 1.5; stroke.Parent = ItemFrame
-                        
-                        dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
-                            if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
-                                local mouseY = mInput.Position.Y
-                                local allFrames = {}
-                                for _, child in ipairs(FavContent:GetChildren()) do
-                                    if child:IsA("Frame") and child:FindFirstChild("ModNameVal") then
-                                        table.insert(allFrames, child)
-                                    end
-                                end
-                                table.sort(allFrames, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-
-                                for currentPos, childFrame in ipairs(allFrames) do
-                                    local topY = childFrame.AbsolutePosition.Y
-                                    local meY = childFrame.AbsoluteSize.Y
-                                    if mouseY >= topY and mouseY <= (topY + meY) then
-                                        local oldPos = ItemFrame.LayoutOrder
-                                        if oldPos ~= currentPos then
-                                            local movedMod = table.remove(getgenv().FavoritedOrder, oldPos)
-                                            table.insert(getgenv().FavoritedOrder, currentPos, movedMod)
-
-                                            for newIdx, nameInOrd in ipairs(getgenv().FavoritedOrder) do
-                                                for _, f in ipairs(allFrames) do
-                                                    if f.ModNameVal.Value == nameInOrd then
-                                                        f.LayoutOrder = newIdx
-                                                    end
-                                                end
-                                            end
-                                        end
-                                        break
-                                    end
-                                end
-                            end
-                        end)
-                    end
-                end)
-
-                endConn=Runtime:Connect(UserInputService.InputEnded, function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        if isReordering then
-                            isReordering = false
-                            ItemFrame.ZIndex = 888882
-                            if ItemFrame:FindFirstChild("DragStroke") then ItemFrame.DragStroke:Destroy() end
-                            if dragConn then Runtime:Disconnect(dragConn); dragConn = nil end
-                            SaveFavoritesToFile()
-                        end
-                    end
+                DragHandle.Name = "Reorder"
+                Runtime:Connect(DragHandle.InputBegan,function(input)
+                    if input.UserInputType~=Enum.UserInputType.MouseButton1 or reordering or isResizing then return end
+                    reordering = ItemFrame
+                    ItemFrame.ZIndex = 888890
+                    local stroke = Instance.new("UIStroke")
+                    stroke.Name = "DragStroke"
+                    Style.paint(stroke,"Color","Accent")
+                    stroke.Thickness = 1.5
+                    stroke.Parent = ItemFrame
                 end)
 
                 if desc and desc.type == "Toggle" then
                     local hasExtra = desc.extraBtnText and type(desc.extraBtnCallback) == "function"
                     local hasExtra2 = desc.extraBtn2Text and type(desc.extraBtn2Callback) == "function"
 
-                    local rightWidth = 46
-                    if hasExtra then rightWidth = rightWidth + 66 end
-                    if hasExtra2 then rightWidth = rightWidth + 76 end
-
                     local ItemLab = Instance.new("TextLabel")
                     ItemLab.Text = modName
-                    DragHandle.Size = UDim2.new(1,-rightWidth,1,0)
-                    ItemLab.Size = UDim2.new(1, -(rightWidth + 10), 1, 0)
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
                     ItemLab.Font = Style.Font.Control
@@ -3961,6 +4026,9 @@ function VoidLib:CreateWindow()
                             pcall(desc.extraBtn2Callback, ExtraBtn2)
                         end)
                     end
+                    local reserved = currOffset+4
+                    DragHandle.Size = UDim2.new(1,-reserved,1,0)
+                    ItemLab.Size = UDim2.new(1,-reserved-10,1,0)
                 else
                     -- Fallback genérico para soquetes simples
                     local ItemLab = Instance.new("TextLabel")
@@ -3979,9 +4047,10 @@ function VoidLib:CreateWindow()
             end
         end
 
+        amount.Text = tostring(count)
         if count == 0 then
             local EmptyLab = Instance.new("TextLabel")
-            EmptyLab.Text = "Nenhum mod favoritado ainda!\n(Clique com o Botão Direito em qualquer mod para favoritar)"
+            EmptyLab.Text = "Nenhum favorito ainda\nClique com o botão direito no nome de um interruptor e selecione a estrela."
             EmptyLab.Size = UDim2.new(1, 0, 0, 80)
             EmptyLab.BackgroundTransparency = 1
             EmptyLab.Font = Style.Font.Body
@@ -4137,6 +4206,9 @@ function VoidLib:CreateWindow()
                     end
                 end
             end
+            if not visible and group.Visible then
+                for _,dialog in ipairs(tab.Details[group]) do dialog.Visible = false end
+            end
             group.Visible = visible
             if visible then found = found+1 end
         end
@@ -4272,6 +4344,7 @@ function VoidLib:CreateWindow()
         end
         table.insert(Window.Tabs,TabObj)
         local function selectTab()
+            Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
             Window.Active = TabObj
@@ -4384,6 +4457,7 @@ function VoidLib:CreateWindow()
                 Header.Parent = SubWindowFrame
 
                 MakeDraggable(Header, SubWindowFrame)
+                Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
                 local HeaderCorner = Instance.new("UICorner"); HeaderCorner.CornerRadius = UDim.new(0, 10); HeaderCorner.Parent = Header
                 local HeaderFix = Instance.new("Frame"); HeaderFix.Size = UDim2.new(1, 0, 0, 10); HeaderFix.Position = UDim2.new(0, 0, 1, -10); HeaderFix.BackgroundColor3 = Themes.Sidebar; HeaderFix.BorderSizePixel = 0; HeaderFix.ZIndex = 81; HeaderFix.Parent = Header
 
@@ -4811,7 +4885,7 @@ function VoidLib:CreateWindow()
                     local KBFrame = Instance.new("Frame")
                     KBFrame.Size = UDim2.new(1,0,1,-56)
                     KBFrame.Position = UDim2.fromOffset(0,56)
-                    KBFrame.BackgroundColor3 = Themes.Field
+                    KBFrame.BackgroundColor3 = Themes.Background
                     KBFrame.ZIndex = 84
                     KBFrame.Parent = Container
                     local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Panel); KBC.Parent = KBFrame
@@ -5455,44 +5529,12 @@ function VoidLib:CreateWindow()
                 Parts.feedback(KeyBtn,"key")
                 local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
 
-                local listening = false
-                Runtime:Connect(KeyBtn.MouseButton1Click, function()
-                    if listening then return end
-                    if getgenv().IsBindingKey then return end
-                    getgenv().IsBindingKey=true
-                    listening = true
-                    KeyBtn.Text = "..."
-                    Style.paint(KeyBtn,"TextColor3","Accent")
-                    
-                    local conn
-                    conn = Runtime:Connect(game:GetService("UserInputService").InputBegan, function(input, gpe)
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            local pressedKey = input.KeyCode
-                            if pressedKey ~= Enum.KeyCode.Escape then
-                                currentKey = pressedKey
-                                KeyBtn.Text = FormatKeyName(currentKey)
-                                Runtime:Try("interface", keybindCallback, currentKey)
-                            else
-                                KeyBtn.Text = FormatKeyName(currentKey)
-                            end
-                            listening = false
-                            getgenv().IsBindingKey=false
-                            Style.paint(KeyBtn,"TextColor3","Text")
-                            Runtime:Disconnect(conn)
-                        elseif input.UserInputType == Enum.UserInputType.MouseButton1 
-                            or input.UserInputType == Enum.UserInputType.MouseButton2 
-                            or input.UserInputType == Enum.UserInputType.MouseButton3 then
-                            currentKey = input.UserInputType
-                            KeyBtn.Text = FormatKeyName(currentKey)
-                            Runtime:Try("interface", keybindCallback, currentKey)
-                            listening = false
-                            getgenv().IsBindingKey=false
-                            Style.paint(KeyBtn,"TextColor3","Text")
-                            Runtime:Disconnect(conn)
-                        end
-                    end)
+                Parts.bind(KeyBtn,true,function(key)
+                    currentKey = key
+                    KeyBtn.Text = FormatKeyName(key)
+                    Runtime:Try("interface",keybindCallback,key)
                 end)
-                
+
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
@@ -5805,36 +5847,10 @@ function VoidLib:CreateWindow()
                     currentKey = key
                     BindBtn.Text = FormatKeyName(key)
                 end
-                Runtime:Connect(BindBtn.MouseButton1Click, function()
-                    if getgenv().IsBindingKey then return end
-                    getgenv().IsBindingKey = true
-                    BindBtn.Text = "..."
-                    Style.paint(BindBtn,"TextColor3","Accent")
-                    
-                    local conn
-                    conn = Runtime:Connect(UserInputService.InputBegan, function(input)
-                        if input.UserInputType == Enum.UserInputType.Keyboard then
-                            local newKey = input.KeyCode
-                            if newKey ~= Enum.KeyCode.Escape then
-                                currentKey = newKey
-                                BindBtn.Text = FormatKeyName(currentKey)
-                                Runtime:Try("interface", callback, currentKey)
-                            else
-                                BindBtn.Text = FormatKeyName(currentKey)
-                            end
-                            Style.paint(BindBtn,"TextColor3","Text")
-                            getgenv().IsBindingKey = false
-                            Runtime:Disconnect(conn)
-                        elseif input.UserInputType == Enum.UserInputType.MouseButton1 
-                            or input.UserInputType == Enum.UserInputType.MouseButton2 
-                            or input.UserInputType == Enum.UserInputType.MouseButton3 then
-                            -- O cursor usa apenas KeyCode. Um clique cancela a captura.
-                            BindBtn.Text = FormatKeyName(currentKey)
-                            Style.paint(BindBtn,"TextColor3","Text")
-                            getgenv().IsBindingKey = false
-                            Runtime:Disconnect(conn)
-                        end
-                    end)
+                Parts.bind(BindBtn,false,function(key)
+                    currentKey = key
+                    BindBtn.Text = FormatKeyName(key)
+                    Runtime:Try("interface",callback,key)
                 end)
                 return BFrame
             end
@@ -6225,9 +6241,9 @@ function VoidLib:CreateWindow()
 
     local function resizeWindow()
         desk.stop()
-        isResizing = false
+        stopFavorites()
         reflow()
-        center(FavHUDFrame,FavHUDFrame.Size.X.Offset,FavHUDFrame.Size.Y.Offset)
+        center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
         local w = viewport()
         desk.scale.Scale = math.min(1,(w-16)/desk.bar.Size.X.Offset)

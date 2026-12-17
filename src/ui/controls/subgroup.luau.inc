@@ -353,7 +353,7 @@
                     local KBFrame = Instance.new("Frame")
                     KBFrame.Size = UDim2.new(1,0,1,-56)
                     KBFrame.Position = UDim2.fromOffset(0,56)
-                    KBFrame.BackgroundColor3 = Themes.Field
+                    KBFrame.BackgroundColor3 = Themes.Background
                     KBFrame.ZIndex = 84
                     KBFrame.Parent = Container
                     local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Panel); KBC.Parent = KBFrame
