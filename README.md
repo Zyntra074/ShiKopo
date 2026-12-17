@@ -1,4 +1,4 @@
-# ShiKopo 2.7.0
+# ShiKopo 2.7.1
 
 ## Interface para desktop
 
@@ -9,12 +9,12 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. A parti
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. **Right Shift** oculta ou restaura o menu junto com a barra. Favoritos pode permanecer aberto.
 - **Buscar** abre o menu e posiciona o cursor no filtro da aba atual. **Configs** abre diretamente as configurações.
-- **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar.
+- **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar. As janelas flutuantes ficam acima do menu. Clique na parte visível de uma delas para trazê-la à frente.
 - **Favoritos** abre o painel de acesso rápido, também disponível em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela. O contador mostra os itens disponíveis. Arraste pelo nome para reordenar.
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-compact/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-focus/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

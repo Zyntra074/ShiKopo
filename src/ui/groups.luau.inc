@@ -273,6 +273,7 @@
 
                 -- Header do Hub Secundário
                 local Header = Instance.new("Frame")
+                Header.Name = "Header"
                 Header.Size = UDim2.new(1, 0, 0, 40)
                 Header.BackgroundColor3 = Themes.Sidebar
                 Header.BorderSizePixel = 0

@@ -71,12 +71,32 @@ function VoidLib:CreateWindow()
         return item
     end
 
-    -- Root siblings use a bounded stack. Children retain their own local ZIndex.
+    -- Main stays at the bottom. A covered frame can receive the same press as
+    -- the foreground window, so ownership must not depend on callback order.
+    function desk.accepts(frame,input)
+        if not frame.Visible or input.UserInputType~=Enum.UserInputType.MouseButton1 then return false end
+        if desk.drag then return desk.drag.frame==frame end
+        local p = input.Position
+        for i=#desk.order,1,-1 do
+            local other = desk.order[i]
+            if other==frame then return true end
+            if other.Visible then
+                local a,b = other.AbsolutePosition,other.AbsoluteSize
+                if p.X>=a.X and p.X<a.X+b.X and p.Y>=a.Y and p.Y<a.Y+b.Y then
+                    return false
+                end
+            end
+        end
+        return false
+    end
+
     function desk.raise(frame)
         local index = table.find(desk.order,frame)
-        if not index then return end
+        if not index or frame==desk.base or index==#desk.order then return end
         table.remove(desk.order,index)
-        table.insert(desk.order,frame)
+        local owner = desk.drag and desk.drag.frame
+        local position = owner and owner~=desk.base and owner~=frame and #desk.order or #desk.order+1
+        table.insert(desk.order,position,frame)
         for i,item in ipairs(desk.order) do item.ZIndex = i end
     end
 
@@ -99,6 +119,7 @@ function VoidLib:CreateWindow()
     local function MakeDraggable(handle, frame)
         frame = frame or handle
         table.insert(desk.order,frame)
+        frame.ZIndex = #desk.order
         frame.Active = true
         if frame.Visible then desk.raise(frame) end
         Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
@@ -112,10 +133,10 @@ function VoidLib:CreateWindow()
             end
         end)
         Runtime:Connect(frame.InputBegan,function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then desk.raise(frame) end
+            if desk.accepts(frame,input) then desk.raise(frame) end
         end)
         Runtime:Connect(handle.InputBegan,function(input)
-            if input.UserInputType ~= Enum.UserInputType.MouseButton1 or desk.drag or not frame.Visible then return end
+            if desk.drag or not desk.accepts(frame,input) then return end
             desk.raise(frame)
             local w,h = viewport()
             local p = frame.Position
@@ -133,6 +154,7 @@ function VoidLib:CreateWindow()
 
     local Main = Instance.new("Frame")
     Main.Name = "Main"
+    desk.base = Main
     local desktopScale = Instance.new("UIScale")
     desktopScale.Parent = Main
     Main.BackgroundColor3 = Themes.Background

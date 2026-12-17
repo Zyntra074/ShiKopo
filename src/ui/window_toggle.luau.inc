@@ -4,7 +4,6 @@
         Main.Visible = open
         ContextMenuFrame.Visible = false
         showDialog(nil)
-        if open then desk.raise(Main) end
     end
 
     function Runtime.ToggleMenu()

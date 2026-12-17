@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.1 · 17/12/2026
+
+- O menu principal permanece atrás das janelas flutuantes. O painel arrastado conserva o foco até a soltura, o fechamento ou a perda de foco da janela do jogo.
+- Cliques em áreas cobertas não iniciam outro arraste nem trazem a janela de trás para frente.
+- A suíte verifica a ordem dos eventos em janelas sobrepostas, os dez submenus, Favoritos e o mini-HUD.
+
 ## 2.7.0 · 17/12/2026
 
 - A barra superior ocupa 166 × 30 px e mostra os nomes dos cinco comandos ao passar o mouse. A posição acompanha o espaço livre do Roblox.

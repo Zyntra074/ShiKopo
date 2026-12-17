@@ -137,7 +137,7 @@
     local startMousePos, startSize
 
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if desk.accepts(FavHUDFrame,input) then
             desk.raise(FavHUDFrame)
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
@@ -255,7 +255,7 @@
 
                 DragHandle.Name = "Reorder"
                 Runtime:Connect(DragHandle.InputBegan,function(input)
-                    if input.UserInputType~=Enum.UserInputType.MouseButton1 or reordering or isResizing then return end
+                    if reordering or isResizing or not desk.accepts(FavHUDFrame,input) then return end
                     reordering = ItemFrame
                     ItemFrame.ZIndex = 888890
                     local stroke = Instance.new("UIStroke")

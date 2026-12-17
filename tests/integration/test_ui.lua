@@ -308,6 +308,11 @@ local function runUI(setup)
             local windows=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)
             assert(#windows==1,name)
             local sub=windows[1]
+            local down=mouse("MouseButton1",500,240)
+            sub.Header.InputBegan:Fire(down)
+            main.InputBegan:Fire(down)
+            assert(getgenv().CurrentlyDraggingObj==sub and sub.ZIndex>main.ZIndex,sub.Name)
+            UserInputService.InputEnded:Fire(down)
             exercise(sub)
             for _,obj in ipairs(sub:GetDescendants()) do
                 if obj:IsA("TextLabel") and label(obj)=="Tecla de Disparo" then
@@ -532,12 +537,63 @@ local function runUI(setup)
     assert(visible(pages[5]) and bar.Configs.BackgroundTransparency==0)
     click(bar.Favorites)
     assert(visible(shortcuts) and shortcuts.ZIndex>main.ZIndex)
+    do
+        local down=mouse("MouseButton1",410,210)
+        shortcuts.Header.InputBegan:Fire(down)
+        main.InputBegan:Fire(down)
+        assert(shortcuts.ZIndex>main.ZIndex,"Menu cobriu Favoritos durante o arraste")
+        UserInputService.InputEnded:Fire(down)
+    end
     local desktopGear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
     click(desktopGear[1])
     local front=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)[1]
     assert(front and front.ZIndex>shortcuts.ZIndex and front.ZIndex<bar.ZIndex)
-    shortcuts.InputBegan:Fire(mouse("MouseButton1",0,0))
+    -- Inject overlapping rectangles because the simulator does not perform hit testing.
+    shortcuts.AbsolutePosition=Vector2.new(300,200)
+    shortcuts.AbsoluteSize=Vector2.new(320,240)
+    front.AbsolutePosition=Vector2.new(400,200)
+    front.AbsoluteSize=Vector2.new(414,352)
+    local function overlap(upper,lower,lowerFirst)
+        local down=mouse("MouseButton1",450,214)
+        local old=upper.Position
+        local behind=lower.Position
+        local function covered()
+            main.MainTopDragBar.InputBegan:Fire(down)
+            lower.InputBegan:Fire(down)
+            lower.Header.InputBegan:Fire(down)
+        end
+        if lowerFirst then covered() end
+        upper.Header.InputBegan:Fire(down)
+        if not lowerFirst then covered() end
+        main.InputBegan:Fire(down)
+        assert(getgenv().CurrentlyDraggingObj==upper,"Arraste capturado pela janela coberta")
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",465,225))
+        assert(upper.Position.X.Offset==old.X.Offset+15 and lower.Position==behind)
+        assert(upper.ZIndex>lower.ZIndex and lower.ZIndex>main.ZIndex)
+        UserInputService.InputEnded:Fire(down)
+        assert(not getgenv().CurrentlyDraggingObj and upper.ZIndex>lower.ZIndex)
+        upper.Position=old
+    end
+    overlap(front,shortcuts,true)
+    overlap(front,shortcuts,false)
+    shortcuts.InputBegan:Fire(mouse("MouseButton1",330,214))
     assert(shortcuts.ZIndex>front.ZIndex)
+    overlap(shortcuts,front,true)
+    overlap(shortcuts,front,false)
+    main.InputBegan:Fire(mouse("MouseButton1",270,180))
+    assert(shortcuts.ZIndex>front.ZIndex and front.ZIndex>main.ZIndex)
+    local mini=gui.AFKHud
+    mini.AbsolutePosition=Vector2.new(400,200)
+    mini.AbsoluteSize=Vector2.new(220,100)
+    mini.Visible=true
+    local down=mouse("MouseButton1",450,214)
+    shortcuts.Header.InputBegan:Fire(down)
+    mini.InputBegan:Fire(down)
+    main.InputBegan:Fire(down)
+    assert(getgenv().CurrentlyDraggingObj==mini and mini.ZIndex>shortcuts.ZIndex)
+    mini.Visible=false
+    assert(not getgenv().CurrentlyDraggingObj)
+    print("[PASS] Sobreposição em ambas as ordens de eventos, troca de foco, soltura e mini-HUD")
     click(bar.Favorites)
     assert(not visible(shortcuts))
     click(bar.Configs)
