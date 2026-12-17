@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 · 17/12/2026
+
+- Barra superior com Menu, Favoritos, Buscar, Configs e Centralizar. Minimizar preserva a barra.
+- Janelas compartilham a ordem de sobreposição e os limites de arraste. Perder o foco ou ocultar a janela encerra o arraste.
+- A suíte de interface verifica os cinco comandos, a busca, a ordem das camadas e a geometria em sete resoluções.
+
 ## 2.3.0 · 17/12/2026
 
 - Adicionada a seção Aparência em Configs. Iris, Jade e Rosa mudam os destaques do HUD e podem ser salvos na configuração.

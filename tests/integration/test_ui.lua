@@ -82,7 +82,8 @@ local function runUI(setup)
         end
     end
     press("RightShift")
-    assert(not main.Visible)
+    local bar=gui.TopBar
+    assert(not main.Visible and not bar.Visible)
     trigger(gui.WelcomeOverlay,"ENTENDI")
     tickUI(1)
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
@@ -433,7 +434,34 @@ local function runUI(setup)
         UserInputService.InputEnded:Fire(input)
         check()
     end
+    assert(visible(bar) and bar.ZIndex>main.ZIndex)
+    click(bar.Menu)
+    assert(not visible(main) and visible(bar))
+    click(bar.Search)
+    assert(visible(main) and main.Filter:IsFocused())
+    main.Filter:ReleaseFocus()
+    trigger(main,"Local")
+    click(bar.Configs)
+    assert(visible(pages[5]) and bar.Configs.BackgroundTransparency==0)
+    click(bar.Favorites)
+    assert(visible(shortcuts) and shortcuts.ZIndex>main.ZIndex)
+    local desktopGear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
+    click(desktopGear[1])
+    local front=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)[1]
+    assert(front and front.ZIndex>shortcuts.ZIndex and front.ZIndex<bar.ZIndex)
+    shortcuts.InputBegan:Fire(mouse("MouseButton1",0,0))
+    assert(shortcuts.ZIndex>front.ZIndex)
+    click(bar.Favorites)
+    assert(not visible(shortcuts))
+    click(bar.Configs)
+    assert(not visible(front))
     local initialPosition=main.Position
+    main.MainTopDragBar.InputBegan:Fire(mouse("MouseButton1",0,0))
+    assert(getgenv().CurrentlyDraggingObj==main)
+    UserInputService.WindowFocusReleased:Fire()
+    UserInputService.InputChanged:Fire(mouse("MouseMovement",45,20))
+    assert(not getgenv().CurrentlyDraggingObj and main.Position==initialPosition)
+    print("[PASS] Barra, foco da busca, ações rápidas, camadas e interrupção do arraste")
     local finger={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,0,0),Changed=MockRoblox.createSignal()}
     main.MainTopDragBar.InputBegan:Fire(finger)
     finger.Position=Vector3.new(100,80,0)
@@ -450,6 +478,8 @@ local function runUI(setup)
         inside(menu)
         press("MouseButton1")
     end
+    click(bar.Center)
+    assert(main.Position.X.Offset==initialPosition.X.Offset and main.Position.Y.Offset==initialPosition.Y.Offset)
     trigger(settings,"Abrir")
     local grip=matching(shortcuts,function(o) return o.Text=="//" end)[1]
     local pointer=Vector2.new(0,0)
@@ -464,7 +494,14 @@ local function runUI(setup)
         inside(shortcuts)
         assert(shortcuts.Size.X.Offset~=shortcuts.AbsoluteSize.X)
     end
+    local resized=shortcuts.Size
+    click(bar.Center)
+    assert(shortcuts.Size.X.Offset==resized.X.Offset and shortcuts.Size.Y.Offset==resized.Y.Offset)
     trigger(shortcuts,"X")
+    main.MainTopDragBar.InputBegan:Fire(mouse("MouseButton1",0,0))
+    click(bar.Menu)
+    assert(not getgenv().CurrentlyDraggingObj and not visible(main))
+    click(bar.Menu)
     local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
     for _,size in ipairs(sizes) do
@@ -473,6 +510,16 @@ local function runUI(setup)
         local scale=assert(main:FindFirstChildOfClass("UIScale")).Scale
         local x,y,w,h=rect(main)
         assert(x>=0 and y>=0 and x+w*scale<=size[1] and y+h*scale<=size[2])
+        inside(bar)
+        assert(y>=bar.Position.Y.Offset+bar.Size.Y.Offset)
+        for _,button in ipairs(bar:GetChildren()) do
+            if wired(button) then
+                inside(button)
+                for _,other in ipairs(bar:GetChildren()) do
+                    if other~=button and wired(other) then distinct(button,other) end
+                end
+            end
+        end
         assert(scale>0 and scale<=1 and w>=620 and h>=416)
         assert(main.Sidebar.Size.X.Offset==174 and visible(main.Sidebar.Title))
         for i,name in ipairs(tabs) do
@@ -593,14 +640,14 @@ local function runUI(setup)
     assert(openDialogs()==1)
     search:CaptureFocus()
     click(main.Minimize)
-    assert(not search:IsFocused() and not visible(main) and openDialogs()==0)
+    assert(visible(bar) and not search:IsFocused() and not visible(main) and openDialogs()==0)
     press("RightShift")
     assert(visible(main) and not gui:FindFirstChild("MobileToggle",true))
     for _=1,5 do
         press("RightShift")
-        assert(not visible(main))
+        assert(not visible(main) and not visible(bar))
         press("RightShift")
-        assert(visible(main))
+        assert(visible(main) and visible(bar))
     end
     print("[PASS] Filtro por grupo e controle, consulta literal, minimizar, restaurar, foco e atalhos")
     trigger(settings,"Descarregar HUB")

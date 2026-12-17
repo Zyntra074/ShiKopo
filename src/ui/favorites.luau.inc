@@ -45,7 +45,6 @@
     FavHUDFrame.Position = UDim2.new(0.5, -160, 0.4, -120)
     FavHUDFrame.BackgroundColor3 = Themes.Background
     FavHUDFrame.BorderSizePixel = 0
-    FavHUDFrame.ZIndex = 888880
     FavHUDFrame.Visible = false
     FavHUDFrame.Parent = ScreenGui
 
@@ -126,6 +125,7 @@
 
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            desk.raise(FavHUDFrame)
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -143,6 +143,7 @@
 
             local w,h = viewport()
             local pos = FavHUDFrame.Position
+            desk.moved[FavHUDFrame] = true
             FavHUDFrame.Size = UDim2.fromOffset(math.min(w-pos.X.Offset,newW), math.min(h-pos.Y.Offset,newH))
         end
     end)
@@ -152,6 +153,9 @@
             isResizing = false
         end
     end)
+
+    Runtime:Connect(UIS.WindowFocusReleased,function() isResizing = false end)
+    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),function() isResizing = false end)
 
     getgenv().RegisteredSockets = {}
 
@@ -396,7 +400,7 @@
     ContextMenuFrame.Size = UDim2.new(0, 160, 0, 42)
     ContextMenuFrame.BackgroundColor3 = Themes.GroupDB
     ContextMenuFrame.BorderSizePixel = 0
-    ContextMenuFrame.ZIndex = 999990
+    ContextMenuFrame.ZIndex = 90
     ContextMenuFrame.Visible = false
     ContextMenuFrame.Parent = ScreenGui
 

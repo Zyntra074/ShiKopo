@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.3.0
+# Estado real do ShiKopo — 2.4.0
 
 Estrutura atualizada em 17/12/2026.
 
@@ -30,6 +30,12 @@ Em [config.luau.inc](../src/ui/config.luau.inc), Style define os papéis de text
 
 O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas são segmentos locais em uma área de 18 × 18. A navegação lateral continua nesta fase.
 
+## Janelas e barra superior
+
+O gerenciador em [window.luau.inc](../src/ui/window.luau.inc) mantém as janelas em ordem de foco, com uma única operação de arraste. A área de trabalho começa 56 px abaixo do topo. Ao mudar a resolução, as janelas movidas são limitadas à nova área e as demais voltam à posição padrão. As posições duram pela sessão.
+
+A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as cores do tema ativo. Buscar usa o filtro existente e Configs chama a mesma seleção da aba lateral. Fechar a janela principal fecha diálogos associados e preserva Favoritos.
+
 ## Situação das ações
 
 | Ação | Estado |
@@ -40,15 +46,15 @@ O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas s�
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-foundation/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-windows/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.3.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.4.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-foundation/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-windows/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

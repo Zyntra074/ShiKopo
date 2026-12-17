@@ -1,4 +1,4 @@
-# ShiKopo 2.3.0
+# ShiKopo 2.4.0
 
 ## Interface para desktop
 
@@ -6,11 +6,13 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em j
 
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa.
-- **Minimizar** oculta o menu e fecha as subjanelas. Pressione Right Shift para voltar.
-- **Favoritos** ficam em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela.
+- **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. **Right Shift** oculta ou restaura o menu junto com a barra. Favoritos pode permanecer aberto.
+- **Buscar** abre o menu e posiciona o cursor no filtro da aba atual. **Configs** abre diretamente as configurações.
+- **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar.
+- **Favoritos** abre o painel de acesso rápido, também disponível em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela.
 - **Atalhos** mostram nomes abreviados. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-foundation/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-windows/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

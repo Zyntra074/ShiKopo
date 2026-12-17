@@ -21,19 +21,24 @@ function VoidLib:CreateWindow()
         return size.X, size.Y
     end
 
+    local desk = {top=56, order={}, moved={}}
     local function contain(frame, x, y)
         local w,h = viewport()
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
-        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,0,math.max(0,h-height)))
+        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
     end
 
     local function center(frame, width, height)
         local w,h = viewport()
-        width,height = math.min(w-16,width),math.min(h-16,height)
+        width,height = math.min(w-16,width),math.min(h-desk.top-8,height)
         frame.Size = UDim2.fromOffset(width,height)
-        contain(frame, math.floor((w-width)/2), math.floor((h-height)/2))
+        if desk.moved[frame] then
+            contain(frame,frame.Position.X.Offset,frame.Position.Y.Offset)
+        else
+            contain(frame,math.floor((w-width)/2),math.floor((h+desk.top-height)/2))
+        end
     end
 
     local function panel(parent, name, color, radius)
@@ -64,63 +69,64 @@ function VoidLib:CreateWindow()
         return item
     end
 
+    -- Root siblings use a bounded stack. Children retain their own local ZIndex.
+    function desk.raise(frame)
+        local index = table.find(desk.order,frame)
+        if not index then return end
+        table.remove(desk.order,index)
+        table.insert(desk.order,frame)
+        for i,item in ipairs(desk.order) do item.ZIndex = i end
+    end
+
+    function desk.stop()
+        desk.drag = nil
+        getgenv().CurrentlyDraggingObj = nil
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,desk.stop)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then desk.stop() end
+    end)
+    Runtime:Connect(UIS.InputChanged,function(input)
+        local drag = desk.drag
+        if not drag or input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+        local delta = input.Position - drag.mouse
+        desk.moved[drag.frame] = true
+        contain(drag.frame,drag.x+delta.X,drag.y+delta.Y)
+    end)
+
+    local function MakeDraggable(handle, frame)
+        frame = frame or handle
+        table.insert(desk.order,frame)
+        frame.Active = true
+        if frame.Visible then desk.raise(frame) end
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            if frame.Visible then
+                desk.raise(frame)
+            else
+                if desk.drag and desk.drag.frame == frame then desk.stop() end
+                for _,item in ipairs(frame:GetDescendants()) do
+                    if item:IsA("TextBox") and item:IsFocused() then item:ReleaseFocus() end
+                end
+            end
+        end)
+        Runtime:Connect(frame.InputBegan,function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then desk.raise(frame) end
+        end)
+        Runtime:Connect(handle.InputBegan,function(input)
+            if input.UserInputType ~= Enum.UserInputType.MouseButton1 or desk.drag or not frame.Visible then return end
+            desk.raise(frame)
+            local w,h = viewport()
+            local p = frame.Position
+            desk.drag = {frame=frame,mouse=input.Position,x=w*p.X.Scale+p.X.Offset,y=h*p.Y.Scale+p.Y.Offset}
+            getgenv().CurrentlyDraggingObj = frame
+        end)
+    end
+
     local dialogs = {}
     local function showDialog(selected)
         for _,dialog in ipairs(dialogs) do
             dialog.Visible = dialog == selected and not dialog.Visible
         end
-    end
-
-    -- Apenas uma janela por vez pode acompanhar o mouse.
-    local function MakeDraggable(dragHandle, targetFrame)
-        targetFrame = targetFrame or dragHandle
-        local dragging, dragInput, dragStart, startPos
-        
-        Runtime:Connect(dragHandle.InputBegan, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                if getgenv().CurrentlyDraggingObj == nil or getgenv().CurrentlyDraggingObj == targetFrame then
-                    getgenv().CurrentlyDraggingObj = targetFrame
-                    dragging = true
-                    dragStart = input.Position
-                    startPos = targetFrame.Position
-                    
-                    local conn
-                    conn = Runtime:Connect(input.Changed, function()
-                        if input.UserInputState == Enum.UserInputState.End then
-                            dragging = false
-                            if getgenv().CurrentlyDraggingObj == targetFrame then
-                                getgenv().CurrentlyDraggingObj = nil
-                            end
-                            if conn then Runtime:Disconnect(conn) end
-                        end
-                    end)
-                end
-            end
-        end)
-        
-        Runtime:Connect(dragHandle.InputChanged, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseMovement then
-                dragInput = input
-            end
-        end)
-        
-        Runtime:Connect(UIS.InputChanged, function(input)
-            if input == dragInput and dragging and getgenv().CurrentlyDraggingObj == targetFrame then
-                local delta = input.Position - dragStart
-                local w,h = viewport()
-                contain(targetFrame, w*startPos.X.Scale + startPos.X.Offset + delta.X,
-                    h*startPos.Y.Scale + startPos.Y.Offset + delta.Y)
-            end
-        end)
-
-        Runtime:Connect(UIS.InputEnded, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                if getgenv().CurrentlyDraggingObj == targetFrame then
-                    dragging = false
-                    getgenv().CurrentlyDraggingObj = nil
-                end
-            end
-        end)
     end
 
     local Main = Instance.new("Frame")
@@ -196,7 +202,7 @@ function VoidLib:CreateWindow()
     ModalOverlay.Size = UDim2.new(1, 0, 1, 0)
     ModalOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
     ModalOverlay.BackgroundTransparency = 0.3
-    ModalOverlay.ZIndex = 100
+    ModalOverlay.ZIndex = 300
     ModalOverlay.Parent = ScreenGui
     
     local ModalFrame = Instance.new("Frame")
@@ -243,6 +249,7 @@ function VoidLib:CreateWindow()
         welcomed = true
         ModalOverlay:Destroy()
         Main.Visible = true
+        desk.bar.Visible = true
     end)
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
@@ -377,12 +384,20 @@ function VoidLib:CreateWindow()
     local function reflow()
         -- O painel mantém a mesma organização em janelas menores do desktop.
         local w,h = viewport()
-        local scale = math.min(1,(w-16)/620,(h-16)/416)
+        local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
         local width = math.clamp(math.floor((w-16)/scale),620,760)
-        local height = math.clamp(math.floor((h-16)/scale),416,550)
+        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,550)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
-        contain(Main,math.floor((w-width*scale)/2),math.floor((h-height*scale)/2))
+        if desk.moved[Main] then
+            contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
+        else
+            contain(Main,math.floor((w-width*scale)/2),math.floor((h+desk.top-height*scale)/2))
+        end
+        if desk.mini then
+            center(desk.mini,220,100)
+            if not desk.moved[desk.mini] then contain(desk.mini,math.floor((w-220)/2),desk.top) end
+        end
         for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
         if not welcomed then
             center(ModalFrame,400,220)
@@ -390,7 +405,12 @@ function VoidLib:CreateWindow()
         end
     end
 
-    Window.Draggable = MakeDraggable
+    function Window.Draggable(frame)
+        desk.mini = frame
+        MakeDraggable(frame)
+        local w = viewport()
+        contain(frame,math.floor((w-220)/2),desk.top)
+    end
 
     -- Persistência de Favoritos e Ordem Personalizada (ShiKopo/Favorites.json)
     getgenv().FavoritedMods = getgenv().FavoritedMods or {}

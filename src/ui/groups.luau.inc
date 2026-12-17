@@ -167,6 +167,7 @@
             filter.Text = ""
             applyFilter()
         end
+        TabObj.Select = selectTab
         Runtime:Connect(TabBtn.MouseButton1Click, selectTab)
         if #Window.Tabs == 1 then selectTab() end
 
@@ -238,7 +239,6 @@
                 center(SubWindowFrame,414,352)
                 SubWindowFrame.BackgroundColor3 = Themes.Background
                 SubWindowFrame.BorderSizePixel = 0
-                SubWindowFrame.ZIndex = 80
                 SubWindowFrame.Visible = false
                 SubWindowFrame.Parent = ScreenGui
 

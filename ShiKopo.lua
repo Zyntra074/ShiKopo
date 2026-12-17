@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.3.0", Alive = true, Initializing = true,
+    Version = "2.4.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3012,19 +3012,24 @@ function VoidLib:CreateWindow()
         return size.X, size.Y
     end
 
+    local desk = {top=56, order={}, moved={}}
     local function contain(frame, x, y)
         local w,h = viewport()
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
-        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,0,math.max(0,h-height)))
+        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
     end
 
     local function center(frame, width, height)
         local w,h = viewport()
-        width,height = math.min(w-16,width),math.min(h-16,height)
+        width,height = math.min(w-16,width),math.min(h-desk.top-8,height)
         frame.Size = UDim2.fromOffset(width,height)
-        contain(frame, math.floor((w-width)/2), math.floor((h-height)/2))
+        if desk.moved[frame] then
+            contain(frame,frame.Position.X.Offset,frame.Position.Y.Offset)
+        else
+            contain(frame,math.floor((w-width)/2),math.floor((h+desk.top-height)/2))
+        end
     end
 
     local function panel(parent, name, color, radius)
@@ -3055,63 +3060,64 @@ function VoidLib:CreateWindow()
         return item
     end
 
+    -- Root siblings use a bounded stack. Children retain their own local ZIndex.
+    function desk.raise(frame)
+        local index = table.find(desk.order,frame)
+        if not index then return end
+        table.remove(desk.order,index)
+        table.insert(desk.order,frame)
+        for i,item in ipairs(desk.order) do item.ZIndex = i end
+    end
+
+    function desk.stop()
+        desk.drag = nil
+        getgenv().CurrentlyDraggingObj = nil
+    end
+    Runtime:Connect(UIS.WindowFocusReleased,desk.stop)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then desk.stop() end
+    end)
+    Runtime:Connect(UIS.InputChanged,function(input)
+        local drag = desk.drag
+        if not drag or input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+        local delta = input.Position - drag.mouse
+        desk.moved[drag.frame] = true
+        contain(drag.frame,drag.x+delta.X,drag.y+delta.Y)
+    end)
+
+    local function MakeDraggable(handle, frame)
+        frame = frame or handle
+        table.insert(desk.order,frame)
+        frame.Active = true
+        if frame.Visible then desk.raise(frame) end
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            if frame.Visible then
+                desk.raise(frame)
+            else
+                if desk.drag and desk.drag.frame == frame then desk.stop() end
+                for _,item in ipairs(frame:GetDescendants()) do
+                    if item:IsA("TextBox") and item:IsFocused() then item:ReleaseFocus() end
+                end
+            end
+        end)
+        Runtime:Connect(frame.InputBegan,function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then desk.raise(frame) end
+        end)
+        Runtime:Connect(handle.InputBegan,function(input)
+            if input.UserInputType ~= Enum.UserInputType.MouseButton1 or desk.drag or not frame.Visible then return end
+            desk.raise(frame)
+            local w,h = viewport()
+            local p = frame.Position
+            desk.drag = {frame=frame,mouse=input.Position,x=w*p.X.Scale+p.X.Offset,y=h*p.Y.Scale+p.Y.Offset}
+            getgenv().CurrentlyDraggingObj = frame
+        end)
+    end
+
     local dialogs = {}
     local function showDialog(selected)
         for _,dialog in ipairs(dialogs) do
             dialog.Visible = dialog == selected and not dialog.Visible
         end
-    end
-
-    -- Apenas uma janela por vez pode acompanhar o mouse.
-    local function MakeDraggable(dragHandle, targetFrame)
-        targetFrame = targetFrame or dragHandle
-        local dragging, dragInput, dragStart, startPos
-        
-        Runtime:Connect(dragHandle.InputBegan, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                if getgenv().CurrentlyDraggingObj == nil or getgenv().CurrentlyDraggingObj == targetFrame then
-                    getgenv().CurrentlyDraggingObj = targetFrame
-                    dragging = true
-                    dragStart = input.Position
-                    startPos = targetFrame.Position
-                    
-                    local conn
-                    conn = Runtime:Connect(input.Changed, function()
-                        if input.UserInputState == Enum.UserInputState.End then
-                            dragging = false
-                            if getgenv().CurrentlyDraggingObj == targetFrame then
-                                getgenv().CurrentlyDraggingObj = nil
-                            end
-                            if conn then Runtime:Disconnect(conn) end
-                        end
-                    end)
-                end
-            end
-        end)
-        
-        Runtime:Connect(dragHandle.InputChanged, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseMovement then
-                dragInput = input
-            end
-        end)
-        
-        Runtime:Connect(UIS.InputChanged, function(input)
-            if input == dragInput and dragging and getgenv().CurrentlyDraggingObj == targetFrame then
-                local delta = input.Position - dragStart
-                local w,h = viewport()
-                contain(targetFrame, w*startPos.X.Scale + startPos.X.Offset + delta.X,
-                    h*startPos.Y.Scale + startPos.Y.Offset + delta.Y)
-            end
-        end)
-
-        Runtime:Connect(UIS.InputEnded, function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                if getgenv().CurrentlyDraggingObj == targetFrame then
-                    dragging = false
-                    getgenv().CurrentlyDraggingObj = nil
-                end
-            end
-        end)
     end
 
     local Main = Instance.new("Frame")
@@ -3187,7 +3193,7 @@ function VoidLib:CreateWindow()
     ModalOverlay.Size = UDim2.new(1, 0, 1, 0)
     ModalOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
     ModalOverlay.BackgroundTransparency = 0.3
-    ModalOverlay.ZIndex = 100
+    ModalOverlay.ZIndex = 300
     ModalOverlay.Parent = ScreenGui
     
     local ModalFrame = Instance.new("Frame")
@@ -3234,6 +3240,7 @@ function VoidLib:CreateWindow()
         welcomed = true
         ModalOverlay:Destroy()
         Main.Visible = true
+        desk.bar.Visible = true
     end)
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
@@ -3368,12 +3375,20 @@ function VoidLib:CreateWindow()
     local function reflow()
         -- O painel mantém a mesma organização em janelas menores do desktop.
         local w,h = viewport()
-        local scale = math.min(1,(w-16)/620,(h-16)/416)
+        local scale = math.min(1,(w-16)/620,(h-desk.top-8)/416)
         local width = math.clamp(math.floor((w-16)/scale),620,760)
-        local height = math.clamp(math.floor((h-16)/scale),416,550)
+        local height = math.clamp(math.floor((h-desk.top-8)/scale),416,550)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
-        contain(Main,math.floor((w-width*scale)/2),math.floor((h-height*scale)/2))
+        if desk.moved[Main] then
+            contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
+        else
+            contain(Main,math.floor((w-width*scale)/2),math.floor((h+desk.top-height*scale)/2))
+        end
+        if desk.mini then
+            center(desk.mini,220,100)
+            if not desk.moved[desk.mini] then contain(desk.mini,math.floor((w-220)/2),desk.top) end
+        end
         for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
         if not welcomed then
             center(ModalFrame,400,220)
@@ -3381,7 +3396,12 @@ function VoidLib:CreateWindow()
         end
     end
 
-    Window.Draggable = MakeDraggable
+    function Window.Draggable(frame)
+        desk.mini = frame
+        MakeDraggable(frame)
+        local w = viewport()
+        contain(frame,math.floor((w-220)/2),desk.top)
+    end
 
     -- Persistência de Favoritos e Ordem Personalizada (ShiKopo/Favorites.json)
     getgenv().FavoritedMods = getgenv().FavoritedMods or {}
@@ -3449,7 +3469,6 @@ function VoidLib:CreateWindow()
     FavHUDFrame.Position = UDim2.new(0.5, -160, 0.4, -120)
     FavHUDFrame.BackgroundColor3 = Themes.Background
     FavHUDFrame.BorderSizePixel = 0
-    FavHUDFrame.ZIndex = 888880
     FavHUDFrame.Visible = false
     FavHUDFrame.Parent = ScreenGui
 
@@ -3530,6 +3549,7 @@ function VoidLib:CreateWindow()
 
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            desk.raise(FavHUDFrame)
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -3547,6 +3567,7 @@ function VoidLib:CreateWindow()
 
             local w,h = viewport()
             local pos = FavHUDFrame.Position
+            desk.moved[FavHUDFrame] = true
             FavHUDFrame.Size = UDim2.fromOffset(math.min(w-pos.X.Offset,newW), math.min(h-pos.Y.Offset,newH))
         end
     end)
@@ -3556,6 +3577,9 @@ function VoidLib:CreateWindow()
             isResizing = false
         end
     end)
+
+    Runtime:Connect(UIS.WindowFocusReleased,function() isResizing = false end)
+    Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),function() isResizing = false end)
 
     getgenv().RegisteredSockets = {}
 
@@ -3800,7 +3824,7 @@ function VoidLib:CreateWindow()
     ContextMenuFrame.Size = UDim2.new(0, 160, 0, 42)
     ContextMenuFrame.BackgroundColor3 = Themes.GroupDB
     ContextMenuFrame.BorderSizePixel = 0
-    ContextMenuFrame.ZIndex = 999990
+    ContextMenuFrame.ZIndex = 90
     ContextMenuFrame.Visible = false
     ContextMenuFrame.Parent = ScreenGui
 
@@ -4071,6 +4095,7 @@ function VoidLib:CreateWindow()
             filter.Text = ""
             applyFilter()
         end
+        TabObj.Select = selectTab
         Runtime:Connect(TabBtn.MouseButton1Click, selectTab)
         if #Window.Tabs == 1 then selectTab() end
 
@@ -4142,7 +4167,6 @@ function VoidLib:CreateWindow()
                 center(SubWindowFrame,414,352)
                 SubWindowFrame.BackgroundColor3 = Themes.Background
                 SubWindowFrame.BorderSizePixel = 0
-                SubWindowFrame.ZIndex = 80
                 SubWindowFrame.Visible = false
                 SubWindowFrame.Parent = ScreenGui
 
@@ -6110,32 +6134,137 @@ function VoidLib:CreateWindow()
     end
     
     Main.ClipsDescendants = true
-    Runtime.ToggleMenu = function()
+    local function menu(open)
         if not welcomed then return end
-        Main.Visible = not Main.Visible
-        if not Main.Visible then
-            showDialog(nil)
-            ContextMenuFrame.Visible = false
-            if filter.IsFocused and filter:IsFocused() then filter:ReleaseFocus() end
-        end
+        Main.Visible = open
+        ContextMenuFrame.Visible = false
+        showDialog(nil)
+        if open then desk.raise(Main) end
     end
-    Runtime:Connect(minimize.MouseButton1Click, Runtime.ToggleMenu)
-    Runtime:Connect(UserInputService.InputBegan, function(input, gp)
+
+    function Runtime.ToggleMenu()
+        if not welcomed then return end
+        menu(not Main.Visible)
+        desk.bar.Visible = Main.Visible
+    end
+    Runtime:Connect(minimize.MouseButton1Click,function() menu(false) end)
+    Runtime:Connect(UIS.InputBegan,function(input,gp)
         if not gp and not getgenv().IsBindingKey and input.KeyCode == Enum.KeyCode.RightShift then
             Runtime.ToggleMenu()
         end
     end)
+
     local function resizeWindow()
+        desk.stop()
+        isResizing = false
         reflow()
         center(FavHUDFrame,FavHUDFrame.Size.X.Offset,FavHUDFrame.Size.Y.Offset)
         ContextMenuFrame.Visible = false
+        local w = viewport()
+        desk.scale.Scale = math.min(1,(w-16)/desk.bar.Size.X.Offset)
+        desk.bar.Position = UDim2.fromOffset(math.floor((w-desk.bar.Size.X.Offset*desk.scale.Scale)/2),8)
+    end
+
+    -- Persistent desktop launcher, independent of the selected page.
+    do
+        local bar = panel(ScreenGui,"TopBar",Themes.Sidebar,12)
+        desk.bar = bar
+        bar.Visible = false
+        bar.Active = true
+        bar.ZIndex = 100
+        bar.Size = UDim2.fromOffset(512,40)
+        desk.scale = Instance.new("UIScale")
+        desk.scale.Parent = bar
+        local outline = Instance.new("UIStroke")
+        outline.Color = Themes.Border
+        outline.Parent = bar
+        local divider = panel(bar,"Divider",Themes.Border)
+        divider.Size = UDim2.fromOffset(1,18)
+        divider.Position = UDim2.fromOffset(397,11)
+
+        icons.Menu = {{1,2,16,2},{1,8,16,2},{1,14,11,2}}
+        icons.Favorites = {{3,1,12,3},{3,3,3,13},{12,3,3,13},{3,12,8,3,1,-35},{7,12,8,3,1,35}}
+        icons.Search = {{1,1,13,13,7},{10,13,8,3,1,45}}
+        icons.Center = {{1,1,6,2},{1,1,2,6},{11,1,6,2},{15,1,2,6},{1,15,6,2},{1,11,2,6},{11,15,6,2},{15,11,2,6},{7,7,4,4}}
+        local function tool(id,title,x,width,action,active)
+            local button = Instance.new("TextButton")
+            button.Name = id
+            button.Text = title
+            button.Font = Style.Font.Control
+            button.TextSize = Style.Size.Detail
+            button.TextXAlignment = Enum.TextXAlignment.Left
+            button.Size = UDim2.fromOffset(width,32)
+            button.Position = UDim2.fromOffset(x,4)
+            button.BorderSizePixel = 0
+            button.AutoButtonColor = false
+            button.Parent = bar
+            local pad = Instance.new("UIPadding")
+            pad.PaddingLeft = UDim.new(0,34)
+            pad.Parent = button
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0,8)
+            corner.Parent = button
+            local icon = drawIcon(button,id)
+            icon.Position = UDim2.new(0,-26,0.5,-9)
+            local lens
+            if id == "Search" then
+                lens = panel(icon,"Lens",Themes.Sidebar,5)
+                lens.Position = UDim2.fromOffset(3,3)
+                lens.Size = UDim2.fromOffset(9,9)
+                lens.ZIndex = 2
+            end
+            local hover = false
+            local function refresh()
+                local on = active and active()
+                Style.paint(button,"BackgroundColor3",on and "Selected" or "Hover")
+                button.BackgroundTransparency = (on or hover) and 0 or 1
+                button.TextColor3 = (on or hover) and Themes.Text or Themes.TextDim
+                for _,part in ipairs(icon:GetChildren()) do
+                    if part == lens then
+                        Style.paint(part,"BackgroundColor3",on and "Selected" or hover and "Hover" or "Sidebar")
+                    else
+                        Style.paint(part,"BackgroundColor3",(on or hover) and "Accent" or "TextDim")
+                    end
+                end
+            end
+            Runtime:Connect(button.MouseEnter,function() hover=true refresh() end)
+            Runtime:Connect(button.MouseLeave,function() hover=false refresh() end)
+            Runtime:Connect(button.MouseButton1Click,function()
+                if not welcomed then return end
+                ContextMenuFrame.Visible = false
+                action()
+                refresh()
+            end)
+            refresh()
+            return refresh
+        end
+        local updateMenu = tool("Menu","Menu",4,80,function() menu(not Main.Visible) end,function() return Main.Visible end)
+        local updateFav = tool("Favorites","Favoritos",88,108,function() Window:ToggleFavHUD() end,function() return FavHUDFrame.Visible end)
+        local updateSearch = tool("Search","Buscar",200,92,function()
+            menu(true)
+            filter:CaptureFocus()
+        end,function() return filter:IsFocused() end)
+        local updateSettings = tool("Configs","Configs",296,96,function()
+            menu(true)
+            for _,tab in ipairs(Window.Tabs) do
+                if tab.Btn.Name == "Configs" then tab.Select() break end
+            end
+        end,function() return Main.Visible and heading.Text=="Configs" end)
+        tool("Center","Centralizar",402,106,function()
+            desk.moved = {}
+            resizeWindow()
+        end)
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)
+        Runtime:Connect(heading:GetPropertyChangedSignal("Text"),updateSettings)
+        Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
+        Runtime:Connect(filter.Focused,updateSearch)
+        Runtime:Connect(filter.FocusLost,updateSearch)
     end
     Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), resizeWindow)
     resizeWindow()
 
     return Window, ScreenGui
 end
-
 -- ==========================================
 -- UI SETUP & LOGIC WIRING
 -- ==========================================
@@ -6755,13 +6884,7 @@ do
     AFKHud.Visible = false
     AFKHud.Parent = SG
     AFKHud.Active = true
-    -- AFKHud.Draggable = true (Deprecated and causes conflicts)
-    AFKHud.ZIndex = 100 -- Ensure it's above Main
-
     Win.Draggable(AFKHud)
-    Runtime:Connect(SG:GetPropertyChangedSignal("AbsoluteSize"), function()
-        AFKHud.Position = UDim2.new(0.5,-110,0.05,0)
-    end)
 
     local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); AFKCorner.Parent = AFKHud
     local AFKStroke = Instance.new("UIStroke"); Style.paint(AFKStroke,"Color","Accent"); AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud

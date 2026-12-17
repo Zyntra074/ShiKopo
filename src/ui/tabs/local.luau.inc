@@ -29,13 +29,7 @@ do
     AFKHud.Visible = false
     AFKHud.Parent = SG
     AFKHud.Active = true
-    -- AFKHud.Draggable = true (Deprecated and causes conflicts)
-    AFKHud.ZIndex = 100 -- Ensure it's above Main
-
     Win.Draggable(AFKHud)
-    Runtime:Connect(SG:GetPropertyChangedSignal("AbsoluteSize"), function()
-        AFKHud.Position = UDim2.new(0.5,-110,0.05,0)
-    end)
 
     local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); AFKCorner.Parent = AFKHud
     local AFKStroke = Instance.new("UIStroke"); Style.paint(AFKStroke,"Color","Accent"); AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud
