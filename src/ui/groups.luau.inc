@@ -38,7 +38,7 @@
     -- O tamanho real de UIListLayout pode mudar depois da criação dos itens.
     local function watchList(list, layout)
         list.ScrollBarThickness = 4
-        list.ScrollBarImageColor3 = Themes.Accent
+        Style.paint(list,"ScrollBarImageColor3","Accent")
         local function resize()
             list.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y+10)
         end
@@ -71,28 +71,59 @@
         inset.Parent = button
     end
 
+    -- Segments in an 18 px square, independent of remote assets and glyph support.
+    -- Each segment stores x, y, width, height, optional radius and rotation.
+    local icons = {
+        Combate={{8,0,2,6},{8,12,2,6},{0,8,6,2},{12,8,6,2},{8,8,2,2}},
+        User={{6,1,6,6,3},{2,9,14,7,4}},
+        Visual={{1,4,7,2,1,-35},{10,4,7,2,1,35},{1,12,7,2,1,35},{10,12,7,2,1,-35},{6,6,6,6,3}},
+        Local={{1,1,7,7,2},{10,1,7,7,2},{1,10,7,7,2},{10,10,7,7,2}},
+        Configs={{1,2,16,2},{1,8,16,2},{1,14,16,2},{4,0,4,6},{10,6,4,6},{4,12,4,6}},
+    }
+    local function drawIcon(parent,name)
+        local icon = panel(parent,"Index",Themes.Element)
+        icon.BackgroundTransparency = 1
+        icon.Size = UDim2.fromOffset(18,18)
+        icon.Position = UDim2.new(0,-31,0.5,-9)
+        for _,p in ipairs(icons[name] or icons.Local) do
+            local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
+            part.Position = UDim2.fromOffset(p[1],p[2])
+            part.Size = UDim2.fromOffset(p[3],p[4])
+            part.Rotation = p[6] or 0
+        end
+        return icon
+    end
+
     function Window:Tab(name)
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
         TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
         TabBtn.Size = UDim2.new(1,0,0,40)
-        TabBtn.TextSize = 14
+        TabBtn.TextSize = Style.Size.Control
         TabBtn.TextXAlignment = Enum.TextXAlignment.Left
-        TabBtn.Font = Enum.Font.GothamMedium
-        TabBtn.BackgroundColor3 = Themes.Selected
+        TabBtn.Font = Style.Font.Control
+        Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0,44)
         pad.Parent = TabBtn
-        local index = label(TabBtn,"Index",string.format("%02d",#Window.Tabs+1),11,Themes.TextDim)
-        index.Position = UDim2.fromOffset(-30,0)
-        index.Size = UDim2.new(0,24,1,0)
+        local index = drawIcon(TabBtn,name)
+        TabBtn.AutoButtonColor = false
+        local function hover(active)
+            if Window.Active and Window.Active.Btn == TabBtn then return end
+            Style.paint(TabBtn,"BackgroundColor3",active and "Hover" or "Selected")
+            TabBtn.BackgroundTransparency = active and 0 or 1
+            TabBtn.TextColor3 = active and Themes.Text or Themes.TextDim
+        end
+        Runtime:Connect(TabBtn.MouseEnter,function() hover(true) end)
+        Runtime:Connect(TabBtn.MouseLeave,function() hover(false) end)
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
+        Style.paint(line,"BackgroundColor3","Accent")
         line.Size = UDim2.fromOffset(3,18)
         line.Position = UDim2.new(0,-44,0.5,-9)
         local TabCorner = Instance.new("UICorner")
-        TabCorner.CornerRadius = UDim.new(0,8)
+        TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
 
         local TabPage = Instance.new("ScrollingFrame")
@@ -101,13 +132,13 @@
         TabPage.BackgroundTransparency = 1
         TabPage.BorderSizePixel = 0
         TabPage.ScrollBarThickness = 4
-        TabPage.ScrollBarImageColor3 = Themes.Accent
+        Style.paint(TabPage,"ScrollBarImageColor3","Accent")
         TabPage.Visible = false
         TabPage.Name = name
         TabPage.Parent = Pages
         
         -- Fix Scrolling & Padding
-        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, 8); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
+        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, Style.Gap.Section); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
         local padding = Instance.new("UIPadding"); padding.PaddingTop = UDim.new(0, 2); padding.PaddingBottom = UDim.new(0, 10); padding.PaddingLeft = UDim.new(0, 2); padding.PaddingRight = UDim.new(0, 10); padding.Parent = TabPage
 
         -- Automatic Canvas Size
@@ -127,7 +158,10 @@
                 t.Page.Visible = selected
                 t.Btn.BackgroundTransparency = selected and 0 or 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
-                t.Index.TextColor3 = selected and Themes.Accent or Themes.TextDim
+                Style.paint(t.Btn,"BackgroundColor3","Selected")
+                for _,part in ipairs(t.Index:GetChildren()) do
+                    Style.paint(part,"BackgroundColor3",selected and "Accent" or "TextDim")
+                end
                 t.Line.Visible = selected
             end
             filter.Text = ""
@@ -148,32 +182,36 @@
             TabObj.Details[GroupFrame] = {}
             table.insert(TabObj.Groups,GroupFrame)
             if Window.Active == TabObj then applyFilter() end
-            local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0, 8); GC.Parent = GroupFrame
+            local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
             GTitle.Text = text
-            GTitle.Size = UDim2.new(1, -20, 0, 36)
-            GTitle.Position = UDim2.new(0, 14, 0, 0)
+            GTitle.Size = UDim2.new(1, -32, 0, Style.Gap.Header)
+            GTitle.Position = UDim2.fromOffset(23,0)
+            local marker = panel(GroupFrame,"Marker",Themes.Accent,2)
+            Style.paint(marker,"BackgroundColor3","Accent")
+            marker.Position = UDim2.fromOffset(10,12)
+            marker.Size = UDim2.fromOffset(4,12)
             GTitle.BackgroundTransparency = 1
-            GTitle.Font = Enum.Font.GothamBold
-            GTitle.TextSize = 13
-            GTitle.TextColor3 = Themes.Accent
+            GTitle.Font = Style.Font.Title
+            GTitle.TextSize = Style.Size.Body
+            GTitle.TextColor3 = Themes.Text
             GTitle.TextXAlignment = Enum.TextXAlignment.Left
             GTitle.Parent = GroupFrame
             
             local Container = Instance.new("Frame")
-            Container.Size = UDim2.new(1, -16, 0, 0)
-            Container.Position = UDim2.new(0, 8, 0, 36)
+            Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, 0)
+            Container.Position = UDim2.new(0, Style.Gap.Inset, 0, Style.Gap.Header)
             Container.BackgroundTransparency = 1
             Container.Parent = GroupFrame
             
-            local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, 5); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, Style.Gap.Row); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
             
             Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                 local newHeight = GLayout.AbsoluteContentSize.Y
-                Container.Size = UDim2.new(1, -16, 0, newHeight)
-                GroupFrame.Size = UDim2.new(1,0,0,newHeight + 44)
+                Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
+                GroupFrame.Size = UDim2.new(1,0,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
             end)
             
             local GroupObj = {ConfigPrefix=text}
@@ -184,7 +222,7 @@
                 EFrame.Size = UDim2.new(1, 0, 0, 42)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
-                local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0, 6); EC.Parent = EFrame
+                local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
                 if modName then
                     AttachSocketInteractions(EFrame, modName)
                 end
@@ -205,7 +243,7 @@
                 SubWindowFrame.Parent = ScreenGui
 
                 local SubCorner = Instance.new("UICorner"); SubCorner.CornerRadius = UDim.new(0, 10); SubCorner.Parent = SubWindowFrame
-                local SubStroke = Instance.new("UIStroke"); SubStroke.Color = Themes.Accent; SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
+                local SubStroke = Instance.new("UIStroke"); Style.paint(SubStroke,"Color","Accent"); SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
 
                 -- Header do Hub Secundário
                 local Header = Instance.new("Frame")
@@ -224,15 +262,15 @@
                 GearIconHeader.Position = UDim2.new(0, 12, 0.5, -9)
                 GearIconHeader.BackgroundTransparency = 1
                 GearIconHeader.Image = "rbxassetid://6031280882"
-                GearIconHeader.ImageColor3 = Themes.Accent
+                Style.paint(GearIconHeader,"ImageColor3","Accent")
                 GearIconHeader.ZIndex = 82
                 GearIconHeader.Parent = Header
 
                 local SubTitle = Instance.new("TextLabel")
                 SubTitle.Text = titleText:gsub("^Configurações %- ", "")
                 SubTitle.TextTruncate = Enum.TextTruncate.AtEnd
-                SubTitle.Font = Enum.Font.GothamBold
-                SubTitle.TextSize = 13
+                SubTitle.Font = Style.Font.Title
+                SubTitle.TextSize = Style.Size.Body
                 SubTitle.TextColor3 = Themes.Text
                 SubTitle.Size = UDim2.new(1, -75, 1, 0)
                 SubTitle.Position = UDim2.new(0, 36, 0, 0)
@@ -244,15 +282,15 @@
                 -- Botão X Vermelho de Fechar
                 local CloseBtn = Instance.new("TextButton")
                 CloseBtn.Text = "X"
-                CloseBtn.Font = Enum.Font.GothamBold
-                CloseBtn.TextSize = 12
-                CloseBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
-                CloseBtn.BackgroundColor3 = Color3.fromRGB(55, 25, 30)
+                CloseBtn.Font = Style.Font.Title
+                CloseBtn.TextSize = Style.Size.Detail
+                CloseBtn.TextColor3 = Themes.Danger
+                CloseBtn.BackgroundColor3 = Themes.DangerSurface
                 CloseBtn.Size = UDim2.new(0, 24, 0, 24)
                 CloseBtn.Position = UDim2.new(1, -32, 0.5, -12)
                 CloseBtn.ZIndex = 83
                 CloseBtn.Parent = Header
-                local CBCorner = Instance.new("UICorner"); CBCorner.CornerRadius = UDim.new(0, 6); CBCorner.Parent = CloseBtn
+                local CBCorner = Instance.new("UICorner"); CBCorner.CornerRadius = UDim.new(0,Style.Radius.Control); CBCorner.Parent = CloseBtn
 
                 Runtime:Connect(CloseBtn.MouseButton1Click, function()
                     SubWindowFrame.Visible = false
@@ -265,7 +303,7 @@
                 SubContent.BackgroundTransparency = 1
                 SubContent.BorderSizePixel = 0
                 SubContent.ScrollBarThickness = 2
-                SubContent.ScrollBarImageColor3 = Themes.Accent
+                Style.paint(SubContent,"ScrollBarImageColor3","Accent")
                 SubContent.ZIndex = 81
                 SubContent.Parent = SubWindowFrame
 
@@ -284,7 +322,7 @@
                     SEFrame.BackgroundColor3 = Themes.Element
                     SEFrame.ZIndex = 82
                     SEFrame.Parent = SubContent
-                    local SEC = Instance.new("UICorner"); SEC.CornerRadius = UDim.new(0, 6); SEC.Parent = SEFrame
+                    local SEC = Instance.new("UICorner"); SEC.CornerRadius = UDim.new(0,Style.Radius.Control); SEC.Parent = SEFrame
                     return SEFrame
                 end
 

@@ -1,8 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.2.1
+# Infraestrutura de testes — ShiKopo 2.3.0
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-desktop/](../reports/2026-12-17-desktop/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-foundation/](../reports/2026-12-17-foundation/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 

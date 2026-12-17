@@ -50,7 +50,7 @@
     FavHUDFrame.Parent = ScreenGui
 
     local FavCorner = Instance.new("UICorner"); FavCorner.CornerRadius = UDim.new(0, 10); FavCorner.Parent = FavHUDFrame
-    local FavStroke = Instance.new("UIStroke"); FavStroke.Color = Themes.Accent; FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
+    local FavStroke = Instance.new("UIStroke"); Style.paint(FavStroke,"Color","Accent"); FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
 
     -- Header do HUD
     local FavHeader = Instance.new("Frame")
@@ -66,9 +66,9 @@
 
     local FavTitle = Instance.new("TextLabel")
     FavTitle.Text = "★ Acesso Rápido (Favoritos)"
-    FavTitle.Font = Enum.Font.GothamBold
-    FavTitle.TextSize = 13
-    FavTitle.TextColor3 = Themes.Accent
+    FavTitle.Font = Style.Font.Title
+    FavTitle.TextSize = Style.Size.Body
+    Style.paint(FavTitle,"TextColor3","Accent")
     FavTitle.Size = UDim2.new(1, -50, 1, 0)
     FavTitle.Position = UDim2.new(0, 12, 0, 0)
     FavTitle.BackgroundTransparency = 1
@@ -79,15 +79,15 @@
     -- Botão X de Fechar
     local FavCloseBtn = Instance.new("TextButton")
     FavCloseBtn.Text = "X"
-    FavCloseBtn.Font = Enum.Font.GothamBold
-    FavCloseBtn.TextSize = 12
-    FavCloseBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
-    FavCloseBtn.BackgroundColor3 = Color3.fromRGB(55, 25, 30)
+    FavCloseBtn.Font = Style.Font.Title
+    FavCloseBtn.TextSize = Style.Size.Detail
+    FavCloseBtn.TextColor3 = Themes.Danger
+    FavCloseBtn.BackgroundColor3 = Themes.DangerSurface
     FavCloseBtn.Size = UDim2.new(0, 22, 0, 22)
     FavCloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
     FavCloseBtn.ZIndex = 888883
     FavCloseBtn.Parent = FavHeader
-    local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0, 6); FCC.Parent = FavCloseBtn
+    local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0,Style.Radius.Control); FCC.Parent = FavCloseBtn
     Runtime:Connect(FavCloseBtn.MouseButton1Click, function() FavHUDFrame.Visible = false end)
 
     -- Container de Rolagem dos Elementos Favoritados
@@ -97,7 +97,7 @@
     FavContent.BackgroundTransparency = 1
     FavContent.BorderSizePixel = 0
     FavContent.ScrollBarThickness = 2
-    FavContent.ScrollBarImageColor3 = Themes.Accent
+    Style.paint(FavContent,"ScrollBarImageColor3","Accent")
     FavContent.ZIndex = 888881
     FavContent.Parent = FavHUDFrame
 
@@ -111,9 +111,9 @@
     -- 2 Rabiscos // no canto inferior direito para redimensionar
     local ResizeGrip = Instance.new("TextButton")
     ResizeGrip.Text = "//"
-    ResizeGrip.Font = Enum.Font.GothamBold
-    ResizeGrip.TextSize = 12
-    ResizeGrip.TextColor3 = Themes.Accent
+    ResizeGrip.Font = Style.Font.Title
+    ResizeGrip.TextSize = Style.Size.Detail
+    Style.paint(ResizeGrip,"TextColor3","Accent")
     ResizeGrip.Size = UDim2.new(0, 20, 0, 20)
     ResizeGrip.Position = UDim2.new(1, -20, 1, -20)
     ResizeGrip.BackgroundTransparency = 1
@@ -180,7 +180,7 @@
                 ItemFrame.LayoutOrder = idx
                 ItemFrame.ZIndex = 888882
                 ItemFrame.Parent = FavContent
-                local IFC = Instance.new("UICorner"); IFC.CornerRadius = UDim.new(0, 6); IFC.Parent = ItemFrame
+                local IFC = Instance.new("UICorner"); IFC.CornerRadius = UDim.new(0,Style.Radius.Control); IFC.Parent = ItemFrame
 
                 local ModNameVal = Instance.new("StringValue")
                 ModNameVal.Name = "ModNameVal"
@@ -208,7 +208,7 @@
                     if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         isReordering = true
                         ItemFrame.ZIndex = 888890
-                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; stroke.Color = Themes.Accent; stroke.Thickness = 1.5; stroke.Parent = ItemFrame
+                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; Style.paint(stroke,"Color","Accent"); stroke.Thickness = 1.5; stroke.Parent = ItemFrame
                         
                         dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
                             if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
@@ -272,9 +272,9 @@
                     ItemLab.Size = UDim2.new(1, -(rightWidth + 10), 1, 0)
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
-                    ItemLab.Font = Enum.Font.GothamMedium
+                    ItemLab.Font = Style.Font.Control
                     ItemLab.TextColor3 = Themes.Text
-                    ItemLab.TextSize = 12
+                    ItemLab.TextSize = Style.Size.Detail
                     ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                     ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                     ItemLab.ZIndex = 888883
@@ -287,7 +287,7 @@
                     TBtn.Size = UDim2.new(0, 36, 0, 24)
                     TBtn.Position = UDim2.new(1, -currOffset, 0.5, -12)
                     local isCurrentlyOn = desc.get()
-                    TBtn.BackgroundColor3 = isCurrentlyOn and Themes.Action or Themes.Track
+                    Style.paint(TBtn,"BackgroundColor3",isCurrentlyOn and "Action" or "Track")
                     TBtn.Text = ""
                     TBtn.ZIndex = 888884
                     TBtn.Parent = ItemFrame
@@ -296,14 +296,14 @@
                     local circle = Instance.new("Frame")
                     circle.Size = UDim2.new(0, 14, 0, 14)
                     circle.Position = isCurrentlyOn and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 5, 0.5, -7)
-                    circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    circle.BackgroundColor3 = Themes.White
                     circle.ZIndex = 888885
                     circle.Parent = TBtn
                     local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
 
                     favoriteViews[modName] = function(state)
                         circle.Position = state and UDim2.new(1,-19,0.5,-7) or UDim2.new(0,5,0.5,-7)
-                        TBtn.BackgroundColor3 = state and Themes.Action or Themes.Track
+                        Style.paint(TBtn,"BackgroundColor3",state and "Action" or "Track")
                     end
                     Runtime:Connect(TBtn.MouseButton1Click, function()
                         desc.set(not desc.get())
@@ -316,11 +316,11 @@
                         local ExtraBtn = Instance.new("TextButton")
                         ExtraBtn.Size = UDim2.new(0, 56, 0, 20)
                         ExtraBtn.Position = UDim2.new(1, -currOffset, 0.5, -10)
-                        ExtraBtn.BackgroundColor3 = Themes.Action
+                        Style.paint(ExtraBtn,"BackgroundColor3","Action")
                         ExtraBtn.Text = desc.extraBtnText
-                        ExtraBtn.Font = Enum.Font.GothamBold
-                        ExtraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                        ExtraBtn.TextSize = 10
+                        ExtraBtn.Font = Style.Font.Title
+                        ExtraBtn.TextColor3 = Themes.White
+                        ExtraBtn.TextSize = Style.Size.Micro
                         ExtraBtn.ZIndex = 888884
                         ExtraBtn.Parent = ItemFrame
                         local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 5); EBC.Parent = ExtraBtn
@@ -338,13 +338,13 @@
                         ExtraBtn2.Position = UDim2.new(1, -currOffset, 0.5, -10)
                         ExtraBtn2.BackgroundColor3 = Themes.Field
                         ExtraBtn2.Text = desc.extraBtn2Text
-                        ExtraBtn2.Font = Enum.Font.GothamBold
-                        ExtraBtn2.TextColor3 = Themes.Accent
-                        ExtraBtn2.TextSize = 10
+                        ExtraBtn2.Font = Style.Font.Title
+                        Style.paint(ExtraBtn2,"TextColor3","Accent")
+                        ExtraBtn2.TextSize = Style.Size.Micro
                         ExtraBtn2.ZIndex = 888884
                         ExtraBtn2.Parent = ItemFrame
                         local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 5); EBC2.Parent = ExtraBtn2
-                        local EBS2 = Instance.new("UIStroke"); EBS2.Color = Themes.Accent; EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
+                        local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                         Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                             pcall(desc.extraBtn2Callback, ExtraBtn2)
@@ -358,9 +358,9 @@
                     ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
-                    ItemLab.Font = Enum.Font.GothamMedium
+                    ItemLab.Font = Style.Font.Control
                     ItemLab.TextColor3 = Themes.Text
-                    ItemLab.TextSize = 12
+                    ItemLab.TextSize = Style.Size.Detail
                     ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                     ItemLab.ZIndex = 888883
                     ItemLab.Parent = ItemFrame
@@ -373,9 +373,9 @@
             EmptyLab.Text = "Nenhum mod favoritado ainda!\n(Clique com o Botão Direito em qualquer mod para favoritar)"
             EmptyLab.Size = UDim2.new(1, 0, 0, 80)
             EmptyLab.BackgroundTransparency = 1
-            EmptyLab.Font = Enum.Font.Gotham
+            EmptyLab.Font = Style.Font.Body
             EmptyLab.TextColor3 = Themes.TextDim
-            EmptyLab.TextSize = 12
+            EmptyLab.TextSize = Style.Size.Detail
             EmptyLab.TextWrapped = true
             EmptyLab.ZIndex = 888882
             EmptyLab.Parent = FavContent
@@ -394,23 +394,23 @@
     local ContextMenuFrame = Instance.new("Frame")
     ContextMenuFrame.Name = "ShiKopoContextMenu"
     ContextMenuFrame.Size = UDim2.new(0, 160, 0, 42)
-    ContextMenuFrame.BackgroundColor3 = Color3.fromRGB(26, 24, 34)
+    ContextMenuFrame.BackgroundColor3 = Themes.GroupDB
     ContextMenuFrame.BorderSizePixel = 0
     ContextMenuFrame.ZIndex = 999990
     ContextMenuFrame.Visible = false
     ContextMenuFrame.Parent = ScreenGui
 
-    local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0, 8); ContextCorner.Parent = ContextMenuFrame
-    local ContextStroke = Instance.new("UIStroke"); ContextStroke.Color = Themes.Accent; ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
+    local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ContextCorner.Parent = ContextMenuFrame
+    local ContextStroke = Instance.new("UIStroke"); Style.paint(ContextStroke,"Color","Accent"); ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
 
     local ContextLab = Instance.new("TextLabel")
     ContextLab.Text = "Favoritar"
     ContextLab.Size = UDim2.new(0, 95, 1, 0)
     ContextLab.Position = UDim2.new(0, 12, 0, 0)
     ContextLab.BackgroundTransparency = 1
-    ContextLab.Font = Enum.Font.GothamBold
+    ContextLab.Font = Style.Font.Title
     ContextLab.TextColor3 = Themes.Text
-    ContextLab.TextSize = 13
+    ContextLab.TextSize = Style.Size.Body
     ContextLab.TextXAlignment = Enum.TextXAlignment.Left
     ContextLab.ZIndex = 999991
     ContextLab.Parent = ContextMenuFrame
@@ -420,9 +420,9 @@
     StarBtn.Position = UDim2.new(1, -34, 0.5, -13)
     StarBtn.BackgroundTransparency = 1
     StarBtn.Text = "★"
-    StarBtn.Font = Enum.Font.GothamBold
+    StarBtn.Font = Style.Font.Title
     StarBtn.TextSize = 18
-    StarBtn.TextColor3 = Color3.fromRGB(140, 140, 150) -- Estrelinha cinza por padrão!
+    StarBtn.TextColor3 = Themes.TextDim -- Estrelinha cinza por padrão!
     StarBtn.ZIndex = 999991
     StarBtn.Parent = ContextMenuFrame
 
@@ -443,7 +443,7 @@
             local isFav = not (getgenv().FavoritedMods[currentSocketModName] or false)
             getgenv().FavoritedMods[currentSocketModName] = isFav
             
-            StarBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(140, 140, 150)
+            StarBtn.TextColor3 = isFav and Themes.Favorite or Themes.TextDim
             SaveFavoritesToFile()
             if FavHUDFrame.Visible then RefreshFavHUD() end
 
@@ -489,7 +489,7 @@
         Runtime:Connect(SocketTrigger.MouseButton2Click, function()
             currentSocketModName = modName or "Mod"
             local isFav = getgenv().FavoritedMods[currentSocketModName] or false
-            StarBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(140, 140, 150)
+            StarBtn.TextColor3 = isFav and Themes.Favorite or Themes.TextDim
 
             local mousePos = UserInputService:GetMouseLocation()
             local origin = ScreenGui.AbsolutePosition

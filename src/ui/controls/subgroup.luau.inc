@@ -5,9 +5,9 @@
                     SLab.Size = UDim2.new(1, -70, 1, 0)
                     SLab.Position = UDim2.new(0, 10, 0, 0)
                     SLab.BackgroundTransparency = 1
-                    SLab.Font = Enum.Font.GothamMedium
+                    SLab.Font = Style.Font.Control
                     SLab.TextColor3 = Themes.Text
-                    SLab.TextSize = 13
+                    SLab.TextSize = Style.Size.Body
                     SLab.TextXAlignment = Enum.TextXAlignment.Left
                     SLab.ZIndex = 83
                     SLab.Parent = SFrame
@@ -57,23 +57,13 @@
 
                     local function updateSelection(roundVal)
                         isRoundState = roundVal
-                        if isRoundState then
-                            TweenService:Create(CircleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Accent}):Play()
-                            CircleStroke.Color = Themes.Accent
-                            CircleInner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-
-                            TweenService:Create(SquareBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Field}):Play()
-                            SquareStroke.Color = Color3.fromRGB(70, 70, 75)
-                            SquareInner.BackgroundColor3 = Color3.fromRGB(100, 100, 105)
-                        else
-                            TweenService:Create(SquareBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Accent}):Play()
-                            SquareStroke.Color = Themes.Accent
-                            SquareInner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-
-                            TweenService:Create(CircleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Field}):Play()
-                            CircleStroke.Color = Color3.fromRGB(70, 70, 75)
-                            CircleInner.BackgroundColor3 = Color3.fromRGB(100, 100, 105)
+                        local function paintChoice(button,stroke,inner,selected)
+                            Style.paint(button,"BackgroundColor3",selected and "Action" or "Field")
+                            Style.paint(stroke,"Color",selected and "Accent" or "Border")
+                            inner.BackgroundColor3 = selected and Themes.White or Themes.Track
                         end
+                        paintChoice(CircleBtn,CircleStroke,CircleInner,isRoundState)
+                        paintChoice(SquareBtn,SquareStroke,SquareInner,not isRoundState)
                         Runtime:Try("interface", scallback, isRoundState)
                     end
 
@@ -103,9 +93,9 @@
                     STLab.Position = UDim2.new(0, 10, 0, 0)
                     STLab.BackgroundTransparency = 1
                     STLab.TextWrapped = true
-                    STLab.Font = Enum.Font.GothamMedium
+                    STLab.Font = Style.Font.Control
                     STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = 13
+                    STLab.TextSize = Style.Size.Body
                     STLab.TextXAlignment = Enum.TextXAlignment.Left
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
@@ -113,7 +103,7 @@
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.BackgroundColor3 = sdefault and Themes.Action or Themes.Track
+                    Style.paint(STBtn,"BackgroundColor3",sdefault and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
@@ -122,7 +112,7 @@
                     local scircle = Instance.new("Frame")
                     scircle.Size = UDim2.new(0, 16, 0, 16)
                     scircle.Position = sdefault and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    scircle.BackgroundColor3 = Themes.White
                     scircle.ZIndex = 84
                     scircle.Parent = STBtn
                     local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
@@ -134,13 +124,13 @@
                         Set = function(val)
                             local previousState=senabled
                             senabled = val
-                            TweenService:Create(scircle, TweenInfo.new(0.2), {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            TweenService:Create(STBtn, TweenInfo.new(0.2), {BackgroundColor3 = senabled and Themes.Action or Themes.Track}):Play()
+                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             local ok,err=Runtime:Try("interface",scallback,senabled)
                             if not ok then
                                 senabled=previousState
                                 scircle.Position=senabled and UDim2.new(1,-20,0.5,-8) or UDim2.new(0,4,0.5,-8)
-                                STBtn.BackgroundColor3=senabled and Themes.Action or Themes.Track
+                                Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                                 return false,err
                             end
                         end
@@ -158,9 +148,9 @@
                     STLab.Position = UDim2.new(0, 10, 0, 0)
                     STLab.BackgroundTransparency = 1
                     STLab.TextWrapped = true
-                    STLab.Font = Enum.Font.GothamMedium
+                    STLab.Font = Style.Font.Control
                     STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = 13
+                    STLab.TextSize = Style.Size.Body
                     STLab.TextXAlignment = Enum.TextXAlignment.Left
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
@@ -183,7 +173,7 @@
 
                     local FillBar = Instance.new("Frame")
                     FillBar.Size = UDim2.new(initialProgress, 0, 1, 0)
-                    FillBar.BackgroundColor3 = Themes.Accent
+                    Style.paint(FillBar,"BackgroundColor3","Accent")
                     FillBar.BorderSizePixel = 0
                     FillBar.ZIndex = 84
                     FillBar.Parent = sliderRail(BarTrack)
@@ -197,7 +187,7 @@
                     KnobCircle.ZIndex = 85
                     KnobCircle.Parent = BarTrack
                     local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(1, 0); KC.Parent = KnobCircle
-                    local KS = Instance.new("UIStroke"); KS.Color = Themes.Accent; KS.Thickness = 2; KS.Parent = KnobCircle
+                    local KS = Instance.new("UIStroke"); Style.paint(KS,"Color","Accent"); KS.Thickness = 2; KS.Parent = KnobCircle
 
                     -- Lógica de arrasto do círculo na linha
                     local isDragging = false
@@ -241,7 +231,7 @@
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.BackgroundColor3 = sdefaultState and Themes.Action or Themes.Track
+                    Style.paint(STBtn,"BackgroundColor3",sdefaultState and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
@@ -250,7 +240,7 @@
                     local scircle = Instance.new("Frame")
                     scircle.Size = UDim2.new(0, 16, 0, 16)
                     scircle.Position = sdefaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    scircle.BackgroundColor3 = Themes.White
                     scircle.ZIndex = 84
                     scircle.Parent = STBtn
                     local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
@@ -272,8 +262,8 @@
                                 val=val.Enabled
                             end
                             senabled = val
-                            TweenService:Create(scircle, TweenInfo.new(0.2), {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            TweenService:Create(STBtn, TweenInfo.new(0.2), {BackgroundColor3 = senabled and Themes.Action or Themes.Track}):Play()
+                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             Runtime:Try("interface", scallbackToggle, senabled)
                         end
                     }
@@ -290,9 +280,9 @@
                     SILab.Position = UDim2.new(0, 10, 0, 0)
                     SILab.Size = UDim2.new(1, -110, 1, 0)
                     SILab.BackgroundTransparency = 1
-                    SILab.Font = Enum.Font.GothamMedium
+                    SILab.Font = Style.Font.Control
                     SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = 13
+                    SILab.TextSize = Style.Size.Body
                     SILab.TextXAlignment = Enum.TextXAlignment.Left
                     SILab.ZIndex = 83
                     SILab.Parent = SIFrame
@@ -302,14 +292,14 @@
                     STBox.Position = UDim2.new(1, -100, 0.5, -12)
                     STBox.BackgroundColor3 = Themes.Field
                     STBox.Text = tostring(sdefaultVal or 50) .. (sunitText and (" " .. sunitText) or "")
-                    STBox.Font = Enum.Font.GothamBold
-                    STBox.TextColor3 = Themes.Accent
-                    STBox.TextSize = 12
+                    STBox.Font = Style.Font.Title
+                    Style.paint(STBox,"TextColor3","Accent")
+                    STBox.TextSize = Style.Size.Detail
                     STBox.ClearTextOnFocus = false
                     STBox.ZIndex = 86
                     STBox.Parent = SIFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0, 6); STBC.Parent = STBox
-                    local STBS = Instance.new("UIStroke"); STBS.Color = Themes.Accent; STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
+                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0,Style.Radius.Control); STBC.Parent = STBox
+                    local STBS = Instance.new("UIStroke"); Style.paint(STBS,"Color","Accent"); STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
 
                     local scurrentValue = tonumber(sdefaultVal) or 50
 
@@ -355,9 +345,9 @@
                     StatusLab.Size = UDim2.new(1, -20, 0, 20)
                     StatusLab.Position = UDim2.new(0, 10, 0, 4)
                     StatusLab.BackgroundTransparency = 1
-                    StatusLab.Font = Enum.Font.GothamBold
-                    StatusLab.TextColor3 = Themes.Accent
-                    StatusLab.TextSize = 12
+                    StatusLab.Font = Style.Font.Title
+                    Style.paint(StatusLab,"TextColor3","Accent")
+                    StatusLab.TextSize = Style.Size.Detail
                     StatusLab.TextXAlignment = Enum.TextXAlignment.Left
                     StatusLab.ZIndex = 84
                     StatusLab.Parent = DisplayFrame
@@ -383,50 +373,50 @@
                     local M1Btn = Instance.new("TextButton")
                     M1Btn.Size = UDim2.new(1/3,-4,1,0)
                     M1Btn.Position = UDim2.new(0/3,2,0,0)
-                    M1Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M1Btn,"BackgroundColor3","Selected")
                     M1Btn.Text = "M1\n(Esq)"
-                    M1Btn.Font = Enum.Font.GothamBold
-                    M1Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M1Btn.TextSize = 12
+                    M1Btn.Font = Style.Font.Title
+                    M1Btn.TextColor3 = Themes.White
+                    M1Btn.TextSize = Style.Size.Detail
                     M1Btn.ZIndex = 85
                     M1Btn.Parent = MouseFrame
-                    local M1C = Instance.new("UICorner"); M1C.CornerRadius = UDim.new(0,6); M1C.Parent = M1Btn
+                    local M1C = Instance.new("UICorner"); M1C.CornerRadius = UDim.new(0,Style.Radius.Control); M1C.Parent = M1Btn
 
                     -- Botão Mouse Direito (M2)
                     local M2Btn = Instance.new("TextButton")
                     M2Btn.Size = UDim2.new(1/3,-4,1,0)
                     M2Btn.Position = UDim2.new(2/3,2,0,0)
-                    M2Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M2Btn,"BackgroundColor3","Selected")
                     M2Btn.Text = "M2\n(Dir)"
-                    M2Btn.Font = Enum.Font.GothamBold
-                    M2Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M2Btn.TextSize = 12
+                    M2Btn.Font = Style.Font.Title
+                    M2Btn.TextColor3 = Themes.White
+                    M2Btn.TextSize = Style.Size.Detail
                     M2Btn.ZIndex = 85
                     M2Btn.Parent = MouseFrame
-                    local M2C = Instance.new("UICorner"); M2C.CornerRadius = UDim.new(0,6); M2C.Parent = M2Btn
+                    local M2C = Instance.new("UICorner"); M2C.CornerRadius = UDim.new(0,Style.Radius.Control); M2C.Parent = M2Btn
 
                     -- Scroll / M3 (Meio)
                     local M3Btn = Instance.new("TextButton")
                     M3Btn.Size = UDim2.new(1/3,-4,1,0)
                     M3Btn.Position = UDim2.new(1/3,2,0,0)
-                    M3Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M3Btn,"BackgroundColor3","Selected")
                     M3Btn.Text = "M3"
-                    M3Btn.Font = Enum.Font.GothamBold
-                    M3Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M3Btn.TextSize = 12
+                    M3Btn.Font = Style.Font.Title
+                    M3Btn.TextColor3 = Themes.White
+                    M3Btn.TextSize = Style.Size.Detail
                     M3Btn.ZIndex = 86
                     M3Btn.Parent = MouseFrame
-                    local M3C = Instance.new("UICorner"); M3C.CornerRadius = UDim.new(0,6); M3C.Parent = M3Btn
+                    local M3C = Instance.new("UICorner"); M3C.CornerRadius = UDim.new(0,Style.Radius.Control); M3C.Parent = M3Btn
 
                     -- TECLADO INTERATIVO (Inspirado nas imagens enviadas pelo usuário)
                     local KBFrame = Instance.new("Frame")
                     KBFrame.Size = UDim2.new(1,0,1,-56)
                     KBFrame.Position = UDim2.fromOffset(0,56)
-                    KBFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+                    KBFrame.BackgroundColor3 = Themes.Field
                     KBFrame.ZIndex = 84
                     KBFrame.Parent = Container
-                    local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0, 8); KBC.Parent = KBFrame
-                    local KBS = Instance.new("UIStroke"); KBS.Color = Color3.fromRGB(50, 50, 60); KBS.Thickness = 1; KBS.Parent = KBFrame
+                    local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Panel); KBC.Parent = KBFrame
+                    local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Border; KBS.Thickness = 1; KBS.Parent = KBFrame
 
                     local rows = {
                         {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
@@ -469,9 +459,9 @@
                             KBtn.Size = UDim2.new(kName == "Space" and 0.6 or 0.1, -3, 0, keyHeight)
                             KBtn.BackgroundColor3 = Themes.Field
                             KBtn.Text = kName
-                            KBtn.Font = Enum.Font.GothamBold
-                            KBtn.TextColor3 = Color3.fromRGB(230, 230, 240)
-                            KBtn.TextSize = 10
+                            KBtn.Font = Style.Font.Title
+                            KBtn.TextColor3 = Themes.Text
+                            KBtn.TextSize = Style.Size.Micro
                             KBtn.ZIndex = 86
                             KBtn.Parent = RowContainer
                             local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(0, 4); KC.Parent = KBtn
@@ -507,9 +497,9 @@
                     SSLab.Size = UDim2.new(1, -82, 0, 20)
                     SSLab.Position = UDim2.new(0, 10, 0, 5)
                     SSLab.BackgroundTransparency = 1
-                    SSLab.Font = Enum.Font.GothamMedium
+                    SSLab.Font = Style.Font.Control
                     SSLab.TextColor3 = Themes.Text
-                    SSLab.TextSize = 13
+                    SSLab.TextSize = Style.Size.Body
                     SSLab.TextXAlignment = Enum.TextXAlignment.Left
                     SSLab.ZIndex = 83
                     SSLab.Parent = SSFrame
@@ -520,9 +510,9 @@
                     SValLab.Size = UDim2.new(0, 60, 0, 20)
                     SValLab.Position = UDim2.new(1, -70, 0, 5)
                     SValLab.BackgroundTransparency = 1
-                    SValLab.Font = Enum.Font.Gotham
+                    SValLab.Font = Style.Font.Body
                     SValLab.TextColor3 = Themes.TextDim
-                    SValLab.TextSize = 12
+                    SValLab.TextSize = Style.Size.Detail
                     SValLab.TextXAlignment = Enum.TextXAlignment.Right
                     SValLab.ZIndex = 83
                     SValLab.Parent = SSFrame
@@ -538,7 +528,7 @@
 
                     local SFill = Instance.new("Frame")
                     SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
-                    SFill.BackgroundColor3 = Themes.Accent
+                    Style.paint(SFill,"BackgroundColor3","Accent")
                     SFill.ZIndex = 84
                     SFill.Parent = sliderRail(STrack)
                     local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
@@ -592,9 +582,9 @@
                     SDLab.Size = UDim2.new(1, -10, 0, 20)
                     SDLab.Position = UDim2.new(0, 10, 0, 5)
                     SDLab.BackgroundTransparency = 1
-                    SDLab.Font = Enum.Font.GothamMedium
+                    SDLab.Font = Style.Font.Control
                     SDLab.TextColor3 = Themes.Text
-                    SDLab.TextSize = 13
+                    SDLab.TextSize = Style.Size.Body
                     SDLab.TextXAlignment = Enum.TextXAlignment.Left
                     SDLab.ZIndex = 84
                     SDLab.Parent = SDFrame
@@ -606,8 +596,8 @@
                     SDropBtn.Position = UDim2.new(0, 10, 0, 25)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. tostring(scurrentOption)
-                    SDropBtn.Font = Enum.Font.Gotham
-                    SDropBtn.TextSize = 12
+                    SDropBtn.Font = Style.Font.Body
+                    SDropBtn.TextSize = Style.Size.Detail
                     SDropBtn.TextColor3 = Themes.TextDim
                     SDropBtn.TextXAlignment = Enum.TextXAlignment.Left
                     SDropBtn.ZIndex = 84
@@ -621,7 +611,7 @@
                     SArrow.Position = UDim2.new(1, 0, 0, 0)
                     SArrow.BackgroundTransparency = 1
                     SArrow.TextColor3 = Themes.TextDim
-                    SArrow.Font = Enum.Font.GothamBold
+                    SArrow.Font = Style.Font.Title
                     SArrow.ZIndex = 85
                     SArrow.Parent = SDropBtn
 
@@ -653,8 +643,8 @@
                             OptBtn.BackgroundTransparency = 1
                             OptBtn.Text = tostring(opt)
                             OptBtn.TextColor3 = Themes.TextDim
-                            OptBtn.Font = Enum.Font.Gotham
-                            OptBtn.TextSize = 12
+                            OptBtn.Font = Style.Font.Body
+                            OptBtn.TextSize = Style.Size.Detail
                             OptBtn.TextXAlignment = Enum.TextXAlignment.Left
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
@@ -666,7 +656,7 @@
                                 Runtime:Try("interface", scallback, opt)
                                 sIsOpen = false
                                 SListFrame.Visible = false
-                                TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                                TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                                 SDFrame.Size = UDim2.new(1,0,0,58)
                             end)
                         end
@@ -677,11 +667,11 @@
                         sIsOpen = not sIsOpen
                         if sIsOpen then
                             SListFrame.Visible = true
-                            TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 180}):Play()
+                            TweenService:Create(SArrow, Style.Motion, {Rotation = 180}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,162)
                         else
                             SListFrame.Visible = false
-                            TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                            TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,58)
                         end
                     end)
@@ -708,9 +698,9 @@
                     SILab.Size = UDim2.new(1, -10, 0, 20)
                     SILab.Position = UDim2.new(0, 10, 0, 5)
                     SILab.BackgroundTransparency = 1
-                    SILab.Font = Enum.Font.GothamMedium
+                    SILab.Font = Style.Font.Control
                     SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = 13
+                    SILab.TextSize = Style.Size.Body
                     SILab.TextXAlignment = Enum.TextXAlignment.Left
                     SILab.ZIndex = 84
                     SILab.Parent = SIFrame
@@ -721,8 +711,8 @@
                     SDropBtn.Position = UDim2.new(0, 10, 0, 25)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. sSelectedPlayer
-                    SDropBtn.Font = Enum.Font.Gotham
-                    SDropBtn.TextSize = 12
+                    SDropBtn.Font = Style.Font.Body
+                    SDropBtn.TextSize = Style.Size.Detail
                     SDropBtn.TextColor3 = Themes.TextDim
                     SDropBtn.TextXAlignment = Enum.TextXAlignment.Left
                     SDropBtn.ZIndex = 84
@@ -736,17 +726,17 @@
                     SDropArrow.Position = UDim2.new(1, 0, 0, 0)
                     SDropArrow.BackgroundTransparency = 1
                     SDropArrow.TextColor3 = Themes.TextDim
-                    SDropArrow.Font = Enum.Font.GothamBold
+                    SDropArrow.Font = Style.Font.Title
                     SDropArrow.ZIndex = 85
                     SDropArrow.Parent = SDropBtn
 
                     local SAddBtn = Instance.new("TextButton")
                     SAddBtn.Size = UDim2.fromOffset(88,28)
                     SAddBtn.Position = UDim2.new(1,-98,0,25)
-                    SAddBtn.BackgroundColor3 = Themes.Action
+                    Style.paint(SAddBtn,"BackgroundColor3","Action")
                     SAddBtn.Text = "Adicionar"
-                    SAddBtn.Font = Enum.Font.GothamBold
-                    SAddBtn.TextSize = 12
+                    SAddBtn.Font = Style.Font.Title
+                    SAddBtn.TextSize = Style.Size.Detail
                     SAddBtn.TextColor3 = Themes.Text
                     SAddBtn.ZIndex = 84
                     SAddBtn.Parent = SIFrame
@@ -792,8 +782,8 @@
                             Hint.BackgroundTransparency = 1
                             Hint.TextColor3 = Themes.TextDim
                             Hint.TextTransparency = 0
-                            Hint.Font = Enum.Font.Gotham
-                            Hint.TextSize = 12
+                            Hint.Font = Style.Font.Body
+                            Hint.TextSize = Style.Size.Detail
                             Hint.ZIndex = 85
                             Hint.Parent = SAddedList
                         else
@@ -810,8 +800,8 @@
                                 ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
                                 ItemLab.BackgroundTransparency = 1
                                 ItemLab.TextColor3 = Themes.TextDim
-                                ItemLab.Font = Enum.Font.Gotham
-                                ItemLab.TextSize = 12
+                                ItemLab.Font = Style.Font.Body
+                                ItemLab.TextSize = Style.Size.Detail
                                 ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                                 ItemLab.ZIndex = 86
                                 ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
@@ -822,9 +812,9 @@
                                 DelBtn.Size = UDim2.new(0, 24, 0, 24)
                                 DelBtn.Position = UDim2.new(1, -24, 0, 0)
                                 DelBtn.BackgroundTransparency = 1
-                                DelBtn.TextColor3 = Color3.fromRGB(200, 80, 80)
-                                DelBtn.Font = Enum.Font.GothamBold
-                                DelBtn.TextSize = 14
+                                DelBtn.TextColor3 = Themes.Danger
+                                DelBtn.Font = Style.Font.Title
+                                DelBtn.TextSize = Style.Size.Control
                                 DelBtn.ZIndex = 86
                                 DelBtn.Parent = ItemFrame
 
@@ -851,8 +841,8 @@
                                 B.Text = opt
                                 B.BackgroundTransparency = 1
                                 B.TextColor3 = Themes.TextDim
-                                B.Font = Enum.Font.Gotham
-                                B.TextSize = 12
+                                B.Font = Style.Font.Body
+                                B.TextSize = Style.Size.Detail
                                 B.TextXAlignment = Enum.TextXAlignment.Left
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
@@ -868,7 +858,7 @@
                                 end)
                             end
                             if #opts == 0 then
-                                local hint = label(SDList,"Empty","Sem opções disponíveis",12,Themes.TextDim)
+                                local hint = label(SDList,"Empty","Sem opções disponíveis",Style.Size.Detail,Themes.TextDim)
                                 hint.Size = UDim2.new(1,-10,0,28)
                                 hint.ZIndex = 91
                             end

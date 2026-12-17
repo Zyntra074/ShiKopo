@@ -34,8 +34,8 @@ do
             end
             
             if ClickTPPLButtonRef then
-                ClickTPPLButtonRef.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-                ClickTPPLButtonRef.TextColor3 = Themes.Accent
+                Style.paint(ClickTPPLButtonRef,"BackgroundColor3","Field")
+                Style.paint(ClickTPPLButtonRef,"TextColor3","Accent")
             end
         end
 
@@ -46,8 +46,8 @@ do
             ClickTPPLActive = true
             
             if btnRef then
-                btnRef.BackgroundColor3 = Themes.Accent
-                btnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
+                Style.paint(btnRef,"BackgroundColor3","Action")
+                Style.paint(btnRef,"TextColor3","Text")
             end
 
             -- 1. Fundo escuro na tela
@@ -103,8 +103,8 @@ do
                             local text = Instance.new("TextLabel")
                             text.Size = UDim2.new(1, 0, 1, 0)
                             text.BackgroundTransparency = 1
-                            text.Font = Enum.Font.GothamBold
-                            text.TextSize = 14
+                            text.Font = Style.Font.Title
+                            text.TextSize = Style.Size.Control
                             text.TextColor3 = teamColor
                             text.TextStrokeTransparency = 0
                             text.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)

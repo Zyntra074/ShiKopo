@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.2.1
+# Estado real do ShiKopo — 2.3.0
 
 Estrutura atualizada em 17/12/2026.
 
@@ -22,7 +22,13 @@ O estado acessível fica em getgenv().ShiKopoRuntime enquanto ativo. ShiKopoLoad
 
 MouseUnlocker, RespawnCore, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, HighAlertCore, MinimapCore e FreeShiftLockCore.
 
-A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse e mantém a barra lateral em todas as resoluções. Existem cinco abas e 53 controles persistidos, além de atalhos e tecla de cursor.
+A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse e mantém a barra lateral em todas as resoluções. Existem cinco abas e 54 controles persistidos, além de atalhos e tecla de cursor.
+
+## Fundação visual
+
+Em [config.luau.inc](../src/ui/config.luau.inc), Style define os papéis de texto, as medidas e as paletas. Use Style.paint para propriedades que alternam entre uma cor temática e uma neutra. A troca atualiza as propriedades registradas em uma tabela de chaves fracas. As transições de 150 ms animam posição, transparência ou rotação, evitando que uma animação restaure a cor anterior.
+
+O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas são segmentos locais em uma área de 18 × 18. A navegação lateral continua nesta fase.
 
 ## Situação das ações
 
@@ -34,15 +40,15 @@ A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa tecla
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-desktop/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2026-12-17-foundation/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.2.1 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.3.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-desktop/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2026-12-17-foundation/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

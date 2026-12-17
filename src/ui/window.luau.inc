@@ -54,7 +54,7 @@ function VoidLib:CreateWindow()
         local item = Instance.new("TextLabel")
         item.Name = name
         item.Text = text
-        item.Font = Enum.Font.GothamBold
+        item.Font = Style.Font.Title
         item.TextSize = size
         item.TextColor3 = color
         item.TextXAlignment = Enum.TextXAlignment.Left
@@ -165,7 +165,7 @@ function VoidLib:CreateWindow()
         local size = math.random(2, 5)
         Snow.Size = UDim2.new(0, size, 0, size)
         Snow.Position = UDim2.new(math.random(), 0, -0.1, 0)
-        Snow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Snow.BackgroundColor3 = Themes.White
         Snow.BackgroundTransparency = 0.4+math.random()*0.4
         Snow.BorderSizePixel = 0
         Snow.Parent = SnowContainer
@@ -206,21 +206,21 @@ function VoidLib:CreateWindow()
     ModalFrame.BorderSizePixel = 0
     ModalFrame.Parent = ModalOverlay
     local MCorner = Instance.new("UICorner"); MCorner.CornerRadius = UDim.new(0, 12); MCorner.Parent = ModalFrame
-    local MStroke = Instance.new("UIStroke"); MStroke.Color = Themes.Accent; MStroke.Thickness = 1; MStroke.Parent = ModalFrame
+    local MStroke = Instance.new("UIStroke"); Style.paint(MStroke,"Color","Accent"); MStroke.Thickness = 1; MStroke.Parent = ModalFrame
 
     local MTitle = Instance.new("TextLabel")
     MTitle.Text = "Bem-vindo ao ShiKopo"
-    MTitle.Font = Enum.Font.GothamBold
+    MTitle.Font = Style.Font.Title
     MTitle.TextSize = 20
-    MTitle.TextColor3 = Themes.Accent
+    Style.paint(MTitle,"TextColor3","Accent")
     MTitle.Size = UDim2.new(1, 0, 0, 50)
     MTitle.BackgroundTransparency = 1
     MTitle.Parent = ModalFrame
 
     local MDesc = Instance.new("TextLabel")
     MDesc.Text = "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
-    MDesc.Font = Enum.Font.Gotham
-    MDesc.TextSize = 14
+    MDesc.Font = Style.Font.Body
+    MDesc.TextSize = Style.Size.Control
     MDesc.TextColor3 = Themes.Text
     MDesc.Size = UDim2.new(1, -40, 0, 100)
     MDesc.Position = UDim2.new(0, 20, 0, 50)
@@ -230,14 +230,14 @@ function VoidLib:CreateWindow()
 
     local MBtn = Instance.new("TextButton")
     MBtn.Text = "ENTENDI"
-    MBtn.Font = Enum.Font.GothamBold
-    MBtn.TextSize = 14
+    MBtn.Font = Style.Font.Title
+    MBtn.TextSize = Style.Size.Control
     MBtn.TextColor3 = Themes.Text
-    MBtn.BackgroundColor3 = Themes.Action
+    Style.paint(MBtn,"BackgroundColor3","Action")
     MBtn.Size = UDim2.new(0, 120, 0, 35)
     MBtn.Position = UDim2.new(0.5, -60, 1, -50)
     MBtn.Parent = ModalFrame
-    local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0, 6); MBtnCorner.Parent = MBtn
+    local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0,Style.Radius.Control); MBtnCorner.Parent = MBtn
 
     Runtime:Connect(MBtn.MouseButton1Click, function()
         welcomed = true
@@ -247,21 +247,23 @@ function VoidLib:CreateWindow()
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
     local Brand = panel(Sidebar,"Brand",Themes.Action,8)
+    Style.paint(Brand,"BackgroundColor3","Action")
     Brand.Position = UDim2.fromOffset(16,18)
     Brand.Size = UDim2.fromOffset(32,32)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
+        Style.paint(slash,"BackgroundColor3",i==0 and "Text" or "Accent")
         slash.Position = UDim2.fromOffset(10+i*8,7)
         slash.Size = UDim2.fromOffset(4,18)
         slash.Rotation = 24
     end
-    local Title = label(Sidebar,"Title","  ShiKopo",19,Themes.Text)
+    local Title = label(Sidebar,"Title","  ShiKopo",Style.Size.Brand,Themes.Text)
     Title.Position = UDim2.fromOffset(49,8)
     Title.Size = UDim2.fromOffset(112,30)
-    local version = label(Sidebar,"Version","v" .. Runtime.Version,11,Themes.TextDim)
+    local version = label(Sidebar,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
     version.Position = UDim2.fromOffset(59,34)
     version.Size = UDim2.fromOffset(98,16)
-    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",10,Themes.TextDim)
+    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",Style.Size.Micro,Themes.TextDim)
     navTitle.Size = UDim2.fromOffset(120,18)
     navTitle.Position = UDim2.fromOffset(19,78)
     local TabContainer = panel(Sidebar,"Tabs",Themes.Sidebar)
@@ -275,12 +277,12 @@ function VoidLib:CreateWindow()
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
     Profile.Parent = Sidebar
-    local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0, 8); ProfCorner.Parent = Profile
+    local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ProfCorner.Parent = Profile
     
     local ProfImg = Instance.new("ImageLabel")
     ProfImg.Size = UDim2.new(0, 36, 0, 36)
     ProfImg.Position = UDim2.new(0, 7, 0.5, -18)
-    ProfImg.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    ProfImg.BackgroundColor3 = Themes.Field
     ProfImg.Parent = Profile
     local ImgCorner = Instance.new("UICorner"); ImgCorner.CornerRadius = UDim.new(1, 0); ImgCorner.Parent = ProfImg
     Runtime:Spawn(function()
@@ -293,8 +295,8 @@ function VoidLib:CreateWindow()
     ProfName.Size = UDim2.new(1, -55, 0.5, 0)
     ProfName.Position = UDim2.new(0, 50, 0, 5)
     ProfName.BackgroundTransparency = 1
-    ProfName.Font = Enum.Font.GothamBold
-    ProfName.TextSize = 12
+    ProfName.Font = Style.Font.Title
+    ProfName.TextSize = Style.Size.Detail
     ProfName.TextColor3 = Themes.Text
     ProfName.TextXAlignment = Enum.TextXAlignment.Left
     ProfName.TextTruncate = Enum.TextTruncate.AtEnd
@@ -305,8 +307,8 @@ function VoidLib:CreateWindow()
     ProfSub.Size = UDim2.new(1, -55, 0.5, 0)
     ProfSub.Position = UDim2.new(0, 50, 0.5, -2)
     ProfSub.BackgroundTransparency = 1
-    ProfSub.Font = Enum.Font.Gotham
-    ProfSub.TextSize = 10
+    ProfSub.Font = Style.Font.Body
+    ProfSub.TextSize = Style.Size.Micro
     ProfSub.TextColor3 = Themes.TextDim
     ProfSub.TextXAlignment = Enum.TextXAlignment.Left
     ProfSub.TextTruncate = Enum.TextTruncate.AtEnd
@@ -314,8 +316,9 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local heading = label(Main,"Section","",21,Themes.Text)
-    local count = label(Main,"GroupCount","",11,Themes.Accent)
+    local heading = label(Main,"Section","",Style.Size.Heading,Themes.Text)
+    local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
+    Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
     filter.Name = "Filter"
     filter.BackgroundColor3 = Themes.Element
@@ -326,25 +329,33 @@ function VoidLib:CreateWindow()
     filter.ClipsDescendants = true
     filter.TextTruncate = Enum.TextTruncate.AtEnd
     filter.ClearTextOnFocus = false
-    filter.Font = Enum.Font.GothamMedium
-    filter.TextSize = 13
+    filter.Font = Style.Font.Control
+    filter.TextSize = Style.Size.Body
     filter.Parent = Main
     local fc = Instance.new("UICorner")
-    fc.CornerRadius = UDim.new(0,8)
+    fc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     fc.Parent = filter
+    local focus = Instance.new("UIStroke")
+    focus.Name = "FocusRing"
+    focus.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    Style.paint(focus,"Color","Accent")
+    focus.Enabled = false
+    focus.Parent = filter
+    Runtime:Connect(filter.Focused,function() focus.Enabled = true end)
+    Runtime:Connect(filter.FocusLost,function() focus.Enabled = false end)
     local minimize = Instance.new("TextButton")
     minimize.Name = "Minimize"
     minimize.Text = "−"
-    minimize.Font = Enum.Font.GothamBold
-    minimize.TextSize = 21
+    minimize.Font = Style.Font.Title
+    minimize.TextSize = Style.Size.Heading
     minimize.TextColor3 = Themes.TextDim
     minimize.BackgroundColor3 = Themes.Element
     minimize.Size = UDim2.fromOffset(32,32)
     minimize.Parent = Main
     local mc = Instance.new("UICorner")
-    mc.CornerRadius = UDim.new(0,8)
+    mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     mc.Parent = minimize
-    local empty = label(Pages,"Empty","Nenhum grupo encontrado",14,Themes.TextDim)
+    local empty = label(Pages,"Empty","Nenhum grupo encontrado",Style.Size.Control,Themes.TextDim)
     empty.Position = UDim2.fromOffset(12,12)
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false

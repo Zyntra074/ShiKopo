@@ -15,9 +15,9 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==12)
-    assert(count(r.ConfigManager.Controls)==53)
+    assert(count(r.ConfigManager.Controls)==54)
     assert(#r.Errors==0)
-    for _,key in ipairs({"aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
+    for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
 test("Ocioso não executa jobs, raycasts, varreduras ou desenhos",function()
     local r=setup()
@@ -499,7 +499,7 @@ end)
 
 test("ShiKopo aparece no menu, boas-vindas e notificações",function()
     local r=setup()
-    assert(r.Version=="2.2.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.3.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local welcome,title=false,false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

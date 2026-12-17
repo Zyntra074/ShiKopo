@@ -21,9 +21,9 @@
                 TLab.Text = text
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
@@ -33,15 +33,15 @@
                     local ExtraBtn = Instance.new("TextButton")
                     ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
                     ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
-                    ExtraBtn.BackgroundColor3 = Themes.Action
+                    Style.paint(ExtraBtn,"BackgroundColor3","Action")
                     ExtraBtn.Text = extraBtnText
-                    ExtraBtn.Font = Enum.Font.GothamBold
-                    ExtraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    ExtraBtn.TextSize = 11
+                    ExtraBtn.Font = Style.Font.Title
+                    ExtraBtn.TextColor3 = Themes.White
+                    ExtraBtn.TextSize = Style.Size.Caption
                     ExtraBtn.ZIndex = 86
                     ExtraBtn.Parent = TFrame
-                    local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 6); EBC.Parent = ExtraBtn
-                    local EBS = Instance.new("UIStroke"); EBS.Color = Color3.fromRGB(255, 255, 255); EBS.Thickness = 1; EBS.Transparency = 0.8; EBS.Parent = ExtraBtn
+                    local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0,Style.Radius.Control); EBC.Parent = ExtraBtn
+                    local EBS = Instance.new("UIStroke"); EBS.Color = Themes.White; EBS.Thickness = 1; EBS.Transparency = 0.8; EBS.Parent = ExtraBtn
 
                     Runtime:Connect(ExtraBtn.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtnCallback)
@@ -55,13 +55,13 @@
                     ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
-                    ExtraBtn2.Font = Enum.Font.GothamBold
-                    ExtraBtn2.TextColor3 = Themes.Accent
-                    ExtraBtn2.TextSize = 11
+                    ExtraBtn2.Font = Style.Font.Title
+                    Style.paint(ExtraBtn2,"TextColor3","Accent")
+                    ExtraBtn2.TextSize = Style.Size.Caption
                     ExtraBtn2.ZIndex = 86
                     ExtraBtn2.Parent = TFrame
-                    local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 6); EBC2.Parent = ExtraBtn2
-                    local EBS2 = Instance.new("UIStroke"); EBS2.Color = Themes.Accent; EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
+                    local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0,Style.Radius.Control); EBC2.Parent = ExtraBtn2
+                    local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                     Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtn2Callback, ExtraBtn2)
@@ -76,7 +76,7 @@
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                TBtn.BackgroundColor3 = default and Themes.Action or Themes.Track
+                Style.paint(TBtn,"BackgroundColor3",default and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -85,7 +85,7 @@
                 local circle = Instance.new("Frame")
                 circle.Size = UDim2.new(0, 16, 0, 16)
                 circle.Position = default and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                circle.BackgroundColor3 = Themes.White
                 circle.ZIndex = 87
                 circle.Parent = TBtn
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
@@ -101,7 +101,7 @@
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = enabled and Themes.Accent or Themes.TextDim
+                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
 
@@ -130,12 +130,12 @@
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, TweenInfo.new(0.2), {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = enabled and Themes.Action or Themes.Track}):Play()
+                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
                         
                         if GearBtn then
-                            TweenService:Create(GearBtn, TweenInfo.new(0.2), {
-                                ImageColor3 = enabled and Themes.Accent or Themes.TextDim,
+                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
+                            TweenService:Create(GearBtn, Style.Motion, {
                                 ImageTransparency = enabled and 0 or 0.3
                             }):Play()
                         end
@@ -175,9 +175,9 @@
                 TFrame.Size = UDim2.new(1,0,0,44)
                 TLab.TextWrapped = true
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
@@ -185,16 +185,16 @@
                 KeyBtn.Size = UDim2.new(0, 54, 0, 24)
                 KeyBtn.TextTruncate = Enum.TextTruncate.AtEnd
                 KeyBtn.Position = UDim2.new(1, -rightOffset, 0.5, -12)
-                KeyBtn.BackgroundColor3 = Themes.Element
+                Style.paint(KeyBtn,"BackgroundColor3","Field")
                 local currentKey = defaultKey or Enum.KeyCode.E
                 KeyBtn.Text = FormatKeyName(currentKey)
-                KeyBtn.Font = Enum.Font.GothamBold
-                KeyBtn.TextColor3 = Themes.Text
-                KeyBtn.TextSize = 11
+                KeyBtn.Font = Style.Font.Title
+                Style.paint(KeyBtn,"TextColor3","Text")
+                KeyBtn.TextSize = Style.Size.Caption
                 KeyBtn.ZIndex = 86
                 KeyBtn.Parent = TFrame
-                local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0, 6); KBC.Parent = KeyBtn
-                local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Accent; KBS.Thickness = 1; KBS.Transparency = 0.5; KBS.Parent = KeyBtn
+                local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
+                local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Border; KBS.Thickness = 1; KBS.Transparency = 0.5; KBS.Parent = KeyBtn
 
                 local listening = false
                 Runtime:Connect(KeyBtn.MouseButton1Click, function()
@@ -203,7 +203,7 @@
                     getgenv().IsBindingKey=true
                     listening = true
                     KeyBtn.Text = "..."
-                    KeyBtn.TextColor3 = Themes.Accent
+                    Style.paint(KeyBtn,"TextColor3","Accent")
                     
                     local conn
                     conn = Runtime:Connect(game:GetService("UserInputService").InputBegan, function(input, gpe)
@@ -218,7 +218,7 @@
                             end
                             listening = false
                             getgenv().IsBindingKey=false
-                            KeyBtn.TextColor3 = Themes.Text
+                            Style.paint(KeyBtn,"TextColor3","Text")
                             Runtime:Disconnect(conn)
                         elseif input.UserInputType == Enum.UserInputType.MouseButton1 
                             or input.UserInputType == Enum.UserInputType.MouseButton2 
@@ -228,7 +228,7 @@
                             Runtime:Try("interface", keybindCallback, currentKey)
                             listening = false
                             getgenv().IsBindingKey=false
-                            KeyBtn.TextColor3 = Themes.Text
+                            Style.paint(KeyBtn,"TextColor3","Text")
                             Runtime:Disconnect(conn)
                         end
                     end)
@@ -237,7 +237,7 @@
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                TBtn.BackgroundColor3 = defaultState and Themes.Action or Themes.Track
+                Style.paint(TBtn,"BackgroundColor3",defaultState and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -246,7 +246,7 @@
                 local circle = Instance.new("Frame")
                 circle.Size = UDim2.new(0, 16, 0, 16)
                 circle.Position = defaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                circle.BackgroundColor3 = Themes.White
                 circle.ZIndex = 87
                 circle.Parent = TBtn
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
@@ -262,7 +262,7 @@
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = enabled and Themes.Accent or Themes.TextDim
+                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
 
@@ -289,11 +289,11 @@
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, TweenInfo.new(0.2), {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = enabled and Themes.Action or Themes.Track}):Play()
+                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
                         if GearBtn then
-                            TweenService:Create(GearBtn, TweenInfo.new(0.2), {
-                                ImageColor3 = enabled and Themes.Accent or Themes.TextDim,
+                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
+                            TweenService:Create(GearBtn, Style.Motion, {
                                 ImageTransparency = enabled and 0 or 0.3
                             }):Play()
                         end
@@ -329,9 +329,9 @@
                 SLab.Size = UDim2.new(1, -82, 0, 20)
                 SLab.Position = UDim2.new(0, 10, 0, 5)
                 SLab.BackgroundTransparency = 1
-                SLab.Font = Enum.Font.GothamMedium
+                SLab.Font = Style.Font.Control
                 SLab.TextColor3 = Themes.Text
-                SLab.TextSize = 13
+                SLab.TextSize = Style.Size.Body
                 SLab.TextXAlignment = Enum.TextXAlignment.Left
                 SLab.Parent = SFrame
                 
@@ -342,9 +342,9 @@
                 ValLab.Size = UDim2.new(0, 60, 0, 20) -- Maintained size increase for dual values
                 ValLab.Position = UDim2.new(1, -70, 0, 5)
                 ValLab.BackgroundTransparency = 1
-                ValLab.Font = Enum.Font.Gotham
+                ValLab.Font = Style.Font.Body
                 ValLab.TextColor3 = Themes.TextDim
-                ValLab.TextSize = 12
+                ValLab.TextSize = Style.Size.Detail
                 ValLab.TextXAlignment = Enum.TextXAlignment.Right
                 ValLab.Parent = SFrame
                 
@@ -358,7 +358,7 @@
                 
                 local Fill = Instance.new("Frame")
                 Fill.Size = UDim2.new((default - min)/(max - min), 0, 1, 0)
-                Fill.BackgroundColor3 = Themes.Accent
+                Style.paint(Fill,"BackgroundColor3","Accent")
                 Fill.Parent = sliderRail(Track)
                 local FC = Instance.new("UICorner"); FC.CornerRadius = UDim.new(1, 0); FC.Parent = Fill
                 
@@ -418,9 +418,9 @@
                 ILab.Position = UDim2.new(0, 10, 0, 0)
                 ILab.Size = UDim2.new(1, -110, 1, 0)
                 ILab.BackgroundTransparency = 1
-                ILab.Font = Enum.Font.GothamMedium
+                ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = 13
+                ILab.TextSize = Style.Size.Body
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -429,14 +429,14 @@
                 TBox.Position = UDim2.new(1, -100, 0.5, -12)
                 TBox.BackgroundColor3 = Themes.Field
                 TBox.Text = tostring(defaultVal or 50) .. (unitText and (" " .. unitText) or "")
-                TBox.Font = Enum.Font.GothamBold
-                TBox.TextColor3 = Themes.Accent
-                TBox.TextSize = 12
+                TBox.Font = Style.Font.Title
+                Style.paint(TBox,"TextColor3","Accent")
+                TBox.TextSize = Style.Size.Detail
                 TBox.ClearTextOnFocus = false
                 TBox.ZIndex = 86
                 TBox.Parent = IFrame
-                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(0, 6); TBC.Parent = TBox
-                local TBS = Instance.new("UIStroke"); TBS.Color = Themes.Accent; TBS.Thickness = 1; TBS.Transparency = 0.5; TBS.Parent = TBox
+                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(0,Style.Radius.Control); TBC.Parent = TBox
+                local TBS = Instance.new("UIStroke"); Style.paint(TBS,"Color","Accent"); TBS.Thickness = 1; TBS.Transparency = 0.5; TBS.Parent = TBox
 
                 local currentValue = tonumber(defaultVal) or 50
 
@@ -477,9 +477,9 @@
                 Btn.Text = text
                 Btn.Size = UDim2.new(1, 0, 1, 0)
                 Btn.BackgroundTransparency = 1
-                Btn.Font = Enum.Font.GothamBold
+                Btn.Font = Style.Font.Title
                 Btn.TextColor3 = Themes.Text
-                Btn.TextSize = 13
+                Btn.TextSize = Style.Size.Body
                 Btn.Parent = BFrame
                 Runtime:Connect(Btn.MouseButton1Click, callback)
                 return BFrame
@@ -497,24 +497,24 @@
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 10), 1, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = AFrame
                 
                 local ActionBtn = Instance.new("TextButton")
                 ActionBtn.Size = UDim2.new(0, 75, 0, 24)
                 ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -12)
-                ActionBtn.BackgroundColor3 = Themes.Action
+                Style.paint(ActionBtn,"BackgroundColor3","Action")
                 ActionBtn.Text = btnText or "Abrir"
-                ActionBtn.Font = Enum.Font.GothamBold
-                ActionBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                ActionBtn.TextSize = 12
+                ActionBtn.Font = Style.Font.Title
+                ActionBtn.TextColor3 = Themes.White
+                ActionBtn.TextSize = Style.Size.Detail
                 ActionBtn.ZIndex = 86
                 ActionBtn.Parent = AFrame
-                local ABC = Instance.new("UICorner"); ABC.CornerRadius = UDim.new(0, 6); ABC.Parent = ActionBtn
-                local ABS = Instance.new("UIStroke"); ABS.Color = Color3.fromRGB(255, 255, 255); ABS.Thickness = 1; ABS.Transparency = 0.8; ABS.Parent = ActionBtn
+                local ABC = Instance.new("UICorner"); ABC.CornerRadius = UDim.new(0,Style.Radius.Control); ABC.Parent = ActionBtn
+                local ABS = Instance.new("UIStroke"); ABS.Color = Themes.White; ABS.Thickness = 1; ABS.Transparency = 0.8; ABS.Parent = ActionBtn
 
                 Runtime:Connect(ActionBtn.MouseButton1Click, function()
                     Runtime:Try("interface", callback)
@@ -527,7 +527,7 @@
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = Themes.Accent
+                    Style.paint(GearBtn,"ImageColor3","Accent")
                     GearBtn.ImageTransparency = 0
                     GearBtn.Parent = AFrame
 
@@ -550,9 +550,9 @@
                 TLab.Size = UDim2.new(1, -100, 1, 0)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = BFrame
 
@@ -561,11 +561,11 @@
                 BindBtn.Text = FormatKeyName(currentKey)
                 BindBtn.Size = UDim2.new(0, 80, 0, 26)
                 BindBtn.Position = UDim2.new(1, -90, 0.5, -13)
-                BindBtn.BackgroundColor3 = Themes.Field
+                Style.paint(BindBtn,"BackgroundColor3","Field")
                 BindBtn.TextTruncate = Enum.TextTruncate.AtEnd
-                BindBtn.Font = Enum.Font.GothamBold
-                BindBtn.TextColor3 = Themes.Text
-                BindBtn.TextSize = 12
+                BindBtn.Font = Style.Font.Title
+                Style.paint(BindBtn,"TextColor3","Text")
+                BindBtn.TextSize = Style.Size.Detail
                 BindBtn.Parent = BFrame
                 local BBC = Instance.new("UICorner"); BBC.CornerRadius = UDim.new(0, 4); BBC.Parent = BindBtn
                 
@@ -577,7 +577,7 @@
                     if getgenv().IsBindingKey then return end
                     getgenv().IsBindingKey = true
                     BindBtn.Text = "..."
-                    BindBtn.TextColor3 = Themes.Accent
+                    Style.paint(BindBtn,"TextColor3","Accent")
                     
                     local conn
                     conn = Runtime:Connect(UserInputService.InputBegan, function(input)
@@ -590,7 +590,7 @@
                             else
                                 BindBtn.Text = FormatKeyName(currentKey)
                             end
-                            BindBtn.TextColor3 = Themes.Text
+                            Style.paint(BindBtn,"TextColor3","Text")
                             getgenv().IsBindingKey = false
                             Runtime:Disconnect(conn)
                         elseif input.UserInputType == Enum.UserInputType.MouseButton1 
@@ -598,7 +598,7 @@
                             or input.UserInputType == Enum.UserInputType.MouseButton3 then
                             -- O cursor usa apenas KeyCode. Um clique cancela a captura.
                             BindBtn.Text = FormatKeyName(currentKey)
-                            BindBtn.TextColor3 = Themes.Text
+                            Style.paint(BindBtn,"TextColor3","Text")
                             getgenv().IsBindingKey = false
                             Runtime:Disconnect(conn)
                         end
@@ -618,9 +618,9 @@
                 DLab.Size = UDim2.new(1, -10, 0, 20)
                 DLab.Position = UDim2.new(0, 10, 0, 5)
                 DLab.BackgroundTransparency = 1
-                DLab.Font = Enum.Font.GothamMedium
+                DLab.Font = Style.Font.Control
                 DLab.TextColor3 = Themes.Text
-                DLab.TextSize = 13
+                DLab.TextSize = Style.Size.Body
                 DLab.TextXAlignment = Enum.TextXAlignment.Left
                 DLab.Parent = DFrame
                 
@@ -631,8 +631,8 @@
                 DropBtn.Position = UDim2.new(0, 10, 0, 25)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. tostring(currentOption)
-                DropBtn.Font = Enum.Font.Gotham
-                DropBtn.TextSize = 12
+                DropBtn.Font = Style.Font.Body
+                DropBtn.TextSize = Style.Size.Detail
                 DropBtn.TextColor3 = Themes.TextDim
                 DropBtn.TextXAlignment = Enum.TextXAlignment.Left
                 fitDropdown(DropBtn)
@@ -645,7 +645,7 @@
                 Arrow.Position = UDim2.new(1, 0, 0, 0)
                 Arrow.BackgroundTransparency = 1
                 Arrow.TextColor3 = Themes.TextDim
-                Arrow.Font = Enum.Font.GothamBold
+                Arrow.Font = Style.Font.Title
                 Arrow.Parent = DropBtn
 
                 -- Container for list
@@ -697,8 +697,8 @@
                         OptBtn.BackgroundTransparency = 1
                         OptBtn.Text = tostring(opt)
                         OptBtn.TextColor3 = Themes.TextDim
-                        OptBtn.Font = Enum.Font.Gotham
-                        OptBtn.TextSize = 12
+                        OptBtn.Font = Style.Font.Body
+                        OptBtn.TextSize = Style.Size.Detail
                         OptBtn.TextXAlignment = Enum.TextXAlignment.Left
                         OptBtn.ZIndex = 11
                         OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
@@ -711,7 +711,7 @@
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                            TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                             DFrame.Size = UDim2.new(1,0,0,58)
                             
                         end)
@@ -723,11 +723,11 @@
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 180}):Play()
+                        TweenService:Create(Arrow, Style.Motion, {Rotation = 180}):Play()
                         DFrame.Size = UDim2.new(1,0,0,162)
                     else
                         ListFrame.Visible = false
-                        TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                        TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                         DFrame.Size = UDim2.new(1,0,0,58)
                     end
                 end)
@@ -752,9 +752,9 @@
                 ILab.Size = UDim2.new(1, -10, 0, 20)
                 ILab.Position = UDim2.new(0, 10, 0, 5)
                 ILab.BackgroundTransparency = 1
-                ILab.Font = Enum.Font.GothamMedium
+                ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = 13
+                ILab.TextSize = Style.Size.Body
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -765,8 +765,8 @@
                 DropBtn.Position = UDim2.new(0, 10, 0, 25)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. selectedPlayer
-                DropBtn.Font = Enum.Font.Gotham
-                DropBtn.TextSize = 12
+                DropBtn.Font = Style.Font.Body
+                DropBtn.TextSize = Style.Size.Detail
                 DropBtn.TextColor3 = Themes.TextDim
                 DropBtn.TextXAlignment = Enum.TextXAlignment.Left
                 fitDropdown(DropBtn)
@@ -779,17 +779,17 @@
                 DropArrow.Position = UDim2.new(1, 0, 0, 0)
                 DropArrow.BackgroundTransparency = 1
                 DropArrow.TextColor3 = Themes.TextDim
-                DropArrow.Font = Enum.Font.GothamBold
+                DropArrow.Font = Style.Font.Title
                 DropArrow.Parent = DropBtn
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
                 AddBtn.Size = UDim2.fromOffset(88,28)
                 AddBtn.Position = UDim2.new(1,-98,0,25)
-                AddBtn.BackgroundColor3 = Themes.Action
+                Style.paint(AddBtn,"BackgroundColor3","Action")
                 AddBtn.Text = "Adicionar"
-                AddBtn.Font = Enum.Font.GothamBold
-                AddBtn.TextSize = 12
+                AddBtn.Font = Style.Font.Title
+                AddBtn.TextSize = Style.Size.Detail
                 AddBtn.TextColor3 = Themes.Text
                 AddBtn.Parent = IFrame
                 local AC = Instance.new("UICorner"); AC.CornerRadius = UDim.new(0, 4); AC.Parent = AddBtn
@@ -837,8 +837,8 @@
                          Hint.BackgroundTransparency = 1
                          Hint.TextColor3 = Themes.TextDim
                          Hint.TextTransparency = 0
-                         Hint.Font = Enum.Font.Gotham
-                         Hint.TextSize = 12
+                         Hint.Font = Style.Font.Body
+                         Hint.TextSize = Style.Size.Detail
                          Hint.Parent = AddedList
                     else
                         for i, item in pairs(addedItems) do
@@ -853,8 +853,8 @@
                             ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
                             ItemLab.BackgroundTransparency = 1
                             ItemLab.TextColor3 = Themes.TextDim
-                            ItemLab.Font = Enum.Font.Gotham
-                            ItemLab.TextSize = 12
+                            ItemLab.Font = Style.Font.Body
+                            ItemLab.TextSize = Style.Size.Detail
                             ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                             ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                             ItemLab.Parent = ItemFrame
@@ -864,9 +864,9 @@
                             DelBtn.Size = UDim2.new(0, 24, 0, 24)
                             DelBtn.Position = UDim2.new(1, -24, 0, 0)
                             DelBtn.BackgroundTransparency = 1
-                            DelBtn.TextColor3 = Color3.fromRGB(200, 80, 80)
-                            DelBtn.Font = Enum.Font.GothamBold
-                            DelBtn.TextSize = 14
+                            DelBtn.TextColor3 = Themes.Danger
+                            DelBtn.Font = Style.Font.Title
+                            DelBtn.TextSize = Style.Size.Control
                             DelBtn.Parent = ItemFrame
                             
                             Runtime:Connect(DelBtn.MouseButton1Click, function()
@@ -896,8 +896,8 @@
                              B.Text = opt
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim
-                             B.Font = Enum.Font.Gotham
-                             B.TextSize = 12
+                             B.Font = Style.Font.Body
+                             B.TextSize = Style.Size.Detail
                              B.TextXAlignment = Enum.TextXAlignment.Left
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
@@ -918,8 +918,8 @@
                              B.Text = "Sem opções disponíveis"
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim
-                             B.Font = Enum.Font.Gotham
-                             B.TextSize = 12
+                             B.Font = Style.Font.Body
+                             B.TextSize = Style.Size.Detail
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
                          end

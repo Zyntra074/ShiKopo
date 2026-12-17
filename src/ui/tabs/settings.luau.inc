@@ -2,6 +2,10 @@
 do
     local Settings = Win:Tab("Configs")
 
+    local appearance = Settings:Group("Aparência")
+    local theme = appearance:Dropdown("Tema", Style.Names, Style.Names[1], Style.apply)
+    ConfigManager:Register("uiTheme", theme)
+
     local AccessGroup = Settings:Group("Acessibilidade")
     AccessGroup:ActionButton("Acesso Rápido (Favoritos)", "Abrir", function()
         if Win and Win.ToggleFavHUD then

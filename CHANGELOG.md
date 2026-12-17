@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 · 17/12/2026
+
+- Adicionada a seção Aparência em Configs. Iris, Jade e Rosa mudam os destaques do HUD e podem ser salvos na configuração.
+- Cinco ícones locais substituem a numeração das abas. A busca ganhou contorno de foco e os grupos têm marcadores de seção.
+- Unificadas a tipografia, as cores de estado e as transições de setas e interruptores. O teste de interface cobre a troca de tema e a leitura da configuração salva.
+
 ## 2.2.1 · 17/12/2026
 
 - Removidos o menu flutuante de toque, a navegação superior e os gestos para dispositivos móveis. O painel de favoritos continua disponível.

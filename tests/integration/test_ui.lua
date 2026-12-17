@@ -88,7 +88,7 @@ local function runUI(setup)
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     local pages={}
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,1,3,4,6}
+    local groups={3,1,3,4,7}
     for i,name in ipairs(tabs) do
         trigger(main,name)
         local page=matching(main,function(o)
@@ -103,7 +103,36 @@ local function runUI(setup)
         assert(count==groups[i],"Categorias em "..name..": "..count)
         for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
     end
-    print("[PASS] Cinco abas e 17 categorias")
+    print("[PASS] Cinco abas e 18 categorias")
+    do
+        local theme=controls.uiTheme
+        local nav=main.Sidebar.Tabs
+        local ring=main.Filter.FocusRing
+        assert(theme.Get()=="Iris" and not theme.Validate("invalid") and not ring.Enabled)
+        main.Filter:CaptureFocus()
+        assert(ring.Enabled)
+        local initial=nav.Configs.Indicator.BackgroundColor3
+        local inactive=nav.Local.Index.Segment.BackgroundColor3
+        nav.Local.MouseEnter:Fire()
+        assert(nav.Local.BackgroundTransparency==0)
+        theme.Set("Jade")
+        local accent=main.GroupCount.TextColor3
+        assert(initial~=accent and accent==nav.Configs.Index.Segment.BackgroundColor3)
+        assert(accent==ring.Color and accent==pages[5]["Aparência"].Marker.BackgroundColor3)
+        assert(inactive==nav.Local.Index.Segment.BackgroundColor3 and main.Filter:IsFocused())
+        nav.Local.MouseLeave:Fire()
+        assert(nav.Local.BackgroundTransparency==1 and visible(pages[5]))
+        main.Filter:ReleaseFocus()
+        assert(not ring.Enabled)
+        theme.Set("Rosa")
+        assert(main.GroupCount.TextColor3~=accent)
+        assert(r.ConfigManager:Save())
+        theme.Set("Jade")
+        assert(r.ConfigManager:Load() and theme.Get()=="Rosa")
+        theme.Set("Iris")
+        assert(r.ConfigManager:Save())
+        print("[PASS] Três temas, ícones, hover, foco e recuperação do tema salvo")
+    end
     local function testList(c,k)
         local add=find(c.Frame,"Adicionar")
         local drop=find(c.Frame,"Selecionar...")
@@ -554,7 +583,7 @@ local function runUI(setup)
     search.Text="[%"
     assert(main.Pages.Empty.Visible and main.GroupCount.Text=="0 grupos")
     trigger(main,"Configs")
-    assert(search.Text=="" and not main.Pages.Empty.Visible and main.GroupCount.Text=="6 grupos")
+    assert(search.Text=="" and not main.Pages.Empty.Visible and main.GroupCount.Text=="7 grupos")
     local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
     click(gear[1])
     click(gear[2])

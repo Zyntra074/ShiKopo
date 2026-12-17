@@ -8,20 +8,60 @@ local function Notify(msg)
     end)
 end
 
-local Themes = {
-    Background = Color3.fromHex("#10121B"),
-    Sidebar = Color3.fromHex("#171A26"),
-    GroupDB = Color3.fromHex("#1B1F2E"),
-    Element = Color3.fromHex("#24293A"),
-    Field = Color3.fromHex("#33394F"),
-    Border = Color3.fromHex("#373E54"),
-    Track = Color3.fromHex("#707994"),
-    Selected = Color3.fromHex("#373054"),
-    Accent = Color3.fromHex("#BDAAFF"),
-    Action = Color3.fromHex("#7049CE"),
-    Text = Color3.fromHex("#F4F5FC"),
-    TextDim = Color3.fromHex("#BEC5DC"),
+-- Shared desktop styles. Only explicit roles change when switching palettes.
+local Style = {
+    Font = {Body=Enum.Font.Gotham, Control=Enum.Font.GothamMedium, Title=Enum.Font.GothamBold},
+    Size = {Micro=10, Caption=11, Detail=12, Body=13, Control=14, Brand=19, Heading=21},
+    Radius = {Panel=8, Control=5},
+    Gap = {Row=2, Section=12, Inset=8, Header=36},
+    Motion = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Names = {"Iris", "Jade", "Rosa"},
+    Palettes = {
+        Iris = {Accent="#B8ACFF", Action="#6649C5", Selected="#302949", Hover="#252236"},
+        Jade = {Accent="#72E4C6", Action="#116F60", Selected="#183D37", Hover="#192E2C"},
+        Rosa = {Accent="#FFA9CB", Action="#AB346A", Selected="#472338", Hover="#32202C"},
+    },
+    Bindings = setmetatable({}, {__mode="k"}),
 }
+local Themes = {
+    Background = Color3.fromHex("#101115"),
+    Sidebar = Color3.fromHex("#15161B"),
+    GroupDB = Color3.fromHex("#1A1B21"),
+    Element = Color3.fromHex("#1E2027"),
+    Field = Color3.fromHex("#2B2D37"),
+    Border = Color3.fromHex("#32343F"),
+    Track = Color3.fromHex("#626778"),
+    Text = Color3.fromHex("#F5F5FA"),
+    White = Color3.fromHex("#FFFFFF"),
+    Danger = Color3.fromHex("#FF8999"),
+    DangerSurface = Color3.fromHex("#40212B"),
+    Favorite = Color3.fromHex("#FFD66B"),
+    TextDim = Color3.fromHex("#B1B4C4"),
+}
+
+function Style.paint(node, property, role)
+    local roles = Style.Bindings[node]
+    if Style.Palettes.Iris[role] then
+        roles = roles or {}
+        Style.Bindings[node] = roles
+        roles[property] = role
+    elseif roles then
+        roles[property] = nil
+    end
+    node[property] = Themes[role]
+end
+
+function Style.apply(name)
+    for role,hex in pairs(Style.Palettes[name]) do
+        Themes[role] = Color3.fromHex(hex)
+    end
+    for node,roles in pairs(Style.Bindings) do
+        if node.Parent then
+            for property,role in pairs(roles) do node[property] = Themes[role] end
+        end
+    end
+end
+Style.apply(Style.Names[1])
 
 local HttpService = game:GetService("HttpService")
 local FOLDER_NAME = "ShiKopo"

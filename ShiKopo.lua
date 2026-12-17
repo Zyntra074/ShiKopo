@@ -1,5 +1,5 @@
 -- ShiKopo.lua
--- Interface Moderna "Voidware Style" (Roxo/Dark)
+-- Interface desktop do ShiKopo
 -- Universal Hub
 
 local Players = game:GetService("Players")
@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.2.1", Alive = true, Initializing = true,
+    Version = "2.3.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2724,20 +2724,60 @@ local function Notify(msg)
     end)
 end
 
-local Themes = {
-    Background = Color3.fromHex("#10121B"),
-    Sidebar = Color3.fromHex("#171A26"),
-    GroupDB = Color3.fromHex("#1B1F2E"),
-    Element = Color3.fromHex("#24293A"),
-    Field = Color3.fromHex("#33394F"),
-    Border = Color3.fromHex("#373E54"),
-    Track = Color3.fromHex("#707994"),
-    Selected = Color3.fromHex("#373054"),
-    Accent = Color3.fromHex("#BDAAFF"),
-    Action = Color3.fromHex("#7049CE"),
-    Text = Color3.fromHex("#F4F5FC"),
-    TextDim = Color3.fromHex("#BEC5DC"),
+-- Shared desktop styles. Only explicit roles change when switching palettes.
+local Style = {
+    Font = {Body=Enum.Font.Gotham, Control=Enum.Font.GothamMedium, Title=Enum.Font.GothamBold},
+    Size = {Micro=10, Caption=11, Detail=12, Body=13, Control=14, Brand=19, Heading=21},
+    Radius = {Panel=8, Control=5},
+    Gap = {Row=2, Section=12, Inset=8, Header=36},
+    Motion = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Names = {"Iris", "Jade", "Rosa"},
+    Palettes = {
+        Iris = {Accent="#B8ACFF", Action="#6649C5", Selected="#302949", Hover="#252236"},
+        Jade = {Accent="#72E4C6", Action="#116F60", Selected="#183D37", Hover="#192E2C"},
+        Rosa = {Accent="#FFA9CB", Action="#AB346A", Selected="#472338", Hover="#32202C"},
+    },
+    Bindings = setmetatable({}, {__mode="k"}),
 }
+local Themes = {
+    Background = Color3.fromHex("#101115"),
+    Sidebar = Color3.fromHex("#15161B"),
+    GroupDB = Color3.fromHex("#1A1B21"),
+    Element = Color3.fromHex("#1E2027"),
+    Field = Color3.fromHex("#2B2D37"),
+    Border = Color3.fromHex("#32343F"),
+    Track = Color3.fromHex("#626778"),
+    Text = Color3.fromHex("#F5F5FA"),
+    White = Color3.fromHex("#FFFFFF"),
+    Danger = Color3.fromHex("#FF8999"),
+    DangerSurface = Color3.fromHex("#40212B"),
+    Favorite = Color3.fromHex("#FFD66B"),
+    TextDim = Color3.fromHex("#B1B4C4"),
+}
+
+function Style.paint(node, property, role)
+    local roles = Style.Bindings[node]
+    if Style.Palettes.Iris[role] then
+        roles = roles or {}
+        Style.Bindings[node] = roles
+        roles[property] = role
+    elseif roles then
+        roles[property] = nil
+    end
+    node[property] = Themes[role]
+end
+
+function Style.apply(name)
+    for role,hex in pairs(Style.Palettes[name]) do
+        Themes[role] = Color3.fromHex(hex)
+    end
+    for node,roles in pairs(Style.Bindings) do
+        if node.Parent then
+            for property,role in pairs(roles) do node[property] = Themes[role] end
+        end
+    end
+end
+Style.apply(Style.Names[1])
 
 local HttpService = game:GetService("HttpService")
 local FOLDER_NAME = "ShiKopo"
@@ -3005,7 +3045,7 @@ function VoidLib:CreateWindow()
         local item = Instance.new("TextLabel")
         item.Name = name
         item.Text = text
-        item.Font = Enum.Font.GothamBold
+        item.Font = Style.Font.Title
         item.TextSize = size
         item.TextColor3 = color
         item.TextXAlignment = Enum.TextXAlignment.Left
@@ -3116,7 +3156,7 @@ function VoidLib:CreateWindow()
         local size = math.random(2, 5)
         Snow.Size = UDim2.new(0, size, 0, size)
         Snow.Position = UDim2.new(math.random(), 0, -0.1, 0)
-        Snow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Snow.BackgroundColor3 = Themes.White
         Snow.BackgroundTransparency = 0.4+math.random()*0.4
         Snow.BorderSizePixel = 0
         Snow.Parent = SnowContainer
@@ -3157,21 +3197,21 @@ function VoidLib:CreateWindow()
     ModalFrame.BorderSizePixel = 0
     ModalFrame.Parent = ModalOverlay
     local MCorner = Instance.new("UICorner"); MCorner.CornerRadius = UDim.new(0, 12); MCorner.Parent = ModalFrame
-    local MStroke = Instance.new("UIStroke"); MStroke.Color = Themes.Accent; MStroke.Thickness = 1; MStroke.Parent = ModalFrame
+    local MStroke = Instance.new("UIStroke"); Style.paint(MStroke,"Color","Accent"); MStroke.Thickness = 1; MStroke.Parent = ModalFrame
 
     local MTitle = Instance.new("TextLabel")
     MTitle.Text = "Bem-vindo ao ShiKopo"
-    MTitle.Font = Enum.Font.GothamBold
+    MTitle.Font = Style.Font.Title
     MTitle.TextSize = 20
-    MTitle.TextColor3 = Themes.Accent
+    Style.paint(MTitle,"TextColor3","Accent")
     MTitle.Size = UDim2.new(1, 0, 0, 50)
     MTitle.BackgroundTransparency = 1
     MTitle.Parent = ModalFrame
 
     local MDesc = Instance.new("TextLabel")
     MDesc.Text = "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
-    MDesc.Font = Enum.Font.Gotham
-    MDesc.TextSize = 14
+    MDesc.Font = Style.Font.Body
+    MDesc.TextSize = Style.Size.Control
     MDesc.TextColor3 = Themes.Text
     MDesc.Size = UDim2.new(1, -40, 0, 100)
     MDesc.Position = UDim2.new(0, 20, 0, 50)
@@ -3181,14 +3221,14 @@ function VoidLib:CreateWindow()
 
     local MBtn = Instance.new("TextButton")
     MBtn.Text = "ENTENDI"
-    MBtn.Font = Enum.Font.GothamBold
-    MBtn.TextSize = 14
+    MBtn.Font = Style.Font.Title
+    MBtn.TextSize = Style.Size.Control
     MBtn.TextColor3 = Themes.Text
-    MBtn.BackgroundColor3 = Themes.Action
+    Style.paint(MBtn,"BackgroundColor3","Action")
     MBtn.Size = UDim2.new(0, 120, 0, 35)
     MBtn.Position = UDim2.new(0.5, -60, 1, -50)
     MBtn.Parent = ModalFrame
-    local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0, 6); MBtnCorner.Parent = MBtn
+    local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0,Style.Radius.Control); MBtnCorner.Parent = MBtn
 
     Runtime:Connect(MBtn.MouseButton1Click, function()
         welcomed = true
@@ -3198,21 +3238,23 @@ function VoidLib:CreateWindow()
 
     local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
     local Brand = panel(Sidebar,"Brand",Themes.Action,8)
+    Style.paint(Brand,"BackgroundColor3","Action")
     Brand.Position = UDim2.fromOffset(16,18)
     Brand.Size = UDim2.fromOffset(32,32)
     for i=0,1 do
         local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
+        Style.paint(slash,"BackgroundColor3",i==0 and "Text" or "Accent")
         slash.Position = UDim2.fromOffset(10+i*8,7)
         slash.Size = UDim2.fromOffset(4,18)
         slash.Rotation = 24
     end
-    local Title = label(Sidebar,"Title","  ShiKopo",19,Themes.Text)
+    local Title = label(Sidebar,"Title","  ShiKopo",Style.Size.Brand,Themes.Text)
     Title.Position = UDim2.fromOffset(49,8)
     Title.Size = UDim2.fromOffset(112,30)
-    local version = label(Sidebar,"Version","v" .. Runtime.Version,11,Themes.TextDim)
+    local version = label(Sidebar,"Version","v" .. Runtime.Version,Style.Size.Caption,Themes.TextDim)
     version.Position = UDim2.fromOffset(59,34)
     version.Size = UDim2.fromOffset(98,16)
-    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",10,Themes.TextDim)
+    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",Style.Size.Micro,Themes.TextDim)
     navTitle.Size = UDim2.fromOffset(120,18)
     navTitle.Position = UDim2.fromOffset(19,78)
     local TabContainer = panel(Sidebar,"Tabs",Themes.Sidebar)
@@ -3226,12 +3268,12 @@ function VoidLib:CreateWindow()
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
     Profile.Parent = Sidebar
-    local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0, 8); ProfCorner.Parent = Profile
+    local ProfCorner = Instance.new("UICorner"); ProfCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ProfCorner.Parent = Profile
     
     local ProfImg = Instance.new("ImageLabel")
     ProfImg.Size = UDim2.new(0, 36, 0, 36)
     ProfImg.Position = UDim2.new(0, 7, 0.5, -18)
-    ProfImg.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    ProfImg.BackgroundColor3 = Themes.Field
     ProfImg.Parent = Profile
     local ImgCorner = Instance.new("UICorner"); ImgCorner.CornerRadius = UDim.new(1, 0); ImgCorner.Parent = ProfImg
     Runtime:Spawn(function()
@@ -3244,8 +3286,8 @@ function VoidLib:CreateWindow()
     ProfName.Size = UDim2.new(1, -55, 0.5, 0)
     ProfName.Position = UDim2.new(0, 50, 0, 5)
     ProfName.BackgroundTransparency = 1
-    ProfName.Font = Enum.Font.GothamBold
-    ProfName.TextSize = 12
+    ProfName.Font = Style.Font.Title
+    ProfName.TextSize = Style.Size.Detail
     ProfName.TextColor3 = Themes.Text
     ProfName.TextXAlignment = Enum.TextXAlignment.Left
     ProfName.TextTruncate = Enum.TextTruncate.AtEnd
@@ -3256,8 +3298,8 @@ function VoidLib:CreateWindow()
     ProfSub.Size = UDim2.new(1, -55, 0.5, 0)
     ProfSub.Position = UDim2.new(0, 50, 0.5, -2)
     ProfSub.BackgroundTransparency = 1
-    ProfSub.Font = Enum.Font.Gotham
-    ProfSub.TextSize = 10
+    ProfSub.Font = Style.Font.Body
+    ProfSub.TextSize = Style.Size.Micro
     ProfSub.TextColor3 = Themes.TextDim
     ProfSub.TextXAlignment = Enum.TextXAlignment.Left
     ProfSub.TextTruncate = Enum.TextTruncate.AtEnd
@@ -3265,8 +3307,9 @@ function VoidLib:CreateWindow()
 
     local Pages = panel(Main,"Pages",Themes.Background)
     local Window = {Tabs = {}}
-    local heading = label(Main,"Section","",21,Themes.Text)
-    local count = label(Main,"GroupCount","",11,Themes.Accent)
+    local heading = label(Main,"Section","",Style.Size.Heading,Themes.Text)
+    local count = label(Main,"GroupCount","",Style.Size.Caption,Themes.Accent)
+    Style.paint(count,"TextColor3","Accent")
     local filter = Instance.new("TextBox")
     filter.Name = "Filter"
     filter.BackgroundColor3 = Themes.Element
@@ -3277,25 +3320,33 @@ function VoidLib:CreateWindow()
     filter.ClipsDescendants = true
     filter.TextTruncate = Enum.TextTruncate.AtEnd
     filter.ClearTextOnFocus = false
-    filter.Font = Enum.Font.GothamMedium
-    filter.TextSize = 13
+    filter.Font = Style.Font.Control
+    filter.TextSize = Style.Size.Body
     filter.Parent = Main
     local fc = Instance.new("UICorner")
-    fc.CornerRadius = UDim.new(0,8)
+    fc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     fc.Parent = filter
+    local focus = Instance.new("UIStroke")
+    focus.Name = "FocusRing"
+    focus.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    Style.paint(focus,"Color","Accent")
+    focus.Enabled = false
+    focus.Parent = filter
+    Runtime:Connect(filter.Focused,function() focus.Enabled = true end)
+    Runtime:Connect(filter.FocusLost,function() focus.Enabled = false end)
     local minimize = Instance.new("TextButton")
     minimize.Name = "Minimize"
     minimize.Text = "−"
-    minimize.Font = Enum.Font.GothamBold
-    minimize.TextSize = 21
+    minimize.Font = Style.Font.Title
+    minimize.TextSize = Style.Size.Heading
     minimize.TextColor3 = Themes.TextDim
     minimize.BackgroundColor3 = Themes.Element
     minimize.Size = UDim2.fromOffset(32,32)
     minimize.Parent = Main
     local mc = Instance.new("UICorner")
-    mc.CornerRadius = UDim.new(0,8)
+    mc.CornerRadius = UDim.new(0,Style.Radius.Panel)
     mc.Parent = minimize
-    local empty = label(Pages,"Empty","Nenhum grupo encontrado",14,Themes.TextDim)
+    local empty = label(Pages,"Empty","Nenhum grupo encontrado",Style.Size.Control,Themes.TextDim)
     empty.Position = UDim2.fromOffset(12,12)
     empty.Size = UDim2.new(1,-24,0,32)
     empty.Visible = false
@@ -3403,7 +3454,7 @@ function VoidLib:CreateWindow()
     FavHUDFrame.Parent = ScreenGui
 
     local FavCorner = Instance.new("UICorner"); FavCorner.CornerRadius = UDim.new(0, 10); FavCorner.Parent = FavHUDFrame
-    local FavStroke = Instance.new("UIStroke"); FavStroke.Color = Themes.Accent; FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
+    local FavStroke = Instance.new("UIStroke"); Style.paint(FavStroke,"Color","Accent"); FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
 
     -- Header do HUD
     local FavHeader = Instance.new("Frame")
@@ -3419,9 +3470,9 @@ function VoidLib:CreateWindow()
 
     local FavTitle = Instance.new("TextLabel")
     FavTitle.Text = "★ Acesso Rápido (Favoritos)"
-    FavTitle.Font = Enum.Font.GothamBold
-    FavTitle.TextSize = 13
-    FavTitle.TextColor3 = Themes.Accent
+    FavTitle.Font = Style.Font.Title
+    FavTitle.TextSize = Style.Size.Body
+    Style.paint(FavTitle,"TextColor3","Accent")
     FavTitle.Size = UDim2.new(1, -50, 1, 0)
     FavTitle.Position = UDim2.new(0, 12, 0, 0)
     FavTitle.BackgroundTransparency = 1
@@ -3432,15 +3483,15 @@ function VoidLib:CreateWindow()
     -- Botão X de Fechar
     local FavCloseBtn = Instance.new("TextButton")
     FavCloseBtn.Text = "X"
-    FavCloseBtn.Font = Enum.Font.GothamBold
-    FavCloseBtn.TextSize = 12
-    FavCloseBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
-    FavCloseBtn.BackgroundColor3 = Color3.fromRGB(55, 25, 30)
+    FavCloseBtn.Font = Style.Font.Title
+    FavCloseBtn.TextSize = Style.Size.Detail
+    FavCloseBtn.TextColor3 = Themes.Danger
+    FavCloseBtn.BackgroundColor3 = Themes.DangerSurface
     FavCloseBtn.Size = UDim2.new(0, 22, 0, 22)
     FavCloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
     FavCloseBtn.ZIndex = 888883
     FavCloseBtn.Parent = FavHeader
-    local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0, 6); FCC.Parent = FavCloseBtn
+    local FCC = Instance.new("UICorner"); FCC.CornerRadius = UDim.new(0,Style.Radius.Control); FCC.Parent = FavCloseBtn
     Runtime:Connect(FavCloseBtn.MouseButton1Click, function() FavHUDFrame.Visible = false end)
 
     -- Container de Rolagem dos Elementos Favoritados
@@ -3450,7 +3501,7 @@ function VoidLib:CreateWindow()
     FavContent.BackgroundTransparency = 1
     FavContent.BorderSizePixel = 0
     FavContent.ScrollBarThickness = 2
-    FavContent.ScrollBarImageColor3 = Themes.Accent
+    Style.paint(FavContent,"ScrollBarImageColor3","Accent")
     FavContent.ZIndex = 888881
     FavContent.Parent = FavHUDFrame
 
@@ -3464,9 +3515,9 @@ function VoidLib:CreateWindow()
     -- 2 Rabiscos // no canto inferior direito para redimensionar
     local ResizeGrip = Instance.new("TextButton")
     ResizeGrip.Text = "//"
-    ResizeGrip.Font = Enum.Font.GothamBold
-    ResizeGrip.TextSize = 12
-    ResizeGrip.TextColor3 = Themes.Accent
+    ResizeGrip.Font = Style.Font.Title
+    ResizeGrip.TextSize = Style.Size.Detail
+    Style.paint(ResizeGrip,"TextColor3","Accent")
     ResizeGrip.Size = UDim2.new(0, 20, 0, 20)
     ResizeGrip.Position = UDim2.new(1, -20, 1, -20)
     ResizeGrip.BackgroundTransparency = 1
@@ -3533,7 +3584,7 @@ function VoidLib:CreateWindow()
                 ItemFrame.LayoutOrder = idx
                 ItemFrame.ZIndex = 888882
                 ItemFrame.Parent = FavContent
-                local IFC = Instance.new("UICorner"); IFC.CornerRadius = UDim.new(0, 6); IFC.Parent = ItemFrame
+                local IFC = Instance.new("UICorner"); IFC.CornerRadius = UDim.new(0,Style.Radius.Control); IFC.Parent = ItemFrame
 
                 local ModNameVal = Instance.new("StringValue")
                 ModNameVal.Name = "ModNameVal"
@@ -3561,7 +3612,7 @@ function VoidLib:CreateWindow()
                     if input.UserInputType == Enum.UserInputType.MouseButton1 then
                         isReordering = true
                         ItemFrame.ZIndex = 888890
-                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; stroke.Color = Themes.Accent; stroke.Thickness = 1.5; stroke.Parent = ItemFrame
+                        local stroke = Instance.new("UIStroke"); stroke.Name = "DragStroke"; Style.paint(stroke,"Color","Accent"); stroke.Thickness = 1.5; stroke.Parent = ItemFrame
                         
                         dragConn = Runtime:Connect(UserInputService.InputChanged, function(mInput)
                             if isReordering and mInput.UserInputType == Enum.UserInputType.MouseMovement then
@@ -3625,9 +3676,9 @@ function VoidLib:CreateWindow()
                     ItemLab.Size = UDim2.new(1, -(rightWidth + 10), 1, 0)
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
-                    ItemLab.Font = Enum.Font.GothamMedium
+                    ItemLab.Font = Style.Font.Control
                     ItemLab.TextColor3 = Themes.Text
-                    ItemLab.TextSize = 12
+                    ItemLab.TextSize = Style.Size.Detail
                     ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                     ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                     ItemLab.ZIndex = 888883
@@ -3640,7 +3691,7 @@ function VoidLib:CreateWindow()
                     TBtn.Size = UDim2.new(0, 36, 0, 24)
                     TBtn.Position = UDim2.new(1, -currOffset, 0.5, -12)
                     local isCurrentlyOn = desc.get()
-                    TBtn.BackgroundColor3 = isCurrentlyOn and Themes.Action or Themes.Track
+                    Style.paint(TBtn,"BackgroundColor3",isCurrentlyOn and "Action" or "Track")
                     TBtn.Text = ""
                     TBtn.ZIndex = 888884
                     TBtn.Parent = ItemFrame
@@ -3649,14 +3700,14 @@ function VoidLib:CreateWindow()
                     local circle = Instance.new("Frame")
                     circle.Size = UDim2.new(0, 14, 0, 14)
                     circle.Position = isCurrentlyOn and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 5, 0.5, -7)
-                    circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    circle.BackgroundColor3 = Themes.White
                     circle.ZIndex = 888885
                     circle.Parent = TBtn
                     local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
 
                     favoriteViews[modName] = function(state)
                         circle.Position = state and UDim2.new(1,-19,0.5,-7) or UDim2.new(0,5,0.5,-7)
-                        TBtn.BackgroundColor3 = state and Themes.Action or Themes.Track
+                        Style.paint(TBtn,"BackgroundColor3",state and "Action" or "Track")
                     end
                     Runtime:Connect(TBtn.MouseButton1Click, function()
                         desc.set(not desc.get())
@@ -3669,11 +3720,11 @@ function VoidLib:CreateWindow()
                         local ExtraBtn = Instance.new("TextButton")
                         ExtraBtn.Size = UDim2.new(0, 56, 0, 20)
                         ExtraBtn.Position = UDim2.new(1, -currOffset, 0.5, -10)
-                        ExtraBtn.BackgroundColor3 = Themes.Action
+                        Style.paint(ExtraBtn,"BackgroundColor3","Action")
                         ExtraBtn.Text = desc.extraBtnText
-                        ExtraBtn.Font = Enum.Font.GothamBold
-                        ExtraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                        ExtraBtn.TextSize = 10
+                        ExtraBtn.Font = Style.Font.Title
+                        ExtraBtn.TextColor3 = Themes.White
+                        ExtraBtn.TextSize = Style.Size.Micro
                         ExtraBtn.ZIndex = 888884
                         ExtraBtn.Parent = ItemFrame
                         local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 5); EBC.Parent = ExtraBtn
@@ -3691,13 +3742,13 @@ function VoidLib:CreateWindow()
                         ExtraBtn2.Position = UDim2.new(1, -currOffset, 0.5, -10)
                         ExtraBtn2.BackgroundColor3 = Themes.Field
                         ExtraBtn2.Text = desc.extraBtn2Text
-                        ExtraBtn2.Font = Enum.Font.GothamBold
-                        ExtraBtn2.TextColor3 = Themes.Accent
-                        ExtraBtn2.TextSize = 10
+                        ExtraBtn2.Font = Style.Font.Title
+                        Style.paint(ExtraBtn2,"TextColor3","Accent")
+                        ExtraBtn2.TextSize = Style.Size.Micro
                         ExtraBtn2.ZIndex = 888884
                         ExtraBtn2.Parent = ItemFrame
                         local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 5); EBC2.Parent = ExtraBtn2
-                        local EBS2 = Instance.new("UIStroke"); EBS2.Color = Themes.Accent; EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
+                        local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                         Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                             pcall(desc.extraBtn2Callback, ExtraBtn2)
@@ -3711,9 +3762,9 @@ function VoidLib:CreateWindow()
                     ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
-                    ItemLab.Font = Enum.Font.GothamMedium
+                    ItemLab.Font = Style.Font.Control
                     ItemLab.TextColor3 = Themes.Text
-                    ItemLab.TextSize = 12
+                    ItemLab.TextSize = Style.Size.Detail
                     ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                     ItemLab.ZIndex = 888883
                     ItemLab.Parent = ItemFrame
@@ -3726,9 +3777,9 @@ function VoidLib:CreateWindow()
             EmptyLab.Text = "Nenhum mod favoritado ainda!\n(Clique com o Botão Direito em qualquer mod para favoritar)"
             EmptyLab.Size = UDim2.new(1, 0, 0, 80)
             EmptyLab.BackgroundTransparency = 1
-            EmptyLab.Font = Enum.Font.Gotham
+            EmptyLab.Font = Style.Font.Body
             EmptyLab.TextColor3 = Themes.TextDim
-            EmptyLab.TextSize = 12
+            EmptyLab.TextSize = Style.Size.Detail
             EmptyLab.TextWrapped = true
             EmptyLab.ZIndex = 888882
             EmptyLab.Parent = FavContent
@@ -3747,23 +3798,23 @@ function VoidLib:CreateWindow()
     local ContextMenuFrame = Instance.new("Frame")
     ContextMenuFrame.Name = "ShiKopoContextMenu"
     ContextMenuFrame.Size = UDim2.new(0, 160, 0, 42)
-    ContextMenuFrame.BackgroundColor3 = Color3.fromRGB(26, 24, 34)
+    ContextMenuFrame.BackgroundColor3 = Themes.GroupDB
     ContextMenuFrame.BorderSizePixel = 0
     ContextMenuFrame.ZIndex = 999990
     ContextMenuFrame.Visible = false
     ContextMenuFrame.Parent = ScreenGui
 
-    local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0, 8); ContextCorner.Parent = ContextMenuFrame
-    local ContextStroke = Instance.new("UIStroke"); ContextStroke.Color = Themes.Accent; ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
+    local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ContextCorner.Parent = ContextMenuFrame
+    local ContextStroke = Instance.new("UIStroke"); Style.paint(ContextStroke,"Color","Accent"); ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
 
     local ContextLab = Instance.new("TextLabel")
     ContextLab.Text = "Favoritar"
     ContextLab.Size = UDim2.new(0, 95, 1, 0)
     ContextLab.Position = UDim2.new(0, 12, 0, 0)
     ContextLab.BackgroundTransparency = 1
-    ContextLab.Font = Enum.Font.GothamBold
+    ContextLab.Font = Style.Font.Title
     ContextLab.TextColor3 = Themes.Text
-    ContextLab.TextSize = 13
+    ContextLab.TextSize = Style.Size.Body
     ContextLab.TextXAlignment = Enum.TextXAlignment.Left
     ContextLab.ZIndex = 999991
     ContextLab.Parent = ContextMenuFrame
@@ -3773,9 +3824,9 @@ function VoidLib:CreateWindow()
     StarBtn.Position = UDim2.new(1, -34, 0.5, -13)
     StarBtn.BackgroundTransparency = 1
     StarBtn.Text = "★"
-    StarBtn.Font = Enum.Font.GothamBold
+    StarBtn.Font = Style.Font.Title
     StarBtn.TextSize = 18
-    StarBtn.TextColor3 = Color3.fromRGB(140, 140, 150) -- Estrelinha cinza por padrão!
+    StarBtn.TextColor3 = Themes.TextDim -- Estrelinha cinza por padrão!
     StarBtn.ZIndex = 999991
     StarBtn.Parent = ContextMenuFrame
 
@@ -3796,7 +3847,7 @@ function VoidLib:CreateWindow()
             local isFav = not (getgenv().FavoritedMods[currentSocketModName] or false)
             getgenv().FavoritedMods[currentSocketModName] = isFav
             
-            StarBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(140, 140, 150)
+            StarBtn.TextColor3 = isFav and Themes.Favorite or Themes.TextDim
             SaveFavoritesToFile()
             if FavHUDFrame.Visible then RefreshFavHUD() end
 
@@ -3842,7 +3893,7 @@ function VoidLib:CreateWindow()
         Runtime:Connect(SocketTrigger.MouseButton2Click, function()
             currentSocketModName = modName or "Mod"
             local isFav = getgenv().FavoritedMods[currentSocketModName] or false
-            StarBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(140, 140, 150)
+            StarBtn.TextColor3 = isFav and Themes.Favorite or Themes.TextDim
 
             local mousePos = UserInputService:GetMouseLocation()
             local origin = ScreenGui.AbsolutePosition
@@ -3891,7 +3942,7 @@ function VoidLib:CreateWindow()
     -- O tamanho real de UIListLayout pode mudar depois da criação dos itens.
     local function watchList(list, layout)
         list.ScrollBarThickness = 4
-        list.ScrollBarImageColor3 = Themes.Accent
+        Style.paint(list,"ScrollBarImageColor3","Accent")
         local function resize()
             list.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y+10)
         end
@@ -3924,28 +3975,59 @@ function VoidLib:CreateWindow()
         inset.Parent = button
     end
 
+    -- Segments in an 18 px square, independent of remote assets and glyph support.
+    -- Each segment stores x, y, width, height, optional radius and rotation.
+    local icons = {
+        Combate={{8,0,2,6},{8,12,2,6},{0,8,6,2},{12,8,6,2},{8,8,2,2}},
+        User={{6,1,6,6,3},{2,9,14,7,4}},
+        Visual={{1,4,7,2,1,-35},{10,4,7,2,1,35},{1,12,7,2,1,35},{10,12,7,2,1,-35},{6,6,6,6,3}},
+        Local={{1,1,7,7,2},{10,1,7,7,2},{1,10,7,7,2},{10,10,7,7,2}},
+        Configs={{1,2,16,2},{1,8,16,2},{1,14,16,2},{4,0,4,6},{10,6,4,6},{4,12,4,6}},
+    }
+    local function drawIcon(parent,name)
+        local icon = panel(parent,"Index",Themes.Element)
+        icon.BackgroundTransparency = 1
+        icon.Size = UDim2.fromOffset(18,18)
+        icon.Position = UDim2.new(0,-31,0.5,-9)
+        for _,p in ipairs(icons[name] or icons.Local) do
+            local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
+            part.Position = UDim2.fromOffset(p[1],p[2])
+            part.Size = UDim2.fromOffset(p[3],p[4])
+            part.Rotation = p[6] or 0
+        end
+        return icon
+    end
+
     function Window:Tab(name)
         local TabBtn = Instance.new("TextButton")
         TabBtn.Name = name
         TabBtn.Text = name
         TabBtn.Position = UDim2.fromOffset(0,#Window.Tabs*46)
         TabBtn.Size = UDim2.new(1,0,0,40)
-        TabBtn.TextSize = 14
+        TabBtn.TextSize = Style.Size.Control
         TabBtn.TextXAlignment = Enum.TextXAlignment.Left
-        TabBtn.Font = Enum.Font.GothamMedium
-        TabBtn.BackgroundColor3 = Themes.Selected
+        TabBtn.Font = Style.Font.Control
+        Style.paint(TabBtn,"BackgroundColor3","Selected")
         TabBtn.Parent = TabContainer
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0,44)
         pad.Parent = TabBtn
-        local index = label(TabBtn,"Index",string.format("%02d",#Window.Tabs+1),11,Themes.TextDim)
-        index.Position = UDim2.fromOffset(-30,0)
-        index.Size = UDim2.new(0,24,1,0)
+        local index = drawIcon(TabBtn,name)
+        TabBtn.AutoButtonColor = false
+        local function hover(active)
+            if Window.Active and Window.Active.Btn == TabBtn then return end
+            Style.paint(TabBtn,"BackgroundColor3",active and "Hover" or "Selected")
+            TabBtn.BackgroundTransparency = active and 0 or 1
+            TabBtn.TextColor3 = active and Themes.Text or Themes.TextDim
+        end
+        Runtime:Connect(TabBtn.MouseEnter,function() hover(true) end)
+        Runtime:Connect(TabBtn.MouseLeave,function() hover(false) end)
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
+        Style.paint(line,"BackgroundColor3","Accent")
         line.Size = UDim2.fromOffset(3,18)
         line.Position = UDim2.new(0,-44,0.5,-9)
         local TabCorner = Instance.new("UICorner")
-        TabCorner.CornerRadius = UDim.new(0,8)
+        TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
         TabCorner.Parent = TabBtn
 
         local TabPage = Instance.new("ScrollingFrame")
@@ -3954,13 +4036,13 @@ function VoidLib:CreateWindow()
         TabPage.BackgroundTransparency = 1
         TabPage.BorderSizePixel = 0
         TabPage.ScrollBarThickness = 4
-        TabPage.ScrollBarImageColor3 = Themes.Accent
+        Style.paint(TabPage,"ScrollBarImageColor3","Accent")
         TabPage.Visible = false
         TabPage.Name = name
         TabPage.Parent = Pages
         
         -- Fix Scrolling & Padding
-        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, 8); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
+        local layout = Instance.new("UIListLayout"); layout.Padding = UDim.new(0, Style.Gap.Section); layout.Parent = TabPage; layout.SortOrder = Enum.SortOrder.LayoutOrder
         local padding = Instance.new("UIPadding"); padding.PaddingTop = UDim.new(0, 2); padding.PaddingBottom = UDim.new(0, 10); padding.PaddingLeft = UDim.new(0, 2); padding.PaddingRight = UDim.new(0, 10); padding.Parent = TabPage
 
         -- Automatic Canvas Size
@@ -3980,7 +4062,10 @@ function VoidLib:CreateWindow()
                 t.Page.Visible = selected
                 t.Btn.BackgroundTransparency = selected and 0 or 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
-                t.Index.TextColor3 = selected and Themes.Accent or Themes.TextDim
+                Style.paint(t.Btn,"BackgroundColor3","Selected")
+                for _,part in ipairs(t.Index:GetChildren()) do
+                    Style.paint(part,"BackgroundColor3",selected and "Accent" or "TextDim")
+                end
                 t.Line.Visible = selected
             end
             filter.Text = ""
@@ -4001,32 +4086,36 @@ function VoidLib:CreateWindow()
             TabObj.Details[GroupFrame] = {}
             table.insert(TabObj.Groups,GroupFrame)
             if Window.Active == TabObj then applyFilter() end
-            local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0, 8); GC.Parent = GroupFrame
+            local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
             GTitle.Text = text
-            GTitle.Size = UDim2.new(1, -20, 0, 36)
-            GTitle.Position = UDim2.new(0, 14, 0, 0)
+            GTitle.Size = UDim2.new(1, -32, 0, Style.Gap.Header)
+            GTitle.Position = UDim2.fromOffset(23,0)
+            local marker = panel(GroupFrame,"Marker",Themes.Accent,2)
+            Style.paint(marker,"BackgroundColor3","Accent")
+            marker.Position = UDim2.fromOffset(10,12)
+            marker.Size = UDim2.fromOffset(4,12)
             GTitle.BackgroundTransparency = 1
-            GTitle.Font = Enum.Font.GothamBold
-            GTitle.TextSize = 13
-            GTitle.TextColor3 = Themes.Accent
+            GTitle.Font = Style.Font.Title
+            GTitle.TextSize = Style.Size.Body
+            GTitle.TextColor3 = Themes.Text
             GTitle.TextXAlignment = Enum.TextXAlignment.Left
             GTitle.Parent = GroupFrame
             
             local Container = Instance.new("Frame")
-            Container.Size = UDim2.new(1, -16, 0, 0)
-            Container.Position = UDim2.new(0, 8, 0, 36)
+            Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, 0)
+            Container.Position = UDim2.new(0, Style.Gap.Inset, 0, Style.Gap.Header)
             Container.BackgroundTransparency = 1
             Container.Parent = GroupFrame
             
-            local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, 5); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, Style.Gap.Row); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
             
             Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                 local newHeight = GLayout.AbsoluteContentSize.Y
-                Container.Size = UDim2.new(1, -16, 0, newHeight)
-                GroupFrame.Size = UDim2.new(1,0,0,newHeight + 44)
+                Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
+                GroupFrame.Size = UDim2.new(1,0,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
             end)
             
             local GroupObj = {ConfigPrefix=text}
@@ -4037,7 +4126,7 @@ function VoidLib:CreateWindow()
                 EFrame.Size = UDim2.new(1, 0, 0, 42)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
-                local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0, 6); EC.Parent = EFrame
+                local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
                 if modName then
                     AttachSocketInteractions(EFrame, modName)
                 end
@@ -4058,7 +4147,7 @@ function VoidLib:CreateWindow()
                 SubWindowFrame.Parent = ScreenGui
 
                 local SubCorner = Instance.new("UICorner"); SubCorner.CornerRadius = UDim.new(0, 10); SubCorner.Parent = SubWindowFrame
-                local SubStroke = Instance.new("UIStroke"); SubStroke.Color = Themes.Accent; SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
+                local SubStroke = Instance.new("UIStroke"); Style.paint(SubStroke,"Color","Accent"); SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
 
                 -- Header do Hub Secundário
                 local Header = Instance.new("Frame")
@@ -4077,15 +4166,15 @@ function VoidLib:CreateWindow()
                 GearIconHeader.Position = UDim2.new(0, 12, 0.5, -9)
                 GearIconHeader.BackgroundTransparency = 1
                 GearIconHeader.Image = "rbxassetid://6031280882"
-                GearIconHeader.ImageColor3 = Themes.Accent
+                Style.paint(GearIconHeader,"ImageColor3","Accent")
                 GearIconHeader.ZIndex = 82
                 GearIconHeader.Parent = Header
 
                 local SubTitle = Instance.new("TextLabel")
                 SubTitle.Text = titleText:gsub("^Configurações %- ", "")
                 SubTitle.TextTruncate = Enum.TextTruncate.AtEnd
-                SubTitle.Font = Enum.Font.GothamBold
-                SubTitle.TextSize = 13
+                SubTitle.Font = Style.Font.Title
+                SubTitle.TextSize = Style.Size.Body
                 SubTitle.TextColor3 = Themes.Text
                 SubTitle.Size = UDim2.new(1, -75, 1, 0)
                 SubTitle.Position = UDim2.new(0, 36, 0, 0)
@@ -4097,15 +4186,15 @@ function VoidLib:CreateWindow()
                 -- Botão X Vermelho de Fechar
                 local CloseBtn = Instance.new("TextButton")
                 CloseBtn.Text = "X"
-                CloseBtn.Font = Enum.Font.GothamBold
-                CloseBtn.TextSize = 12
-                CloseBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
-                CloseBtn.BackgroundColor3 = Color3.fromRGB(55, 25, 30)
+                CloseBtn.Font = Style.Font.Title
+                CloseBtn.TextSize = Style.Size.Detail
+                CloseBtn.TextColor3 = Themes.Danger
+                CloseBtn.BackgroundColor3 = Themes.DangerSurface
                 CloseBtn.Size = UDim2.new(0, 24, 0, 24)
                 CloseBtn.Position = UDim2.new(1, -32, 0.5, -12)
                 CloseBtn.ZIndex = 83
                 CloseBtn.Parent = Header
-                local CBCorner = Instance.new("UICorner"); CBCorner.CornerRadius = UDim.new(0, 6); CBCorner.Parent = CloseBtn
+                local CBCorner = Instance.new("UICorner"); CBCorner.CornerRadius = UDim.new(0,Style.Radius.Control); CBCorner.Parent = CloseBtn
 
                 Runtime:Connect(CloseBtn.MouseButton1Click, function()
                     SubWindowFrame.Visible = false
@@ -4118,7 +4207,7 @@ function VoidLib:CreateWindow()
                 SubContent.BackgroundTransparency = 1
                 SubContent.BorderSizePixel = 0
                 SubContent.ScrollBarThickness = 2
-                SubContent.ScrollBarImageColor3 = Themes.Accent
+                Style.paint(SubContent,"ScrollBarImageColor3","Accent")
                 SubContent.ZIndex = 81
                 SubContent.Parent = SubWindowFrame
 
@@ -4137,7 +4226,7 @@ function VoidLib:CreateWindow()
                     SEFrame.BackgroundColor3 = Themes.Element
                     SEFrame.ZIndex = 82
                     SEFrame.Parent = SubContent
-                    local SEC = Instance.new("UICorner"); SEC.CornerRadius = UDim.new(0, 6); SEC.Parent = SEFrame
+                    local SEC = Instance.new("UICorner"); SEC.CornerRadius = UDim.new(0,Style.Radius.Control); SEC.Parent = SEFrame
                     return SEFrame
                 end
 
@@ -4148,9 +4237,9 @@ function VoidLib:CreateWindow()
                     SLab.Size = UDim2.new(1, -70, 1, 0)
                     SLab.Position = UDim2.new(0, 10, 0, 0)
                     SLab.BackgroundTransparency = 1
-                    SLab.Font = Enum.Font.GothamMedium
+                    SLab.Font = Style.Font.Control
                     SLab.TextColor3 = Themes.Text
-                    SLab.TextSize = 13
+                    SLab.TextSize = Style.Size.Body
                     SLab.TextXAlignment = Enum.TextXAlignment.Left
                     SLab.ZIndex = 83
                     SLab.Parent = SFrame
@@ -4200,23 +4289,13 @@ function VoidLib:CreateWindow()
 
                     local function updateSelection(roundVal)
                         isRoundState = roundVal
-                        if isRoundState then
-                            TweenService:Create(CircleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Accent}):Play()
-                            CircleStroke.Color = Themes.Accent
-                            CircleInner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-
-                            TweenService:Create(SquareBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Field}):Play()
-                            SquareStroke.Color = Color3.fromRGB(70, 70, 75)
-                            SquareInner.BackgroundColor3 = Color3.fromRGB(100, 100, 105)
-                        else
-                            TweenService:Create(SquareBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Accent}):Play()
-                            SquareStroke.Color = Themes.Accent
-                            SquareInner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-
-                            TweenService:Create(CircleBtn, TweenInfo.new(0.2), {BackgroundColor3 = Themes.Field}):Play()
-                            CircleStroke.Color = Color3.fromRGB(70, 70, 75)
-                            CircleInner.BackgroundColor3 = Color3.fromRGB(100, 100, 105)
+                        local function paintChoice(button,stroke,inner,selected)
+                            Style.paint(button,"BackgroundColor3",selected and "Action" or "Field")
+                            Style.paint(stroke,"Color",selected and "Accent" or "Border")
+                            inner.BackgroundColor3 = selected and Themes.White or Themes.Track
                         end
+                        paintChoice(CircleBtn,CircleStroke,CircleInner,isRoundState)
+                        paintChoice(SquareBtn,SquareStroke,SquareInner,not isRoundState)
                         Runtime:Try("interface", scallback, isRoundState)
                     end
 
@@ -4246,9 +4325,9 @@ function VoidLib:CreateWindow()
                     STLab.Position = UDim2.new(0, 10, 0, 0)
                     STLab.BackgroundTransparency = 1
                     STLab.TextWrapped = true
-                    STLab.Font = Enum.Font.GothamMedium
+                    STLab.Font = Style.Font.Control
                     STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = 13
+                    STLab.TextSize = Style.Size.Body
                     STLab.TextXAlignment = Enum.TextXAlignment.Left
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
@@ -4256,7 +4335,7 @@ function VoidLib:CreateWindow()
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.BackgroundColor3 = sdefault and Themes.Action or Themes.Track
+                    Style.paint(STBtn,"BackgroundColor3",sdefault and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
@@ -4265,7 +4344,7 @@ function VoidLib:CreateWindow()
                     local scircle = Instance.new("Frame")
                     scircle.Size = UDim2.new(0, 16, 0, 16)
                     scircle.Position = sdefault and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    scircle.BackgroundColor3 = Themes.White
                     scircle.ZIndex = 84
                     scircle.Parent = STBtn
                     local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
@@ -4277,13 +4356,13 @@ function VoidLib:CreateWindow()
                         Set = function(val)
                             local previousState=senabled
                             senabled = val
-                            TweenService:Create(scircle, TweenInfo.new(0.2), {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            TweenService:Create(STBtn, TweenInfo.new(0.2), {BackgroundColor3 = senabled and Themes.Action or Themes.Track}):Play()
+                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             local ok,err=Runtime:Try("interface",scallback,senabled)
                             if not ok then
                                 senabled=previousState
                                 scircle.Position=senabled and UDim2.new(1,-20,0.5,-8) or UDim2.new(0,4,0.5,-8)
-                                STBtn.BackgroundColor3=senabled and Themes.Action or Themes.Track
+                                Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                                 return false,err
                             end
                         end
@@ -4301,9 +4380,9 @@ function VoidLib:CreateWindow()
                     STLab.Position = UDim2.new(0, 10, 0, 0)
                     STLab.BackgroundTransparency = 1
                     STLab.TextWrapped = true
-                    STLab.Font = Enum.Font.GothamMedium
+                    STLab.Font = Style.Font.Control
                     STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = 13
+                    STLab.TextSize = Style.Size.Body
                     STLab.TextXAlignment = Enum.TextXAlignment.Left
                     STLab.ZIndex = 83
                     STLab.Parent = STFrame
@@ -4326,7 +4405,7 @@ function VoidLib:CreateWindow()
 
                     local FillBar = Instance.new("Frame")
                     FillBar.Size = UDim2.new(initialProgress, 0, 1, 0)
-                    FillBar.BackgroundColor3 = Themes.Accent
+                    Style.paint(FillBar,"BackgroundColor3","Accent")
                     FillBar.BorderSizePixel = 0
                     FillBar.ZIndex = 84
                     FillBar.Parent = sliderRail(BarTrack)
@@ -4340,7 +4419,7 @@ function VoidLib:CreateWindow()
                     KnobCircle.ZIndex = 85
                     KnobCircle.Parent = BarTrack
                     local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(1, 0); KC.Parent = KnobCircle
-                    local KS = Instance.new("UIStroke"); KS.Color = Themes.Accent; KS.Thickness = 2; KS.Parent = KnobCircle
+                    local KS = Instance.new("UIStroke"); Style.paint(KS,"Color","Accent"); KS.Thickness = 2; KS.Parent = KnobCircle
 
                     -- Lógica de arrasto do círculo na linha
                     local isDragging = false
@@ -4384,7 +4463,7 @@ function VoidLib:CreateWindow()
                     local STBtn = Instance.new("TextButton")
                     STBtn.Size = UDim2.new(0, 40, 0, 24)
                     STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.BackgroundColor3 = sdefaultState and Themes.Action or Themes.Track
+                    Style.paint(STBtn,"BackgroundColor3",sdefaultState and "Action" or "Track")
                     STBtn.Text = ""
                     STBtn.ZIndex = 83
                     STBtn.Parent = STFrame
@@ -4393,7 +4472,7 @@ function VoidLib:CreateWindow()
                     local scircle = Instance.new("Frame")
                     scircle.Size = UDim2.new(0, 16, 0, 16)
                     scircle.Position = sdefaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                    scircle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                    scircle.BackgroundColor3 = Themes.White
                     scircle.ZIndex = 84
                     scircle.Parent = STBtn
                     local SCC = Instance.new("UICorner"); SCC.CornerRadius = UDim.new(1, 0); SCC.Parent = scircle
@@ -4415,8 +4494,8 @@ function VoidLib:CreateWindow()
                                 val=val.Enabled
                             end
                             senabled = val
-                            TweenService:Create(scircle, TweenInfo.new(0.2), {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                            TweenService:Create(STBtn, TweenInfo.new(0.2), {BackgroundColor3 = senabled and Themes.Action or Themes.Track}):Play()
+                            TweenService:Create(scircle, Style.Motion, {Position = senabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                            Style.paint(STBtn,"BackgroundColor3",senabled and "Action" or "Track")
                             Runtime:Try("interface", scallbackToggle, senabled)
                         end
                     }
@@ -4433,9 +4512,9 @@ function VoidLib:CreateWindow()
                     SILab.Position = UDim2.new(0, 10, 0, 0)
                     SILab.Size = UDim2.new(1, -110, 1, 0)
                     SILab.BackgroundTransparency = 1
-                    SILab.Font = Enum.Font.GothamMedium
+                    SILab.Font = Style.Font.Control
                     SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = 13
+                    SILab.TextSize = Style.Size.Body
                     SILab.TextXAlignment = Enum.TextXAlignment.Left
                     SILab.ZIndex = 83
                     SILab.Parent = SIFrame
@@ -4445,14 +4524,14 @@ function VoidLib:CreateWindow()
                     STBox.Position = UDim2.new(1, -100, 0.5, -12)
                     STBox.BackgroundColor3 = Themes.Field
                     STBox.Text = tostring(sdefaultVal or 50) .. (sunitText and (" " .. sunitText) or "")
-                    STBox.Font = Enum.Font.GothamBold
-                    STBox.TextColor3 = Themes.Accent
-                    STBox.TextSize = 12
+                    STBox.Font = Style.Font.Title
+                    Style.paint(STBox,"TextColor3","Accent")
+                    STBox.TextSize = Style.Size.Detail
                     STBox.ClearTextOnFocus = false
                     STBox.ZIndex = 86
                     STBox.Parent = SIFrame
-                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0, 6); STBC.Parent = STBox
-                    local STBS = Instance.new("UIStroke"); STBS.Color = Themes.Accent; STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
+                    local STBC = Instance.new("UICorner"); STBC.CornerRadius = UDim.new(0,Style.Radius.Control); STBC.Parent = STBox
+                    local STBS = Instance.new("UIStroke"); Style.paint(STBS,"Color","Accent"); STBS.Thickness = 1; STBS.Transparency = 0.5; STBS.Parent = STBox
 
                     local scurrentValue = tonumber(sdefaultVal) or 50
 
@@ -4498,9 +4577,9 @@ function VoidLib:CreateWindow()
                     StatusLab.Size = UDim2.new(1, -20, 0, 20)
                     StatusLab.Position = UDim2.new(0, 10, 0, 4)
                     StatusLab.BackgroundTransparency = 1
-                    StatusLab.Font = Enum.Font.GothamBold
-                    StatusLab.TextColor3 = Themes.Accent
-                    StatusLab.TextSize = 12
+                    StatusLab.Font = Style.Font.Title
+                    Style.paint(StatusLab,"TextColor3","Accent")
+                    StatusLab.TextSize = Style.Size.Detail
                     StatusLab.TextXAlignment = Enum.TextXAlignment.Left
                     StatusLab.ZIndex = 84
                     StatusLab.Parent = DisplayFrame
@@ -4526,50 +4605,50 @@ function VoidLib:CreateWindow()
                     local M1Btn = Instance.new("TextButton")
                     M1Btn.Size = UDim2.new(1/3,-4,1,0)
                     M1Btn.Position = UDim2.new(0/3,2,0,0)
-                    M1Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M1Btn,"BackgroundColor3","Selected")
                     M1Btn.Text = "M1\n(Esq)"
-                    M1Btn.Font = Enum.Font.GothamBold
-                    M1Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M1Btn.TextSize = 12
+                    M1Btn.Font = Style.Font.Title
+                    M1Btn.TextColor3 = Themes.White
+                    M1Btn.TextSize = Style.Size.Detail
                     M1Btn.ZIndex = 85
                     M1Btn.Parent = MouseFrame
-                    local M1C = Instance.new("UICorner"); M1C.CornerRadius = UDim.new(0,6); M1C.Parent = M1Btn
+                    local M1C = Instance.new("UICorner"); M1C.CornerRadius = UDim.new(0,Style.Radius.Control); M1C.Parent = M1Btn
 
                     -- Botão Mouse Direito (M2)
                     local M2Btn = Instance.new("TextButton")
                     M2Btn.Size = UDim2.new(1/3,-4,1,0)
                     M2Btn.Position = UDim2.new(2/3,2,0,0)
-                    M2Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M2Btn,"BackgroundColor3","Selected")
                     M2Btn.Text = "M2\n(Dir)"
-                    M2Btn.Font = Enum.Font.GothamBold
-                    M2Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M2Btn.TextSize = 12
+                    M2Btn.Font = Style.Font.Title
+                    M2Btn.TextColor3 = Themes.White
+                    M2Btn.TextSize = Style.Size.Detail
                     M2Btn.ZIndex = 85
                     M2Btn.Parent = MouseFrame
-                    local M2C = Instance.new("UICorner"); M2C.CornerRadius = UDim.new(0,6); M2C.Parent = M2Btn
+                    local M2C = Instance.new("UICorner"); M2C.CornerRadius = UDim.new(0,Style.Radius.Control); M2C.Parent = M2Btn
 
                     -- Scroll / M3 (Meio)
                     local M3Btn = Instance.new("TextButton")
                     M3Btn.Size = UDim2.new(1/3,-4,1,0)
                     M3Btn.Position = UDim2.new(1/3,2,0,0)
-                    M3Btn.BackgroundColor3 = Themes.Selected
+                    Style.paint(M3Btn,"BackgroundColor3","Selected")
                     M3Btn.Text = "M3"
-                    M3Btn.Font = Enum.Font.GothamBold
-                    M3Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    M3Btn.TextSize = 12
+                    M3Btn.Font = Style.Font.Title
+                    M3Btn.TextColor3 = Themes.White
+                    M3Btn.TextSize = Style.Size.Detail
                     M3Btn.ZIndex = 86
                     M3Btn.Parent = MouseFrame
-                    local M3C = Instance.new("UICorner"); M3C.CornerRadius = UDim.new(0,6); M3C.Parent = M3Btn
+                    local M3C = Instance.new("UICorner"); M3C.CornerRadius = UDim.new(0,Style.Radius.Control); M3C.Parent = M3Btn
 
                     -- TECLADO INTERATIVO (Inspirado nas imagens enviadas pelo usuário)
                     local KBFrame = Instance.new("Frame")
                     KBFrame.Size = UDim2.new(1,0,1,-56)
                     KBFrame.Position = UDim2.fromOffset(0,56)
-                    KBFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+                    KBFrame.BackgroundColor3 = Themes.Field
                     KBFrame.ZIndex = 84
                     KBFrame.Parent = Container
-                    local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0, 8); KBC.Parent = KBFrame
-                    local KBS = Instance.new("UIStroke"); KBS.Color = Color3.fromRGB(50, 50, 60); KBS.Thickness = 1; KBS.Parent = KBFrame
+                    local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Panel); KBC.Parent = KBFrame
+                    local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Border; KBS.Thickness = 1; KBS.Parent = KBFrame
 
                     local rows = {
                         {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
@@ -4612,9 +4691,9 @@ function VoidLib:CreateWindow()
                             KBtn.Size = UDim2.new(kName == "Space" and 0.6 or 0.1, -3, 0, keyHeight)
                             KBtn.BackgroundColor3 = Themes.Field
                             KBtn.Text = kName
-                            KBtn.Font = Enum.Font.GothamBold
-                            KBtn.TextColor3 = Color3.fromRGB(230, 230, 240)
-                            KBtn.TextSize = 10
+                            KBtn.Font = Style.Font.Title
+                            KBtn.TextColor3 = Themes.Text
+                            KBtn.TextSize = Style.Size.Micro
                             KBtn.ZIndex = 86
                             KBtn.Parent = RowContainer
                             local KC = Instance.new("UICorner"); KC.CornerRadius = UDim.new(0, 4); KC.Parent = KBtn
@@ -4650,9 +4729,9 @@ function VoidLib:CreateWindow()
                     SSLab.Size = UDim2.new(1, -82, 0, 20)
                     SSLab.Position = UDim2.new(0, 10, 0, 5)
                     SSLab.BackgroundTransparency = 1
-                    SSLab.Font = Enum.Font.GothamMedium
+                    SSLab.Font = Style.Font.Control
                     SSLab.TextColor3 = Themes.Text
-                    SSLab.TextSize = 13
+                    SSLab.TextSize = Style.Size.Body
                     SSLab.TextXAlignment = Enum.TextXAlignment.Left
                     SSLab.ZIndex = 83
                     SSLab.Parent = SSFrame
@@ -4663,9 +4742,9 @@ function VoidLib:CreateWindow()
                     SValLab.Size = UDim2.new(0, 60, 0, 20)
                     SValLab.Position = UDim2.new(1, -70, 0, 5)
                     SValLab.BackgroundTransparency = 1
-                    SValLab.Font = Enum.Font.Gotham
+                    SValLab.Font = Style.Font.Body
                     SValLab.TextColor3 = Themes.TextDim
-                    SValLab.TextSize = 12
+                    SValLab.TextSize = Style.Size.Detail
                     SValLab.TextXAlignment = Enum.TextXAlignment.Right
                     SValLab.ZIndex = 83
                     SValLab.Parent = SSFrame
@@ -4681,7 +4760,7 @@ function VoidLib:CreateWindow()
 
                     local SFill = Instance.new("Frame")
                     SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
-                    SFill.BackgroundColor3 = Themes.Accent
+                    Style.paint(SFill,"BackgroundColor3","Accent")
                     SFill.ZIndex = 84
                     SFill.Parent = sliderRail(STrack)
                     local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
@@ -4735,9 +4814,9 @@ function VoidLib:CreateWindow()
                     SDLab.Size = UDim2.new(1, -10, 0, 20)
                     SDLab.Position = UDim2.new(0, 10, 0, 5)
                     SDLab.BackgroundTransparency = 1
-                    SDLab.Font = Enum.Font.GothamMedium
+                    SDLab.Font = Style.Font.Control
                     SDLab.TextColor3 = Themes.Text
-                    SDLab.TextSize = 13
+                    SDLab.TextSize = Style.Size.Body
                     SDLab.TextXAlignment = Enum.TextXAlignment.Left
                     SDLab.ZIndex = 84
                     SDLab.Parent = SDFrame
@@ -4749,8 +4828,8 @@ function VoidLib:CreateWindow()
                     SDropBtn.Position = UDim2.new(0, 10, 0, 25)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. tostring(scurrentOption)
-                    SDropBtn.Font = Enum.Font.Gotham
-                    SDropBtn.TextSize = 12
+                    SDropBtn.Font = Style.Font.Body
+                    SDropBtn.TextSize = Style.Size.Detail
                     SDropBtn.TextColor3 = Themes.TextDim
                     SDropBtn.TextXAlignment = Enum.TextXAlignment.Left
                     SDropBtn.ZIndex = 84
@@ -4764,7 +4843,7 @@ function VoidLib:CreateWindow()
                     SArrow.Position = UDim2.new(1, 0, 0, 0)
                     SArrow.BackgroundTransparency = 1
                     SArrow.TextColor3 = Themes.TextDim
-                    SArrow.Font = Enum.Font.GothamBold
+                    SArrow.Font = Style.Font.Title
                     SArrow.ZIndex = 85
                     SArrow.Parent = SDropBtn
 
@@ -4796,8 +4875,8 @@ function VoidLib:CreateWindow()
                             OptBtn.BackgroundTransparency = 1
                             OptBtn.Text = tostring(opt)
                             OptBtn.TextColor3 = Themes.TextDim
-                            OptBtn.Font = Enum.Font.Gotham
-                            OptBtn.TextSize = 12
+                            OptBtn.Font = Style.Font.Body
+                            OptBtn.TextSize = Style.Size.Detail
                             OptBtn.TextXAlignment = Enum.TextXAlignment.Left
                             OptBtn.ZIndex = 87
                             OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4809,7 +4888,7 @@ function VoidLib:CreateWindow()
                                 Runtime:Try("interface", scallback, opt)
                                 sIsOpen = false
                                 SListFrame.Visible = false
-                                TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                                TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                                 SDFrame.Size = UDim2.new(1,0,0,58)
                             end)
                         end
@@ -4820,11 +4899,11 @@ function VoidLib:CreateWindow()
                         sIsOpen = not sIsOpen
                         if sIsOpen then
                             SListFrame.Visible = true
-                            TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 180}):Play()
+                            TweenService:Create(SArrow, Style.Motion, {Rotation = 180}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,162)
                         else
                             SListFrame.Visible = false
-                            TweenService:Create(SArrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                            TweenService:Create(SArrow, Style.Motion, {Rotation = 0}):Play()
                             SDFrame.Size = UDim2.new(1,0,0,58)
                         end
                     end)
@@ -4851,9 +4930,9 @@ function VoidLib:CreateWindow()
                     SILab.Size = UDim2.new(1, -10, 0, 20)
                     SILab.Position = UDim2.new(0, 10, 0, 5)
                     SILab.BackgroundTransparency = 1
-                    SILab.Font = Enum.Font.GothamMedium
+                    SILab.Font = Style.Font.Control
                     SILab.TextColor3 = Themes.Text
-                    SILab.TextSize = 13
+                    SILab.TextSize = Style.Size.Body
                     SILab.TextXAlignment = Enum.TextXAlignment.Left
                     SILab.ZIndex = 84
                     SILab.Parent = SIFrame
@@ -4864,8 +4943,8 @@ function VoidLib:CreateWindow()
                     SDropBtn.Position = UDim2.new(0, 10, 0, 25)
                     SDropBtn.BackgroundColor3 = Themes.Field
                     SDropBtn.Text = "   " .. sSelectedPlayer
-                    SDropBtn.Font = Enum.Font.Gotham
-                    SDropBtn.TextSize = 12
+                    SDropBtn.Font = Style.Font.Body
+                    SDropBtn.TextSize = Style.Size.Detail
                     SDropBtn.TextColor3 = Themes.TextDim
                     SDropBtn.TextXAlignment = Enum.TextXAlignment.Left
                     SDropBtn.ZIndex = 84
@@ -4879,17 +4958,17 @@ function VoidLib:CreateWindow()
                     SDropArrow.Position = UDim2.new(1, 0, 0, 0)
                     SDropArrow.BackgroundTransparency = 1
                     SDropArrow.TextColor3 = Themes.TextDim
-                    SDropArrow.Font = Enum.Font.GothamBold
+                    SDropArrow.Font = Style.Font.Title
                     SDropArrow.ZIndex = 85
                     SDropArrow.Parent = SDropBtn
 
                     local SAddBtn = Instance.new("TextButton")
                     SAddBtn.Size = UDim2.fromOffset(88,28)
                     SAddBtn.Position = UDim2.new(1,-98,0,25)
-                    SAddBtn.BackgroundColor3 = Themes.Action
+                    Style.paint(SAddBtn,"BackgroundColor3","Action")
                     SAddBtn.Text = "Adicionar"
-                    SAddBtn.Font = Enum.Font.GothamBold
-                    SAddBtn.TextSize = 12
+                    SAddBtn.Font = Style.Font.Title
+                    SAddBtn.TextSize = Style.Size.Detail
                     SAddBtn.TextColor3 = Themes.Text
                     SAddBtn.ZIndex = 84
                     SAddBtn.Parent = SIFrame
@@ -4935,8 +5014,8 @@ function VoidLib:CreateWindow()
                             Hint.BackgroundTransparency = 1
                             Hint.TextColor3 = Themes.TextDim
                             Hint.TextTransparency = 0
-                            Hint.Font = Enum.Font.Gotham
-                            Hint.TextSize = 12
+                            Hint.Font = Style.Font.Body
+                            Hint.TextSize = Style.Size.Detail
                             Hint.ZIndex = 85
                             Hint.Parent = SAddedList
                         else
@@ -4953,8 +5032,8 @@ function VoidLib:CreateWindow()
                                 ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
                                 ItemLab.BackgroundTransparency = 1
                                 ItemLab.TextColor3 = Themes.TextDim
-                                ItemLab.Font = Enum.Font.Gotham
-                                ItemLab.TextSize = 12
+                                ItemLab.Font = Style.Font.Body
+                                ItemLab.TextSize = Style.Size.Detail
                                 ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                                 ItemLab.ZIndex = 86
                                 ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4965,9 +5044,9 @@ function VoidLib:CreateWindow()
                                 DelBtn.Size = UDim2.new(0, 24, 0, 24)
                                 DelBtn.Position = UDim2.new(1, -24, 0, 0)
                                 DelBtn.BackgroundTransparency = 1
-                                DelBtn.TextColor3 = Color3.fromRGB(200, 80, 80)
-                                DelBtn.Font = Enum.Font.GothamBold
-                                DelBtn.TextSize = 14
+                                DelBtn.TextColor3 = Themes.Danger
+                                DelBtn.Font = Style.Font.Title
+                                DelBtn.TextSize = Style.Size.Control
                                 DelBtn.ZIndex = 86
                                 DelBtn.Parent = ItemFrame
 
@@ -4994,8 +5073,8 @@ function VoidLib:CreateWindow()
                                 B.Text = opt
                                 B.BackgroundTransparency = 1
                                 B.TextColor3 = Themes.TextDim
-                                B.Font = Enum.Font.Gotham
-                                B.TextSize = 12
+                                B.Font = Style.Font.Body
+                                B.TextSize = Style.Size.Detail
                                 B.TextXAlignment = Enum.TextXAlignment.Left
                                 B.ZIndex = 91
                                 B.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5011,7 +5090,7 @@ function VoidLib:CreateWindow()
                                 end)
                             end
                             if #opts == 0 then
-                                local hint = label(SDList,"Empty","Sem opções disponíveis",12,Themes.TextDim)
+                                local hint = label(SDList,"Empty","Sem opções disponíveis",Style.Size.Detail,Themes.TextDim)
                                 hint.Size = UDim2.new(1,-10,0,28)
                                 hint.ZIndex = 91
                             end
@@ -5063,9 +5142,9 @@ function VoidLib:CreateWindow()
                 TLab.Text = text
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
@@ -5075,15 +5154,15 @@ function VoidLib:CreateWindow()
                     local ExtraBtn = Instance.new("TextButton")
                     ExtraBtn.Size = UDim2.new(0, 70, 0, 24)
                     ExtraBtn.Position = UDim2.new(1, -(rightOffset + 78), 0.5, -12)
-                    ExtraBtn.BackgroundColor3 = Themes.Action
+                    Style.paint(ExtraBtn,"BackgroundColor3","Action")
                     ExtraBtn.Text = extraBtnText
-                    ExtraBtn.Font = Enum.Font.GothamBold
-                    ExtraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                    ExtraBtn.TextSize = 11
+                    ExtraBtn.Font = Style.Font.Title
+                    ExtraBtn.TextColor3 = Themes.White
+                    ExtraBtn.TextSize = Style.Size.Caption
                     ExtraBtn.ZIndex = 86
                     ExtraBtn.Parent = TFrame
-                    local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0, 6); EBC.Parent = ExtraBtn
-                    local EBS = Instance.new("UIStroke"); EBS.Color = Color3.fromRGB(255, 255, 255); EBS.Thickness = 1; EBS.Transparency = 0.8; EBS.Parent = ExtraBtn
+                    local EBC = Instance.new("UICorner"); EBC.CornerRadius = UDim.new(0,Style.Radius.Control); EBC.Parent = ExtraBtn
+                    local EBS = Instance.new("UIStroke"); EBS.Color = Themes.White; EBS.Thickness = 1; EBS.Transparency = 0.8; EBS.Parent = ExtraBtn
 
                     Runtime:Connect(ExtraBtn.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtnCallback)
@@ -5097,13 +5176,13 @@ function VoidLib:CreateWindow()
                     ExtraBtn2.Position = UDim2.new(1, -(rightOffset + totalExtraWidth + 92), 0.5, -12)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
                     ExtraBtn2.Text = extraBtn2Text
-                    ExtraBtn2.Font = Enum.Font.GothamBold
-                    ExtraBtn2.TextColor3 = Themes.Accent
-                    ExtraBtn2.TextSize = 11
+                    ExtraBtn2.Font = Style.Font.Title
+                    Style.paint(ExtraBtn2,"TextColor3","Accent")
+                    ExtraBtn2.TextSize = Style.Size.Caption
                     ExtraBtn2.ZIndex = 86
                     ExtraBtn2.Parent = TFrame
-                    local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0, 6); EBC2.Parent = ExtraBtn2
-                    local EBS2 = Instance.new("UIStroke"); EBS2.Color = Themes.Accent; EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
+                    local EBC2 = Instance.new("UICorner"); EBC2.CornerRadius = UDim.new(0,Style.Radius.Control); EBC2.Parent = ExtraBtn2
+                    local EBS2 = Instance.new("UIStroke"); Style.paint(EBS2,"Color","Accent"); EBS2.Thickness = 1; EBS2.Transparency = 0.6; EBS2.Parent = ExtraBtn2
 
                     Runtime:Connect(ExtraBtn2.MouseButton1Click, function()
                         Runtime:Try("interface", extraBtn2Callback, ExtraBtn2)
@@ -5118,7 +5197,7 @@ function VoidLib:CreateWindow()
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                TBtn.BackgroundColor3 = default and Themes.Action or Themes.Track
+                Style.paint(TBtn,"BackgroundColor3",default and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -5127,7 +5206,7 @@ function VoidLib:CreateWindow()
                 local circle = Instance.new("Frame")
                 circle.Size = UDim2.new(0, 16, 0, 16)
                 circle.Position = default and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                circle.BackgroundColor3 = Themes.White
                 circle.ZIndex = 87
                 circle.Parent = TBtn
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
@@ -5143,7 +5222,7 @@ function VoidLib:CreateWindow()
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = enabled and Themes.Accent or Themes.TextDim
+                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
 
@@ -5172,12 +5251,12 @@ function VoidLib:CreateWindow()
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, TweenInfo.new(0.2), {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = enabled and Themes.Action or Themes.Track}):Play()
+                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
                         
                         if GearBtn then
-                            TweenService:Create(GearBtn, TweenInfo.new(0.2), {
-                                ImageColor3 = enabled and Themes.Accent or Themes.TextDim,
+                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
+                            TweenService:Create(GearBtn, Style.Motion, {
                                 ImageTransparency = enabled and 0 or 0.3
                             }):Play()
                         end
@@ -5217,9 +5296,9 @@ function VoidLib:CreateWindow()
                 TFrame.Size = UDim2.new(1,0,0,44)
                 TLab.TextWrapped = true
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = TFrame
                 
@@ -5227,16 +5306,16 @@ function VoidLib:CreateWindow()
                 KeyBtn.Size = UDim2.new(0, 54, 0, 24)
                 KeyBtn.TextTruncate = Enum.TextTruncate.AtEnd
                 KeyBtn.Position = UDim2.new(1, -rightOffset, 0.5, -12)
-                KeyBtn.BackgroundColor3 = Themes.Element
+                Style.paint(KeyBtn,"BackgroundColor3","Field")
                 local currentKey = defaultKey or Enum.KeyCode.E
                 KeyBtn.Text = FormatKeyName(currentKey)
-                KeyBtn.Font = Enum.Font.GothamBold
-                KeyBtn.TextColor3 = Themes.Text
-                KeyBtn.TextSize = 11
+                KeyBtn.Font = Style.Font.Title
+                Style.paint(KeyBtn,"TextColor3","Text")
+                KeyBtn.TextSize = Style.Size.Caption
                 KeyBtn.ZIndex = 86
                 KeyBtn.Parent = TFrame
-                local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0, 6); KBC.Parent = KeyBtn
-                local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Accent; KBS.Thickness = 1; KBS.Transparency = 0.5; KBS.Parent = KeyBtn
+                local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
+                local KBS = Instance.new("UIStroke"); KBS.Color = Themes.Border; KBS.Thickness = 1; KBS.Transparency = 0.5; KBS.Parent = KeyBtn
 
                 local listening = false
                 Runtime:Connect(KeyBtn.MouseButton1Click, function()
@@ -5245,7 +5324,7 @@ function VoidLib:CreateWindow()
                     getgenv().IsBindingKey=true
                     listening = true
                     KeyBtn.Text = "..."
-                    KeyBtn.TextColor3 = Themes.Accent
+                    Style.paint(KeyBtn,"TextColor3","Accent")
                     
                     local conn
                     conn = Runtime:Connect(game:GetService("UserInputService").InputBegan, function(input, gpe)
@@ -5260,7 +5339,7 @@ function VoidLib:CreateWindow()
                             end
                             listening = false
                             getgenv().IsBindingKey=false
-                            KeyBtn.TextColor3 = Themes.Text
+                            Style.paint(KeyBtn,"TextColor3","Text")
                             Runtime:Disconnect(conn)
                         elseif input.UserInputType == Enum.UserInputType.MouseButton1 
                             or input.UserInputType == Enum.UserInputType.MouseButton2 
@@ -5270,7 +5349,7 @@ function VoidLib:CreateWindow()
                             Runtime:Try("interface", keybindCallback, currentKey)
                             listening = false
                             getgenv().IsBindingKey=false
-                            KeyBtn.TextColor3 = Themes.Text
+                            Style.paint(KeyBtn,"TextColor3","Text")
                             Runtime:Disconnect(conn)
                         end
                     end)
@@ -5279,7 +5358,7 @@ function VoidLib:CreateWindow()
                 local TBtn = Instance.new("TextButton")
                 TBtn.Size = UDim2.new(0, 40, 0, 24)
                 TBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                TBtn.BackgroundColor3 = defaultState and Themes.Action or Themes.Track
+                Style.paint(TBtn,"BackgroundColor3",defaultState and "Action" or "Track")
                 TBtn.Text = ""
                 TBtn.ZIndex = 86
                 TBtn.Parent = TFrame
@@ -5288,7 +5367,7 @@ function VoidLib:CreateWindow()
                 local circle = Instance.new("Frame")
                 circle.Size = UDim2.new(0, 16, 0, 16)
                 circle.Position = defaultState and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)
-                circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
+                circle.BackgroundColor3 = Themes.White
                 circle.ZIndex = 87
                 circle.Parent = TBtn
                 local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
@@ -5304,7 +5383,7 @@ function VoidLib:CreateWindow()
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = enabled and Themes.Accent or Themes.TextDim
+                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
                     GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
 
@@ -5331,11 +5410,11 @@ function VoidLib:CreateWindow()
                             return false,err
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
-                        TweenService:Create(circle, TweenInfo.new(0.2), {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
-                        TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = enabled and Themes.Action or Themes.Track}):Play()
+                        TweenService:Create(circle, Style.Motion, {Position = enabled and UDim2.new(1, -20, 0.5, -8) or UDim2.new(0, 4, 0.5, -8)}):Play()
+                        Style.paint(TBtn,"BackgroundColor3",enabled and "Action" or "Track")
                         if GearBtn then
-                            TweenService:Create(GearBtn, TweenInfo.new(0.2), {
-                                ImageColor3 = enabled and Themes.Accent or Themes.TextDim,
+                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
+                            TweenService:Create(GearBtn, Style.Motion, {
                                 ImageTransparency = enabled and 0 or 0.3
                             }):Play()
                         end
@@ -5371,9 +5450,9 @@ function VoidLib:CreateWindow()
                 SLab.Size = UDim2.new(1, -82, 0, 20)
                 SLab.Position = UDim2.new(0, 10, 0, 5)
                 SLab.BackgroundTransparency = 1
-                SLab.Font = Enum.Font.GothamMedium
+                SLab.Font = Style.Font.Control
                 SLab.TextColor3 = Themes.Text
-                SLab.TextSize = 13
+                SLab.TextSize = Style.Size.Body
                 SLab.TextXAlignment = Enum.TextXAlignment.Left
                 SLab.Parent = SFrame
                 
@@ -5384,9 +5463,9 @@ function VoidLib:CreateWindow()
                 ValLab.Size = UDim2.new(0, 60, 0, 20) -- Maintained size increase for dual values
                 ValLab.Position = UDim2.new(1, -70, 0, 5)
                 ValLab.BackgroundTransparency = 1
-                ValLab.Font = Enum.Font.Gotham
+                ValLab.Font = Style.Font.Body
                 ValLab.TextColor3 = Themes.TextDim
-                ValLab.TextSize = 12
+                ValLab.TextSize = Style.Size.Detail
                 ValLab.TextXAlignment = Enum.TextXAlignment.Right
                 ValLab.Parent = SFrame
                 
@@ -5400,7 +5479,7 @@ function VoidLib:CreateWindow()
                 
                 local Fill = Instance.new("Frame")
                 Fill.Size = UDim2.new((default - min)/(max - min), 0, 1, 0)
-                Fill.BackgroundColor3 = Themes.Accent
+                Style.paint(Fill,"BackgroundColor3","Accent")
                 Fill.Parent = sliderRail(Track)
                 local FC = Instance.new("UICorner"); FC.CornerRadius = UDim.new(1, 0); FC.Parent = Fill
                 
@@ -5460,9 +5539,9 @@ function VoidLib:CreateWindow()
                 ILab.Position = UDim2.new(0, 10, 0, 0)
                 ILab.Size = UDim2.new(1, -110, 1, 0)
                 ILab.BackgroundTransparency = 1
-                ILab.Font = Enum.Font.GothamMedium
+                ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = 13
+                ILab.TextSize = Style.Size.Body
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -5471,14 +5550,14 @@ function VoidLib:CreateWindow()
                 TBox.Position = UDim2.new(1, -100, 0.5, -12)
                 TBox.BackgroundColor3 = Themes.Field
                 TBox.Text = tostring(defaultVal or 50) .. (unitText and (" " .. unitText) or "")
-                TBox.Font = Enum.Font.GothamBold
-                TBox.TextColor3 = Themes.Accent
-                TBox.TextSize = 12
+                TBox.Font = Style.Font.Title
+                Style.paint(TBox,"TextColor3","Accent")
+                TBox.TextSize = Style.Size.Detail
                 TBox.ClearTextOnFocus = false
                 TBox.ZIndex = 86
                 TBox.Parent = IFrame
-                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(0, 6); TBC.Parent = TBox
-                local TBS = Instance.new("UIStroke"); TBS.Color = Themes.Accent; TBS.Thickness = 1; TBS.Transparency = 0.5; TBS.Parent = TBox
+                local TBC = Instance.new("UICorner"); TBC.CornerRadius = UDim.new(0,Style.Radius.Control); TBC.Parent = TBox
+                local TBS = Instance.new("UIStroke"); Style.paint(TBS,"Color","Accent"); TBS.Thickness = 1; TBS.Transparency = 0.5; TBS.Parent = TBox
 
                 local currentValue = tonumber(defaultVal) or 50
 
@@ -5519,9 +5598,9 @@ function VoidLib:CreateWindow()
                 Btn.Text = text
                 Btn.Size = UDim2.new(1, 0, 1, 0)
                 Btn.BackgroundTransparency = 1
-                Btn.Font = Enum.Font.GothamBold
+                Btn.Font = Style.Font.Title
                 Btn.TextColor3 = Themes.Text
-                Btn.TextSize = 13
+                Btn.TextSize = Style.Size.Body
                 Btn.Parent = BFrame
                 Runtime:Connect(Btn.MouseButton1Click, callback)
                 return BFrame
@@ -5539,24 +5618,24 @@ function VoidLib:CreateWindow()
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 10), 1, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = AFrame
                 
                 local ActionBtn = Instance.new("TextButton")
                 ActionBtn.Size = UDim2.new(0, 75, 0, 24)
                 ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -12)
-                ActionBtn.BackgroundColor3 = Themes.Action
+                Style.paint(ActionBtn,"BackgroundColor3","Action")
                 ActionBtn.Text = btnText or "Abrir"
-                ActionBtn.Font = Enum.Font.GothamBold
-                ActionBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                ActionBtn.TextSize = 12
+                ActionBtn.Font = Style.Font.Title
+                ActionBtn.TextColor3 = Themes.White
+                ActionBtn.TextSize = Style.Size.Detail
                 ActionBtn.ZIndex = 86
                 ActionBtn.Parent = AFrame
-                local ABC = Instance.new("UICorner"); ABC.CornerRadius = UDim.new(0, 6); ABC.Parent = ActionBtn
-                local ABS = Instance.new("UIStroke"); ABS.Color = Color3.fromRGB(255, 255, 255); ABS.Thickness = 1; ABS.Transparency = 0.8; ABS.Parent = ActionBtn
+                local ABC = Instance.new("UICorner"); ABC.CornerRadius = UDim.new(0,Style.Radius.Control); ABC.Parent = ActionBtn
+                local ABS = Instance.new("UIStroke"); ABS.Color = Themes.White; ABS.Thickness = 1; ABS.Transparency = 0.8; ABS.Parent = ActionBtn
 
                 Runtime:Connect(ActionBtn.MouseButton1Click, function()
                     Runtime:Try("interface", callback)
@@ -5569,7 +5648,7 @@ function VoidLib:CreateWindow()
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
                     GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    GearBtn.ImageColor3 = Themes.Accent
+                    Style.paint(GearBtn,"ImageColor3","Accent")
                     GearBtn.ImageTransparency = 0
                     GearBtn.Parent = AFrame
 
@@ -5592,9 +5671,9 @@ function VoidLib:CreateWindow()
                 TLab.Size = UDim2.new(1, -100, 1, 0)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
-                TLab.Font = Enum.Font.GothamMedium
+                TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
-                TLab.TextSize = 13
+                TLab.TextSize = Style.Size.Body
                 TLab.TextXAlignment = Enum.TextXAlignment.Left
                 TLab.Parent = BFrame
 
@@ -5603,11 +5682,11 @@ function VoidLib:CreateWindow()
                 BindBtn.Text = FormatKeyName(currentKey)
                 BindBtn.Size = UDim2.new(0, 80, 0, 26)
                 BindBtn.Position = UDim2.new(1, -90, 0.5, -13)
-                BindBtn.BackgroundColor3 = Themes.Field
+                Style.paint(BindBtn,"BackgroundColor3","Field")
                 BindBtn.TextTruncate = Enum.TextTruncate.AtEnd
-                BindBtn.Font = Enum.Font.GothamBold
-                BindBtn.TextColor3 = Themes.Text
-                BindBtn.TextSize = 12
+                BindBtn.Font = Style.Font.Title
+                Style.paint(BindBtn,"TextColor3","Text")
+                BindBtn.TextSize = Style.Size.Detail
                 BindBtn.Parent = BFrame
                 local BBC = Instance.new("UICorner"); BBC.CornerRadius = UDim.new(0, 4); BBC.Parent = BindBtn
                 
@@ -5619,7 +5698,7 @@ function VoidLib:CreateWindow()
                     if getgenv().IsBindingKey then return end
                     getgenv().IsBindingKey = true
                     BindBtn.Text = "..."
-                    BindBtn.TextColor3 = Themes.Accent
+                    Style.paint(BindBtn,"TextColor3","Accent")
                     
                     local conn
                     conn = Runtime:Connect(UserInputService.InputBegan, function(input)
@@ -5632,7 +5711,7 @@ function VoidLib:CreateWindow()
                             else
                                 BindBtn.Text = FormatKeyName(currentKey)
                             end
-                            BindBtn.TextColor3 = Themes.Text
+                            Style.paint(BindBtn,"TextColor3","Text")
                             getgenv().IsBindingKey = false
                             Runtime:Disconnect(conn)
                         elseif input.UserInputType == Enum.UserInputType.MouseButton1 
@@ -5640,7 +5719,7 @@ function VoidLib:CreateWindow()
                             or input.UserInputType == Enum.UserInputType.MouseButton3 then
                             -- O cursor usa apenas KeyCode. Um clique cancela a captura.
                             BindBtn.Text = FormatKeyName(currentKey)
-                            BindBtn.TextColor3 = Themes.Text
+                            Style.paint(BindBtn,"TextColor3","Text")
                             getgenv().IsBindingKey = false
                             Runtime:Disconnect(conn)
                         end
@@ -5660,9 +5739,9 @@ function VoidLib:CreateWindow()
                 DLab.Size = UDim2.new(1, -10, 0, 20)
                 DLab.Position = UDim2.new(0, 10, 0, 5)
                 DLab.BackgroundTransparency = 1
-                DLab.Font = Enum.Font.GothamMedium
+                DLab.Font = Style.Font.Control
                 DLab.TextColor3 = Themes.Text
-                DLab.TextSize = 13
+                DLab.TextSize = Style.Size.Body
                 DLab.TextXAlignment = Enum.TextXAlignment.Left
                 DLab.Parent = DFrame
                 
@@ -5673,8 +5752,8 @@ function VoidLib:CreateWindow()
                 DropBtn.Position = UDim2.new(0, 10, 0, 25)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. tostring(currentOption)
-                DropBtn.Font = Enum.Font.Gotham
-                DropBtn.TextSize = 12
+                DropBtn.Font = Style.Font.Body
+                DropBtn.TextSize = Style.Size.Detail
                 DropBtn.TextColor3 = Themes.TextDim
                 DropBtn.TextXAlignment = Enum.TextXAlignment.Left
                 fitDropdown(DropBtn)
@@ -5687,7 +5766,7 @@ function VoidLib:CreateWindow()
                 Arrow.Position = UDim2.new(1, 0, 0, 0)
                 Arrow.BackgroundTransparency = 1
                 Arrow.TextColor3 = Themes.TextDim
-                Arrow.Font = Enum.Font.GothamBold
+                Arrow.Font = Style.Font.Title
                 Arrow.Parent = DropBtn
 
                 -- Container for list
@@ -5739,8 +5818,8 @@ function VoidLib:CreateWindow()
                         OptBtn.BackgroundTransparency = 1
                         OptBtn.Text = tostring(opt)
                         OptBtn.TextColor3 = Themes.TextDim
-                        OptBtn.Font = Enum.Font.Gotham
-                        OptBtn.TextSize = 12
+                        OptBtn.Font = Style.Font.Body
+                        OptBtn.TextSize = Style.Size.Detail
                         OptBtn.TextXAlignment = Enum.TextXAlignment.Left
                         OptBtn.ZIndex = 11
                         OptBtn.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5753,7 +5832,7 @@ function VoidLib:CreateWindow()
                             -- Close
                             isOpen = false
                             ListFrame.Visible = false
-                            TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                            TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                             DFrame.Size = UDim2.new(1,0,0,58)
                             
                         end)
@@ -5765,11 +5844,11 @@ function VoidLib:CreateWindow()
                     isOpen = not isOpen
                     if isOpen then
                         ListFrame.Visible = true
-                        TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 180}):Play()
+                        TweenService:Create(Arrow, Style.Motion, {Rotation = 180}):Play()
                         DFrame.Size = UDim2.new(1,0,0,162)
                     else
                         ListFrame.Visible = false
-                        TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = 0}):Play()
+                        TweenService:Create(Arrow, Style.Motion, {Rotation = 0}):Play()
                         DFrame.Size = UDim2.new(1,0,0,58)
                     end
                 end)
@@ -5794,9 +5873,9 @@ function VoidLib:CreateWindow()
                 ILab.Size = UDim2.new(1, -10, 0, 20)
                 ILab.Position = UDim2.new(0, 10, 0, 5)
                 ILab.BackgroundTransparency = 1
-                ILab.Font = Enum.Font.GothamMedium
+                ILab.Font = Style.Font.Control
                 ILab.TextColor3 = Themes.Text
-                ILab.TextSize = 13
+                ILab.TextSize = Style.Size.Body
                 ILab.TextXAlignment = Enum.TextXAlignment.Left
                 ILab.Parent = IFrame
 
@@ -5807,8 +5886,8 @@ function VoidLib:CreateWindow()
                 DropBtn.Position = UDim2.new(0, 10, 0, 25)
                 DropBtn.BackgroundColor3 = Themes.Field
                 DropBtn.Text = "   " .. selectedPlayer
-                DropBtn.Font = Enum.Font.Gotham
-                DropBtn.TextSize = 12
+                DropBtn.Font = Style.Font.Body
+                DropBtn.TextSize = Style.Size.Detail
                 DropBtn.TextColor3 = Themes.TextDim
                 DropBtn.TextXAlignment = Enum.TextXAlignment.Left
                 fitDropdown(DropBtn)
@@ -5821,17 +5900,17 @@ function VoidLib:CreateWindow()
                 DropArrow.Position = UDim2.new(1, 0, 0, 0)
                 DropArrow.BackgroundTransparency = 1
                 DropArrow.TextColor3 = Themes.TextDim
-                DropArrow.Font = Enum.Font.GothamBold
+                DropArrow.Font = Style.Font.Title
                 DropArrow.Parent = DropBtn
 
                 -- Add Button
                 local AddBtn = Instance.new("TextButton")
                 AddBtn.Size = UDim2.fromOffset(88,28)
                 AddBtn.Position = UDim2.new(1,-98,0,25)
-                AddBtn.BackgroundColor3 = Themes.Action
+                Style.paint(AddBtn,"BackgroundColor3","Action")
                 AddBtn.Text = "Adicionar"
-                AddBtn.Font = Enum.Font.GothamBold
-                AddBtn.TextSize = 12
+                AddBtn.Font = Style.Font.Title
+                AddBtn.TextSize = Style.Size.Detail
                 AddBtn.TextColor3 = Themes.Text
                 AddBtn.Parent = IFrame
                 local AC = Instance.new("UICorner"); AC.CornerRadius = UDim.new(0, 4); AC.Parent = AddBtn
@@ -5879,8 +5958,8 @@ function VoidLib:CreateWindow()
                          Hint.BackgroundTransparency = 1
                          Hint.TextColor3 = Themes.TextDim
                          Hint.TextTransparency = 0
-                         Hint.Font = Enum.Font.Gotham
-                         Hint.TextSize = 12
+                         Hint.Font = Style.Font.Body
+                         Hint.TextSize = Style.Size.Detail
                          Hint.Parent = AddedList
                     else
                         for i, item in pairs(addedItems) do
@@ -5895,8 +5974,8 @@ function VoidLib:CreateWindow()
                             ItemLab.Size = UDim2.new(0.8, 0, 1, 0)
                             ItemLab.BackgroundTransparency = 1
                             ItemLab.TextColor3 = Themes.TextDim
-                            ItemLab.Font = Enum.Font.Gotham
-                            ItemLab.TextSize = 12
+                            ItemLab.Font = Style.Font.Body
+                            ItemLab.TextSize = Style.Size.Detail
                             ItemLab.TextXAlignment = Enum.TextXAlignment.Left
                             ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                             ItemLab.Parent = ItemFrame
@@ -5906,9 +5985,9 @@ function VoidLib:CreateWindow()
                             DelBtn.Size = UDim2.new(0, 24, 0, 24)
                             DelBtn.Position = UDim2.new(1, -24, 0, 0)
                             DelBtn.BackgroundTransparency = 1
-                            DelBtn.TextColor3 = Color3.fromRGB(200, 80, 80)
-                            DelBtn.Font = Enum.Font.GothamBold
-                            DelBtn.TextSize = 14
+                            DelBtn.TextColor3 = Themes.Danger
+                            DelBtn.Font = Style.Font.Title
+                            DelBtn.TextSize = Style.Size.Control
                             DelBtn.Parent = ItemFrame
                             
                             Runtime:Connect(DelBtn.MouseButton1Click, function()
@@ -5938,8 +6017,8 @@ function VoidLib:CreateWindow()
                              B.Text = opt
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim
-                             B.Font = Enum.Font.Gotham
-                             B.TextSize = 12
+                             B.Font = Style.Font.Body
+                             B.TextSize = Style.Size.Detail
                              B.TextXAlignment = Enum.TextXAlignment.Left
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
@@ -5960,8 +6039,8 @@ function VoidLib:CreateWindow()
                              B.Text = "Sem opções disponíveis"
                              B.BackgroundTransparency = 1
                              B.TextColor3 = Themes.TextDim
-                             B.Font = Enum.Font.Gotham
-                             B.TextSize = 12
+                             B.Font = Style.Font.Body
+                             B.TextSize = Style.Size.Detail
                              B.TextTruncate = Enum.TextTruncate.AtEnd
                              B.Parent = DList
                          end
@@ -6274,8 +6353,8 @@ do
             end
             
             if ClickTPPLButtonRef then
-                ClickTPPLButtonRef.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-                ClickTPPLButtonRef.TextColor3 = Themes.Accent
+                Style.paint(ClickTPPLButtonRef,"BackgroundColor3","Field")
+                Style.paint(ClickTPPLButtonRef,"TextColor3","Accent")
             end
         end
 
@@ -6286,8 +6365,8 @@ do
             ClickTPPLActive = true
             
             if btnRef then
-                btnRef.BackgroundColor3 = Themes.Accent
-                btnRef.TextColor3 = Color3.fromRGB(255, 255, 255)
+                Style.paint(btnRef,"BackgroundColor3","Action")
+                Style.paint(btnRef,"TextColor3","Text")
             end
 
             -- 1. Fundo escuro na tela
@@ -6343,8 +6422,8 @@ do
                             local text = Instance.new("TextLabel")
                             text.Size = UDim2.new(1, 0, 1, 0)
                             text.BackgroundTransparency = 1
-                            text.Font = Enum.Font.GothamBold
-                            text.TextSize = 14
+                            text.Font = Style.Font.Title
+                            text.TextSize = Style.Size.Control
                             text.TextColor3 = teamColor
                             text.TextStrokeTransparency = 0
                             text.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
@@ -6684,8 +6763,8 @@ do
         AFKHud.Position = UDim2.new(0.5,-110,0.05,0)
     end)
 
-    local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0, 8); AFKCorner.Parent = AFKHud
-    local AFKStroke = Instance.new("UIStroke"); AFKStroke.Color = Themes.Accent; AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud
+    local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); AFKCorner.Parent = AFKHud
+    local AFKStroke = Instance.new("UIStroke"); Style.paint(AFKStroke,"Color","Accent"); AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud
 
     -- Title
     local TitleLab = Instance.new("TextLabel")
@@ -6693,16 +6772,16 @@ do
     TitleLab.Size = UDim2.new(1, 0, 0, 30)
     TitleLab.Position = UDim2.new(0, 0, 0, 5)
     TitleLab.BackgroundTransparency = 1
-    TitleLab.Font = Enum.Font.GothamBold
+    TitleLab.Font = Style.Font.Title
     TitleLab.TextSize = 18
-    TitleLab.TextColor3 = Themes.Accent
+    Style.paint(TitleLab,"TextColor3","Accent")
     TitleLab.Parent = AFKHud
 
     -- Divider
     local Div = Instance.new("Frame")
     Div.Size = UDim2.new(1, -20, 0, 1)
     Div.Position = UDim2.new(0, 10, 0, 35)
-    Div.BackgroundColor3 = Color3.fromRGB(50,50,55)
+    Div.BackgroundColor3 = Themes.Border
     Div.BorderSizePixel = 0
     Div.Parent = AFKHud
 
@@ -6712,7 +6791,7 @@ do
     StatusLab.Size = UDim2.new(1, 0, 0, 25)
     StatusLab.Position = UDim2.new(0, 0, 0, 40)
     StatusLab.BackgroundTransparency = 1
-    StatusLab.Font = Enum.Font.GothamBold
+    StatusLab.Font = Style.Font.Title
     StatusLab.TextSize = 16
     StatusLab.TextColor3 = Themes.Text
     StatusLab.Parent = AFKHud
@@ -6723,7 +6802,7 @@ do
     TimeLab.Size = UDim2.new(1, 0, 0, 25)
     TimeLab.Position = UDim2.new(0, 0, 0, 65)
     TimeLab.BackgroundTransparency = 1
-    TimeLab.Font = Enum.Font.Gotham
+    TimeLab.Font = Style.Font.Body
     TimeLab.TextSize = 16
     TimeLab.TextColor3 = Themes.Text
     TimeLab.Parent = AFKHud
@@ -6781,6 +6860,10 @@ end -- End Local Block
 -- >>> TAB: CONFIGURAÇÕES
 do
     local Settings = Win:Tab("Configs")
+
+    local appearance = Settings:Group("Aparência")
+    local theme = appearance:Dropdown("Tema", Style.Names, Style.Names[1], Style.apply)
+    ConfigManager:Register("uiTheme", theme)
 
     local AccessGroup = Settings:Group("Acessibilidade")
     AccessGroup:ActionButton("Acesso Rápido (Favoritos)", "Abrir", function()

@@ -1,5 +1,5 @@
 -- ShiKopo.lua
--- Interface Moderna "Voidware Style" (Roxo/Dark)
+-- Interface desktop do ShiKopo
 -- Universal Hub
 
 local Players = game:GetService("Players")
@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.2.1", Alive = true, Initializing = true,
+    Version = "2.3.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,

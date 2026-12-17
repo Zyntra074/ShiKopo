@@ -1,15 +1,16 @@
-# ShiKopo 2.2.1
+# ShiKopo 2.3.0
 
 ## Interface para desktop
 
 O ShiKopo usa teclado e mouse. As cinco abas ficam sempre na barra lateral. Em janelas menores, o painel reduz a escala e mantém a posição dos controles. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
+- **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa.
 - **Minimizar** oculta o menu e fecha as subjanelas. Pressione Right Shift para voltar.
 - **Favoritos** ficam em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela.
 - **Atalhos** mostram nomes abreviados. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-desktop/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-foundation/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -79,7 +80,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 53 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 54 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Em JSON principal ilegível, tenta o backup. Não há garantia de escrita atômica em APIs de executor.
 

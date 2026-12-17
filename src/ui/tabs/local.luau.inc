@@ -37,8 +37,8 @@ do
         AFKHud.Position = UDim2.new(0.5,-110,0.05,0)
     end)
 
-    local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0, 8); AFKCorner.Parent = AFKHud
-    local AFKStroke = Instance.new("UIStroke"); AFKStroke.Color = Themes.Accent; AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud
+    local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); AFKCorner.Parent = AFKHud
+    local AFKStroke = Instance.new("UIStroke"); Style.paint(AFKStroke,"Color","Accent"); AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud
 
     -- Title
     local TitleLab = Instance.new("TextLabel")
@@ -46,16 +46,16 @@ do
     TitleLab.Size = UDim2.new(1, 0, 0, 30)
     TitleLab.Position = UDim2.new(0, 0, 0, 5)
     TitleLab.BackgroundTransparency = 1
-    TitleLab.Font = Enum.Font.GothamBold
+    TitleLab.Font = Style.Font.Title
     TitleLab.TextSize = 18
-    TitleLab.TextColor3 = Themes.Accent
+    Style.paint(TitleLab,"TextColor3","Accent")
     TitleLab.Parent = AFKHud
 
     -- Divider
     local Div = Instance.new("Frame")
     Div.Size = UDim2.new(1, -20, 0, 1)
     Div.Position = UDim2.new(0, 10, 0, 35)
-    Div.BackgroundColor3 = Color3.fromRGB(50,50,55)
+    Div.BackgroundColor3 = Themes.Border
     Div.BorderSizePixel = 0
     Div.Parent = AFKHud
 
@@ -65,7 +65,7 @@ do
     StatusLab.Size = UDim2.new(1, 0, 0, 25)
     StatusLab.Position = UDim2.new(0, 0, 0, 40)
     StatusLab.BackgroundTransparency = 1
-    StatusLab.Font = Enum.Font.GothamBold
+    StatusLab.Font = Style.Font.Title
     StatusLab.TextSize = 16
     StatusLab.TextColor3 = Themes.Text
     StatusLab.Parent = AFKHud
@@ -76,7 +76,7 @@ do
     TimeLab.Size = UDim2.new(1, 0, 0, 25)
     TimeLab.Position = UDim2.new(0, 0, 0, 65)
     TimeLab.BackgroundTransparency = 1
-    TimeLab.Font = Enum.Font.Gotham
+    TimeLab.Font = Style.Font.Body
     TimeLab.TextSize = 16
     TimeLab.TextColor3 = Themes.Text
     TimeLab.Parent = AFKHud
