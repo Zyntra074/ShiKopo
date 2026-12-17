@@ -225,10 +225,10 @@ do
         end, "Click TP PL", ToggleClickTPPL)
         ConfigManager:Register("killAuraEnabled", killAuraToggle)
     
-        local function GetPlayersList()
+        local function GetPlayersList(leaving)
             local list = {"Todos", "Amigos"}
             for _, p in pairs(game:GetService("Players"):GetPlayers()) do
-                if p ~= game:GetService("Players").LocalPlayer then
+                if p ~= leaving and p ~= game:GetService("Players").LocalPlayer then
                     table.insert(list, p.Name)
                 end
             end
@@ -240,7 +240,7 @@ do
         end)
     
         Runtime:Connect(game:GetService("Players").PlayerAdded, function() pcall(function() TargetDrop:Refresh(GetPlayersList()) end) end)
-        Runtime:Connect(game:GetService("Players").PlayerRemoving, function() pcall(function() TargetDrop:Refresh(GetPlayersList()) end) end)
+        Runtime:Connect(game:GetService("Players").PlayerRemoving, function(leaving) TargetDrop:Refresh(GetPlayersList(leaving)) end)
     
         local function GetTeamsList()
             local list = {"Nada"}

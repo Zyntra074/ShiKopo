@@ -92,7 +92,7 @@
 
     -- Container de Rolagem dos Elementos Favoritados
     local FavContent = Instance.new("ScrollingFrame")
-    FavContent.Size = UDim2.new(1, -16, 1, -48)
+    FavContent.Size = UDim2.new(1, -16, 1, -62)
     FavContent.Position = UDim2.new(0, 8, 0, 40)
     FavContent.BackgroundTransparency = 1
     FavContent.BorderSizePixel = 0
@@ -138,10 +138,12 @@
             local deltaX = currentMouse.X - startMousePos.X
             local deltaY = currentMouse.Y - startMousePos.Y
 
-            local newW = math.max(220, startSize.X + deltaX)
+            local newW = math.max(294, startSize.X + deltaX)
             local newH = math.max(140, startSize.Y + deltaY)
 
-            FavHUDFrame.Size = UDim2.new(0, newW, 0, newH)
+            local w,h = viewport()
+            local pos = FavHUDFrame.Position
+            FavHUDFrame.Size = UDim2.fromOffset(math.min(w-pos.X.Offset,newW), math.min(h-pos.Y.Offset,newH))
         end
     end)
 
@@ -151,10 +153,13 @@
         end
     end)
 
-    getgenv().RegisteredSockets = getgenv().RegisteredSockets or {}
+    getgenv().RegisteredSockets = {}
+
+    local favoriteViews = {}
 
     -- Função para atualizar a lista do HUD Acesso Rápido (Favoritos) com suporte a Drag & Drop Reorder
     local function RefreshFavHUD()
+        table.clear(favoriteViews)
         for _, c in pairs(FavContent:GetChildren()) do
             if c:IsA("Frame") or c:IsA("TextLabel") then c:Destroy() end
         end
@@ -163,7 +168,7 @@
 
         local count = 0
         for idx, modName in ipairs(getgenv().FavoritedOrder or {}) do
-            if getgenv().FavoritedMods[modName] then
+            if getgenv().FavoritedMods[modName] and getgenv().RegisteredSockets[modName] then
                 count = count + 1
                 local desc = getgenv().RegisteredSockets[modName]
 
@@ -263,6 +268,7 @@
 
                     local ItemLab = Instance.new("TextLabel")
                     ItemLab.Text = modName
+                    DragHandle.Size = UDim2.new(1,-rightWidth,1,0)
                     ItemLab.Size = UDim2.new(1, -(rightWidth + 10), 1, 0)
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
@@ -278,10 +284,10 @@
 
                     -- Toggle Switch Principal
                     local TBtn = Instance.new("TextButton")
-                    TBtn.Size = UDim2.new(0, 36, 0, 18)
-                    TBtn.Position = UDim2.new(1, -currOffset, 0.5, -9)
+                    TBtn.Size = UDim2.new(0, 36, 0, 24)
+                    TBtn.Position = UDim2.new(1, -currOffset, 0.5, -12)
                     local isCurrentlyOn = desc.get()
-                    TBtn.BackgroundColor3 = isCurrentlyOn and Themes.Accent or Color3.fromRGB(60,60,65)
+                    TBtn.BackgroundColor3 = isCurrentlyOn and Themes.Action or Themes.Track
                     TBtn.Text = ""
                     TBtn.ZIndex = 888884
                     TBtn.Parent = ItemFrame
@@ -289,17 +295,18 @@
 
                     local circle = Instance.new("Frame")
                     circle.Size = UDim2.new(0, 14, 0, 14)
-                    circle.Position = isCurrentlyOn and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+                    circle.Position = isCurrentlyOn and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 5, 0.5, -7)
                     circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
                     circle.ZIndex = 888885
                     circle.Parent = TBtn
                     local CC = Instance.new("UICorner"); CC.CornerRadius = UDim.new(1, 0); CC.Parent = circle
 
+                    favoriteViews[modName] = function(state)
+                        circle.Position = state and UDim2.new(1,-19,0.5,-7) or UDim2.new(0,5,0.5,-7)
+                        TBtn.BackgroundColor3 = state and Themes.Action or Themes.Track
+                    end
                     Runtime:Connect(TBtn.MouseButton1Click, function()
-                        local newState = not desc.get()
-                        desc.set(newState)
-                        TweenService:Create(circle, TweenInfo.new(0.2), {Position = newState and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)}):Play()
-                        TweenService:Create(TBtn, TweenInfo.new(0.2), {BackgroundColor3 = newState and Themes.Accent or Color3.fromRGB(60,60,65)}):Play()
+                        desc.set(not desc.get())
                     end)
 
                     currOffset = currOffset + 10
@@ -309,7 +316,7 @@
                         local ExtraBtn = Instance.new("TextButton")
                         ExtraBtn.Size = UDim2.new(0, 56, 0, 20)
                         ExtraBtn.Position = UDim2.new(1, -currOffset, 0.5, -10)
-                        ExtraBtn.BackgroundColor3 = Themes.Accent
+                        ExtraBtn.BackgroundColor3 = Themes.Action
                         ExtraBtn.Text = desc.extraBtnText
                         ExtraBtn.Font = Enum.Font.GothamBold
                         ExtraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -329,7 +336,7 @@
                         local ExtraBtn2 = Instance.new("TextButton")
                         ExtraBtn2.Size = UDim2.new(0, 66, 0, 20)
                         ExtraBtn2.Position = UDim2.new(1, -currOffset, 0.5, -10)
-                        ExtraBtn2.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+                        ExtraBtn2.BackgroundColor3 = Themes.Field
                         ExtraBtn2.Text = desc.extraBtn2Text
                         ExtraBtn2.Font = Enum.Font.GothamBold
                         ExtraBtn2.TextColor3 = Themes.Accent
@@ -348,6 +355,7 @@
                     local ItemLab = Instance.new("TextLabel")
                     ItemLab.Text = modName
                     ItemLab.Size = UDim2.new(1, -20, 1, 0)
+                    ItemLab.TextTruncate = Enum.TextTruncate.AtEnd
                     ItemLab.Position = UDim2.new(0, 10, 0, 0)
                     ItemLab.BackgroundTransparency = 1
                     ItemLab.Font = Enum.Font.GothamMedium
@@ -431,6 +439,7 @@
 
     Runtime:Connect(StarBtn.MouseButton1Click, function()
         if currentSocketModName then
+            ContextMenuFrame.Visible = false
             local isFav = not (getgenv().FavoritedMods[currentSocketModName] or false)
             getgenv().FavoritedMods[currentSocketModName] = isFav
             
@@ -483,7 +492,8 @@
             StarBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(140, 140, 150)
 
             local mousePos = UserInputService:GetMouseLocation()
-            ContextMenuFrame.Position = UDim2.new(0, mousePos.X + 5, 0, mousePos.Y - 20)
+            local origin = ScreenGui.AbsolutePosition
+            contain(ContextMenuFrame, mousePos.X-origin.X+5, mousePos.Y-origin.Y-20)
             ContextMenuFrame.Visible = true
         end)
     end

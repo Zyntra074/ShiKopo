@@ -13,7 +13,7 @@ A prévia inclui Personagem, Visuais, Mundo, Jogadores, Combate, Biblioteca, Per
 
 ## Situação da implementação
 
-Esta é uma proposta visual para aprovação antes da reformulação Luau. O arquivo de uso `ShiKopo.lua` permanece na versão 2.1.2. Os controles novos da prévia não foram adicionados ao runtime Roblox nesta etapa.
+Este estudo foi criado durante a versão 2.1.2. A versão 2.2.0 incorporou navegação adaptável e filtro no [HUD Luau](../src/ui/). Os controles novos da prévia não foram adicionados ao runtime Roblox nesta etapa.
 
 A biblioteca distingue recursos atuais, como ESP, High Alert, minimapa e teleporte, de propostas, como voo, noclip e espectador. Isso descreve o catálogo visual; não constitui verificação adicional da implementação ou compatibilidade em jogos reais.
 

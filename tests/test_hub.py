@@ -4,11 +4,12 @@ import argparse, os, shutil, subprocess, tempfile, sys
 
 ROOT=Path(__file__).resolve().parent.parent
 
-def generate(source: Path) -> str:
+def generate(source: Path, ui: bool = False) -> str:
     mock=(ROOT/"tests/mocks/mock_roblox.lua").read_text(encoding="utf-8")
     scheduler=(ROOT/"tests/mocks/mock_scheduler.lua").read_text(encoding="utf-8")
     code=source.read_text(encoding="utf-8")
-    cases=(ROOT/"tests/integration/test_cases.lua").read_text(encoding="utf-8")
+    suite="test_ui.lua" if ui else "test_cases.lua"
+    cases=(ROOT/"tests/integration"/suite).read_text(encoding="utf-8")
     return (
         'local _G=getfenv(0)\n_G.warn=function(...) end\n'
         'local function createMock()\n'+mock+'\nend\n'
@@ -35,11 +36,12 @@ def main():
     parser.add_argument("--source",type=Path,default=ROOT/"ShiKopo.lua")
     parser.add_argument("--luau",default=os.environ.get("LUAU_BIN") or shutil.which("luau") or str(ROOT/".tools"/"luau"/("luau.exe" if os.name=="nt" else "luau")))
     parser.add_argument("--log",type=Path)
+    parser.add_argument("--ui",action="store_true",help="Exercita os controles da interface pelos sinais simulados.")
     args=parser.parse_args()
     if not args.luau: parser.error("Defina LUAU_BIN ou passe --luau com o interpretador Luau.")
     with tempfile.TemporaryDirectory(prefix="shikopo-tests-") as folder:
         generated=Path(folder)/"integration.luau"
-        generated.write_text(generate(args.source),encoding="utf-8")
+        generated.write_text(generate(args.source,args.ui),encoding="utf-8")
         result=subprocess.run([args.luau,str(generated)],capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60)
     output=result.stdout+("\nSTDERR:\n"+result.stderr if result.stderr else "")
     if args.log: args.log.write_text(output,encoding="utf-8")

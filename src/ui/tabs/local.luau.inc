@@ -32,24 +32,10 @@ do
     -- AFKHud.Draggable = true (Deprecated and causes conflicts)
     AFKHud.ZIndex = 100 -- Ensure it's above Main
 
-    -- Custom Dragging for Mini-HUD
-    local draggingAFK, dragInputAFK, dragStartAFK, startPosAFK
-    Runtime:Connect(AFKHud.InputBegan, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
-            draggingAFK = true
-            dragStartAFK = input.Position
-            startPosAFK = AFKHud.Position
-            
-            Runtime:InputEnd(input,function() draggingAFK=false end)
-        end
+    Win.Draggable(AFKHud)
+    Runtime:Connect(SG:GetPropertyChangedSignal("AbsoluteSize"), function()
+        AFKHud.Position = UDim2.new(0.5,-110,0.05,0)
     end)
-
-    Runtime:Connect(AFKHud.InputChanged, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseMovement and draggingAFK then
-            local delta = input.Position - dragStartAFK
-            AFKHud.Position = UDim2.new(startPosAFK.X.Scale, startPosAFK.X.Offset + delta.X, startPosAFK.Y.Scale, startPosAFK.Y.Offset + delta.Y)
-        end
-    end) 
 
     local AFKCorner = Instance.new("UICorner"); AFKCorner.CornerRadius = UDim.new(0, 8); AFKCorner.Parent = AFKHud
     local AFKStroke = Instance.new("UIStroke"); AFKStroke.Color = Themes.Accent; AFKStroke.Thickness = 1; AFKStroke.Parent = AFKHud

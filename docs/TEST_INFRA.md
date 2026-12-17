@@ -1,8 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.1.2
+# Infraestrutura de testes — ShiKopo 2.2.0
 
-Revisão de 25/10/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
+Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-10-25-shikopo-lua/](../reports/2026-10-25-shikopo-lua/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2026-12-17-hud/](../reports/2026-12-17-hud/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -35,7 +35,11 @@ run_all.py grava logs e results.json em .test-results, ou na pasta passada por -
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
 | test_hub.py + test_cases.lua | 59 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Total validado: **150 casos**, com zero falhas. Além deles, os quatro arquivos Lua são compilados pelo verificador nativo.
+Os 150 casos da tabela são complementados por dois testes de montagem e uma suíte de interface. O verificador nativo compila cinco arquivos Lua.
+
+### Interface
+
+`python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
 
 ## Integração
 

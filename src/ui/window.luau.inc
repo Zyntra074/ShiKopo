@@ -13,7 +13,62 @@ function VoidLib:CreateWindow()
     local UIS = game:GetService("UserInputService")
     local isMobile = UIS.TouchEnabled
 
-    -- Abertura local: sem downloads ou código remoto decorativo.
+    local function viewport()
+        local size = ScreenGui.AbsoluteSize
+        if size.X < 240 or size.Y < 150 then
+            local camera = workspace.CurrentCamera
+            size = camera and camera.ViewportSize or Vector2.new(800,600)
+        end
+        return size.X, size.Y
+    end
+
+    local function contain(frame, x, y)
+        local w,h = viewport()
+        local width,height = frame.Size.X.Offset,frame.Size.Y.Offset
+        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,0,math.max(0,h-height)))
+    end
+
+    local function center(frame, width, height)
+        local w,h = viewport()
+        width,height = math.min(w-16,width),math.min(h-16,height)
+        frame.Size = UDim2.fromOffset(width,height)
+        contain(frame, math.floor((w-width)/2), math.floor((h-height)/2))
+    end
+
+    local function panel(parent, name, color, radius)
+        local frame = Instance.new("Frame")
+        frame.Name = name
+        frame.BorderSizePixel = 0
+        frame.BackgroundColor3 = color
+        frame.Parent = parent
+        if radius then
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0,radius)
+            corner.Parent = frame
+        end
+        return frame
+    end
+
+    local function label(parent, name, text, size, color)
+        local item = Instance.new("TextLabel")
+        item.Name = name
+        item.Text = text
+        item.Font = Enum.Font.GothamBold
+        item.TextSize = size
+        item.TextColor3 = color
+        item.TextXAlignment = Enum.TextXAlignment.Left
+        item.BackgroundTransparency = 1
+        item.TextTruncate = Enum.TextTruncate.AtEnd
+        item.Parent = parent
+        return item
+    end
+
+    local dialogs = {}
+    local function showDialog(selected)
+        for _,dialog in ipairs(dialogs) do
+            dialog.Visible = dialog == selected and not dialog.Visible
+        end
+    end
 
     -- Mobile & Desktop Draggable Helper com Trava Única de Arraste por Header/Barra
     local function MakeDraggable(dragHandle, targetFrame)
@@ -51,7 +106,9 @@ function VoidLib:CreateWindow()
         Runtime:Connect(UIS.InputChanged, function(input)
             if input == dragInput and dragging and getgenv().CurrentlyDraggingObj == targetFrame then
                 local delta = input.Position - dragStart
-                targetFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                local w,h = viewport()
+                contain(targetFrame, w*startPos.X.Scale + startPos.X.Offset + delta.X,
+                    h*startPos.Y.Scale + startPos.Y.Offset + delta.Y)
             end
         end)
 
@@ -65,14 +122,16 @@ function VoidLib:CreateWindow()
         end)
     end
 
-    -- Mobile Toggle Button
+    local ToggleBtn
     if isMobile then
-        local ToggleBtn = Instance.new("ImageButton")
+        ToggleBtn = Instance.new("ImageButton")
         ToggleBtn.Name = "MobileToggle"
         ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
         ToggleBtn.Position = UDim2.new(1, -70, 0.5, -25) -- Right Center
         ToggleBtn.BackgroundColor3 = Themes.Background
         ToggleBtn.Image = "rbxassetid://6031091004" -- Menu Icon
+        ToggleBtn.ZIndex = 50
+        ToggleBtn.Visible = false
         ToggleBtn.Parent = ScreenGui
         local TC = Instance.new("UICorner"); TC.CornerRadius = UDim.new(1, 0); TC.Parent = ToggleBtn
         local TS = Instance.new("UIStroke"); TS.Color = Themes.Accent; TS.Thickness = 2; TS.Parent = ToggleBtn
@@ -87,13 +146,7 @@ function VoidLib:CreateWindow()
 
     local Main = Instance.new("Frame")
     Main.Name = "Main"
-    if isMobile then
-        Main.Size = UDim2.new(0.7, 0, 0.7, 0) -- Responsive for mobile
-        Main.Position = UDim2.new(0.15, 0, 0.15, 0)
-    else
-        Main.Size = UDim2.new(0, 650, 0, 480)
-        Main.Position = UDim2.new(0.5, -325, 0.5, -240)
-    end
+    center(Main,760,550)
     Main.BackgroundColor3 = Themes.Background
     Main.BorderSizePixel = 0
     Main.Parent = ScreenGui
@@ -103,8 +156,8 @@ function VoidLib:CreateWindow()
     MainCorner.Parent = Main
 
     local MainStroke = Instance.new("UIStroke")
-    MainStroke.Color = Themes.Accent
-    MainStroke.Transparency = 0.5
+    MainStroke.Color = Themes.Border
+    MainStroke.Transparency = 0
     MainStroke.Thickness = 1
     MainStroke.Parent = Main
     
@@ -154,14 +207,8 @@ function VoidLib:CreateWindow()
         if not Runtime.Decorations then SnowContainer:ClearAllChildren() end
     end
 
-    -- >>> STARTUP ANIMATION STATE
-    Main.Size = UDim2.new(0, 650 * 0.8, 0, 480 * 0.8)
-    Main.BackgroundTransparency = 1
     Main.Visible = false
-    MainStroke.Transparency = 1
-    -- Sidebar elements will also need to fade in, handled by parenting or individual tweens if needed.
-    -- For simplicity, we animate Main and its descendants transparency follows if inherited, but for UI it doesn't usually.
-    -- We will animate Main Size/Transparency and a "Cover" if needed, but let's just pop it in.
+    local welcomed = false
 
     -- >>> WELCOME MODAL
     local ModalOverlay = Instance.new("Frame")
@@ -173,8 +220,8 @@ function VoidLib:CreateWindow()
     ModalOverlay.Parent = ScreenGui
     
     local ModalFrame = Instance.new("Frame")
-    ModalFrame.Size = UDim2.new(0, 400, 0, 220)
-    ModalFrame.Position = UDim2.new(0.5, -200, 0.5, -110)
+    center(ModalFrame,400,220)
+    ModalOverlay.Active = true
     ModalFrame.BackgroundColor3 = Themes.Background
     ModalFrame.BorderSizePixel = 0
     ModalFrame.Parent = ModalOverlay
@@ -191,7 +238,7 @@ function VoidLib:CreateWindow()
     MTitle.Parent = ModalFrame
 
     local MDesc = Instance.new("TextLabel")
-    MDesc.Text = "Este script possui funcionalidades avançadas de PvP e Visual.\n\n⚠️ IMPORTANTE ⚠️\nUse a tecla [RIGHT SHIFT] para Minimizar ou Maximizar o menu a qualquer momento."
+    MDesc.Text = isMobile and "Toque no ícone de menu para mostrar ou ocultar o painel." or "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
     MDesc.Font = Enum.Font.Gotham
     MDesc.TextSize = 14
     MDesc.TextColor3 = Themes.Text
@@ -206,74 +253,46 @@ function VoidLib:CreateWindow()
     MBtn.Font = Enum.Font.GothamBold
     MBtn.TextSize = 14
     MBtn.TextColor3 = Themes.Text
-    MBtn.BackgroundColor3 = Themes.Accent
+    MBtn.BackgroundColor3 = Themes.Action
     MBtn.Size = UDim2.new(0, 120, 0, 35)
     MBtn.Position = UDim2.new(0.5, -60, 1, -50)
     MBtn.Parent = ModalFrame
     local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0, 6); MBtnCorner.Parent = MBtn
 
     Runtime:Connect(MBtn.MouseButton1Click, function()
-        -- Close Modal
-        local closeTween = TweenService:Create(ModalOverlay, TweenInfo.new(0.5), {BackgroundTransparency = 1})
-        
-        -- Manual Fade Out since CanvasGroup/GroupTransparency is failing on this executor
-        for _, v in pairs(ModalFrame:GetDescendants()) do
-            if v:IsA("TextLabel") or v:IsA("TextButton") then
-                TweenService:Create(v, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
-            elseif v:IsA("UIStroke") then
-                TweenService:Create(v, TweenInfo.new(0.3), {Transparency = 1}):Play()
-            end
-        end
-        
-        TweenService:Create(ModalFrame, TweenInfo.new(0.3), {Position = UDim2.new(0.5, -200, 0.5, -130), BackgroundTransparency = 1}):Play() -- Float up
-        closeTween:Play()
-        Runtime:Once(closeTween.Completed, function() ModalOverlay:Destroy() end)
-
-        -- Startup Animation for Main
-        -- Startup Animation for Main
+        welcomed = true
+        ModalOverlay:Destroy()
         Main.Visible = true
-        if isMobile then
-             TweenService:Create(Main, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0.7, 0, 0.7, 0)}):Play()
-        else
-             TweenService:Create(Main, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 650, 0, 480)}):Play()
-        end
-        TweenService:Create(Main, TweenInfo.new(0.5), {BackgroundTransparency = 0}):Play()
-        TweenService:Create(MainStroke, TweenInfo.new(0.5), {Transparency = 0.5}):Play()
+        if ToggleBtn then ToggleBtn.Visible = false end
     end)
 
-    -- Sidebar (restored)
-    local Sidebar = Instance.new("Frame")
-    Sidebar.Size = UDim2.new(0, 170, 1, 0)
-    Sidebar.BackgroundColor3 = Themes.Sidebar
-    Sidebar.BorderSizePixel = 0
-    Sidebar.Parent = Main
-    local SidebarCorner = Instance.new("UICorner"); SidebarCorner.CornerRadius = UDim.new(0, 10); SidebarCorner.Parent = Sidebar
-    local SidebarFix = Instance.new("Frame"); SidebarFix.Size = UDim2.new(0,10,1,0); SidebarFix.Position = UDim2.new(1,-10,0,0); SidebarFix.BackgroundColor3 = Themes.Sidebar; SidebarFix.BorderSizePixel = 0; SidebarFix.Parent = Sidebar
-
-    local Title = Instance.new("TextLabel")
-    Title.Text = "  ShiKopo"
-    Title.Font = Enum.Font.GothamBold
-    Title.TextSize = 22
-    Title.TextColor3 = Themes.Accent
-    Title.Size = UDim2.new(1, 0, 0, 60)
-    Title.BackgroundTransparency = 1
-    Title.TextXAlignment = Enum.TextXAlignment.Left
-    Title.Parent = Sidebar
-    
-    local TabContainer = Instance.new("ScrollingFrame")
-    TabContainer.Size = UDim2.new(1, 0, 1, -120)
-    TabContainer.Position = UDim2.new(0, 0, 0, 60)
+    local Sidebar = panel(Main,"Sidebar",Themes.Sidebar,10)
+    local Brand = panel(Sidebar,"Brand",Themes.Action,8)
+    Brand.Position = UDim2.fromOffset(16,18)
+    Brand.Size = UDim2.fromOffset(32,32)
+    for i=0,1 do
+        local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
+        slash.Position = UDim2.fromOffset(10+i*8,7)
+        slash.Size = UDim2.fromOffset(4,18)
+        slash.Rotation = 24
+    end
+    local Title = label(Sidebar,"Title","  ShiKopo",19,Themes.Text)
+    Title.Position = UDim2.fromOffset(49,8)
+    Title.Size = UDim2.fromOffset(112,30)
+    local version = label(Sidebar,"Version","v" .. Runtime.Version,11,Themes.TextDim)
+    version.Position = UDim2.fromOffset(59,34)
+    version.Size = UDim2.fromOffset(98,16)
+    local navTitle = label(Sidebar,"Navigation","NAVEGAÇÃO",10,Themes.TextDim)
+    navTitle.Size = UDim2.fromOffset(120,18)
+    navTitle.Position = UDim2.fromOffset(19,78)
+    local TabContainer = panel(Sidebar,"Tabs",Themes.Sidebar)
     TabContainer.BackgroundTransparency = 1
-    TabContainer.BorderSizePixel = 0
-    TabContainer.ScrollBarThickness = 0
-    TabContainer.Parent = Sidebar
-    local TabList = Instance.new("UIListLayout"); TabList.Padding = UDim.new(0, 5); TabList.SortOrder = Enum.SortOrder.LayoutOrder; TabList.Parent = TabContainer
 
     -- Profile Section
     local Profile = Instance.new("Frame")
     Profile.Size = UDim2.new(1, -20, 0, 50)
     Profile.Position = UDim2.new(0, 10, 1, -60)
-    Profile.BackgroundColor3 = Color3.fromRGB(30,30,35)
+    Profile.BackgroundColor3 = Themes.Element
     Profile.BorderSizePixel = 0
     Profile.ClipsDescendants = true
     Profile.Parent = Sidebar
@@ -314,14 +333,89 @@ function VoidLib:CreateWindow()
     ProfSub.TextTruncate = Enum.TextTruncate.AtEnd
     ProfSub.Parent = Profile
 
-    -- Content Area
-    local Pages = Instance.new("Frame")
-    Pages.Size = UDim2.new(1, -170, 1, -20)
-    Pages.Position = UDim2.new(0, 170, 0, 20)
-    Pages.BackgroundTransparency = 1
-    Pages.Parent = Main
+    local Pages = panel(Main,"Pages",Themes.Background)
+    local Window = {Tabs = {}, Rows = {}}
+    local heading = label(Main,"Section","",21,Themes.Text)
+    local count = label(Main,"GroupCount","",11,Themes.Accent)
+    local filter = Instance.new("TextBox")
+    filter.Name = "Filter"
+    filter.BackgroundColor3 = Themes.Element
+    filter.TextColor3 = Themes.Text
+    filter.PlaceholderColor3 = Themes.TextDim
+    filter.PlaceholderText = "Filtrar nesta aba"
+    filter.Text = ""
+    filter.ClipsDescendants = true
+    filter.TextTruncate = Enum.TextTruncate.AtEnd
+    filter.ClearTextOnFocus = false
+    filter.Font = Enum.Font.GothamMedium
+    filter.TextSize = 13
+    filter.Parent = Main
+    local fc = Instance.new("UICorner")
+    fc.CornerRadius = UDim.new(0,8)
+    fc.Parent = filter
+    local minimize = Instance.new("TextButton")
+    minimize.Name = "Minimize"
+    minimize.Text = "−"
+    minimize.Font = Enum.Font.GothamBold
+    minimize.TextSize = 21
+    minimize.TextColor3 = Themes.TextDim
+    minimize.BackgroundColor3 = Themes.Element
+    minimize.Size = UDim2.fromOffset(32,32)
+    minimize.Parent = Main
+    local mc = Instance.new("UICorner")
+    mc.CornerRadius = UDim.new(0,8)
+    mc.Parent = minimize
+    local empty = label(Pages,"Empty","Nenhum grupo encontrado",14,Themes.TextDim)
+    empty.Position = UDim2.fromOffset(12,12)
+    empty.Size = UDim2.new(1,-24,0,32)
+    empty.Visible = false
 
-    local Window = {Tabs = {}}
+    local function reflow()
+        center(Main,760,550)
+        local w,h = Main.Size.X.Offset,Main.Size.Y.Offset
+        local compact = w < 620 or h < 416
+        Window.Compact = compact
+        local left,top = compact and 0 or 174,compact and 94 or 68
+        Sidebar.Size = compact and UDim2.new(1,0,0,42) or UDim2.new(0,left,1,0)
+        for _,item in ipairs({Brand,Title,version,navTitle,Profile}) do item.Visible = not compact end
+        TabContainer.Size = compact and UDim2.new(1,-8,1,0) or UDim2.new(1,-24,1,-178)
+        TabContainer.Position = compact and UDim2.fromOffset(4,0) or UDim2.fromOffset(12,104)
+        for i,t in ipairs(Window.Tabs) do
+            local n = #Window.Tabs
+            t.Btn.Position = compact and UDim2.new((i-1)/n,1,0,4) or UDim2.fromOffset(0,(i-1)*46)
+            t.Btn.Size = compact and UDim2.new(1/n,-2,0,34) or UDim2.new(1,0,0,40)
+            t.Btn.TextSize = compact and (w<350 and 10 or 12) or 14
+            t.Btn.TextXAlignment = compact and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+            t.Pad.PaddingLeft = UDim.new(0,compact and 0 or 44)
+            t.Index.Visible = not compact
+            t.Line.Visible = t == Window.Active and not compact
+        end
+        Pages.Position = UDim2.fromOffset(left+4,top)
+        Pages.Size = UDim2.new(1,-left-8,1,-top)
+        heading.Position = UDim2.fromOffset(left+18,10)
+        heading.Size = UDim2.new(1,-left-286,0,30)
+        count.Position = UDim2.fromOffset(left+19,39)
+        count.Size = UDim2.fromOffset(150,18)
+        heading.Visible = not compact
+        count.Visible = not compact
+        local y = compact and 50 or 18
+        local fieldWidth = compact and w-64 or 188
+        filter.Size = UDim2.fromOffset(fieldWidth,32)
+        filter.Position = UDim2.fromOffset(w-fieldWidth-54,y)
+        minimize.Position = UDim2.new(1,-46,0,y)
+        MainTopDragBar.Position = UDim2.fromOffset(0,compact and 42 or 0)
+        MainTopDragBar.Size = UDim2.fromOffset(compact and 0 or w-252,compact and 0 or 62)
+        for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
+        for _,resize in ipairs(Window.Rows) do resize(compact) end
+        if not welcomed then
+            center(ModalFrame,400,220)
+            MDesc.Size = UDim2.new(1,-40,1,-108)
+        end
+        if ToggleBtn then ToggleBtn.Position = UDim2.new(1,-66,0.5,-25) end
+    end
+
+    Window.Reflow = reflow
+    Window.Draggable = MakeDraggable
 
     -- Persistência de Favoritos e Ordem Personalizada (ShiKopo/Favorites.json)
     getgenv().FavoritedMods = getgenv().FavoritedMods or {}

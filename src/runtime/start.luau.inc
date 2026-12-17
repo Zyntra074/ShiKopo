@@ -1,4 +1,5 @@
-Notify("ShiKopo 2.1.2 Carregado!")
+Win.Reflow()
+Notify("ShiKopo " .. Runtime.Version .. " Carregado!")
 Notify("Use [Right Shift] para abrir/fechar o Menu!")
 
 Runtime.Modules={MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCore,TeamManager=TeamManager,AimbotCore=AimbotCore,

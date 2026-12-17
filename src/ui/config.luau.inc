@@ -9,13 +9,18 @@ local function Notify(msg)
 end
 
 local Themes = {
-    Background = Color3.fromRGB(17, 17, 20),
-    Sidebar = Color3.fromRGB(25, 25, 30),
-    Accent = Color3.fromHex("#B507E0"),
-    Text = Color3.fromRGB(240, 240, 240),
-    TextDim = Color3.fromRGB(150, 150, 160),
-    Element = Color3.fromRGB(35, 35, 40),
-    GroupDB = Color3.fromRGB(25, 25, 30)
+    Background = Color3.fromHex("#10121B"),
+    Sidebar = Color3.fromHex("#171A26"),
+    GroupDB = Color3.fromHex("#1B1F2E"),
+    Element = Color3.fromHex("#24293A"),
+    Field = Color3.fromHex("#33394F"),
+    Border = Color3.fromHex("#373E54"),
+    Track = Color3.fromHex("#707994"),
+    Selected = Color3.fromHex("#373054"),
+    Accent = Color3.fromHex("#BDAAFF"),
+    Action = Color3.fromHex("#7049CE"),
+    Text = Color3.fromHex("#F4F5FC"),
+    TextDim = Color3.fromHex("#BEC5DC"),
 }
 
 local HttpService = game:GetService("HttpService")
@@ -208,7 +213,10 @@ function ConfigManager:Load()
         for key,value in pairs(old) do
             if key:match("Enabled$") and values[key]==nil then apply(self.Controls[key],value) end
         end
-        if unlock then getgenv().UnlockMouseKey=Runtime:Key(unlock) end
+        if unlock then
+            getgenv().UnlockMouseKey=Runtime:Key(unlock)
+            if self.ShowCursorKey then self.ShowCursorKey(getgenv().UnlockMouseKey) end
+        end
     end)
     if not ok then
         for key,value in pairs(old) do

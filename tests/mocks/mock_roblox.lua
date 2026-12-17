@@ -913,6 +913,19 @@ function Instance.new(className, parent)
         HealthChanged = createSignal()
     }
     
+    if className == "TextBox" then
+        local focused = false
+        function obj:IsFocused() return focused end
+        function obj:CaptureFocus()
+            focused = true
+            self.Focused:Fire()
+        end
+        function obj:ReleaseFocus(enter)
+            focused = false
+            self.FocusLost:Fire(enter == true)
+        end
+    end
+
     function obj:FindFirstChild(name, recursive)
         for _, child in ipairs(self._children) do
             if child.Name == name then

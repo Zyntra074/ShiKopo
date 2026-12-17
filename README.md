@@ -1,10 +1,15 @@
-# ShiKopo 2.1.2
+# ShiKopo 2.2.0
 
-## Nova interface em estudo
+## Interface adaptável
 
-O [protótipo visual interativo](prototypes/README.md) apresenta as variantes Workspace e Compacto, com módulos e uma cena demonstrativa. A proposta está em avaliação; o script de uso continua na versão 2.1.2.
+A versão de 17/12/2026 reúne cinco abas e 17 grupos. Em janelas com menos de 620 px de largura ou 416 px de altura, as abas passam para o topo. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
-Revisão de 25/10/2026, publicada em `Zyntra074/ShiKopo` com os testes e evidências, com correções funcionais, encerramento de recursos e otimizações de trabalho. O programa continua distribuído em **ShiKopo.lua**, um único arquivo, com blocos internos e um runtime compartilhado.
+- **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa.
+- **Minimizar** oculta o menu e fecha as subjanelas. Use Right Shift ou o botão flutuante em telas de toque para voltar.
+- **Favoritos** ficam em Configs → Acessibilidade. No desktop, clique com o botão direito no nome de um interruptor e use a estrela.
+- **Atalhos** mostram nomes abreviados. Escape cancela a captura. A tecla de soltar o cursor aceita apenas teclado.
+
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2026-12-17-hud/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -90,7 +95,7 @@ Alterar o arquivo em Downloads não atualiza automaticamente a cópia do espaço
 
 Por solicitação do proprietário em 25/10/2026, o GitHub é a fonte oficial do script. Cada alteração concluída deve ser validada e publicada neste repositório junto com testes e documentação pertinentes. As cópias locais são temporárias para preparação e testes. Consulte [AGENTS.md](AGENTS.md).
 
-A suíte está em [tests/](tests/). A validação atual está em [reports/2026-10-25-shikopo-lua/](reports/2026-10-25-shikopo-lua/); a troca da marca foi validada em [reports/2026-10-25-shikopo/](reports/2026-10-25-shikopo/); a entrega anterior permanece como evidência histórica em [reports/2026-10-25/](reports/2026-10-25/).
+A suíte está em [tests/](tests/). A validação de 2.1.2 está em [reports/2026-10-25-shikopo-lua/](reports/2026-10-25-shikopo-lua/); a troca da marca foi validada em [reports/2026-10-25-shikopo/](reports/2026-10-25-shikopo/); a entrega anterior permanece como evidência histórica em [reports/2026-10-25/](reports/2026-10-25/).
 
 ## Mapa do repositório
 
@@ -130,7 +135,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-Resultado validado nesta revisão: **150 casos aprovados** — 84 existentes, 59 de integração e 7 regressões sintáticas — além da compilação dos quatro arquivos Lua.
+A validação inclui 150 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 

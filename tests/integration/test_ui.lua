@@ -1,0 +1,564 @@
+-- Sinais da árvore real de GuiObjects. O simulador não realiza hit testing nem renderiza texto.
+local function runUI(setup)
+    local r=assert(setup({BeforeBoot=function()
+        UserInputService.TouchEnabled=true
+        -- O mock legado usa strings onde o Roblox entrega a própria enumeração.
+        for _,family in ipairs({Enum.KeyCode,Enum.UserInputType}) do
+            for _,entry in pairs(family) do entry.EnumType=family end
+        end
+        local team=Instance.new("Team")
+        team.Name="Azul"
+        team.Parent=game:GetService("Teams")
+    end}))
+    local gui=r.Gui
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    local main=gui.Main
+    local controls=r.ConfigManager.Controls
+    local clicked,visited,sliders={},{},{}
+    local function check()
+        for _,errors in ipairs({r.Errors,MockRoblox.AsyncErrors,MockRoblox.Errors or {}}) do
+            assert(#errors==0,table.concat(errors,", "))
+        end
+        assert(MockRoblox.Counters.NetworkCalls==0)
+    end
+    local function tickUI(t)
+        MockRoblox.advance(t or 0.4)
+        check()
+    end
+    local function visible(obj)
+        while obj and obj~=gui do
+            if obj:IsA("GuiObject") and not obj.Visible then return false end
+            obj=obj.Parent
+        end
+        return obj==gui
+    end
+    local function matching(root,predicate)
+        local out={}
+        for _,o in ipairs(root:GetDescendants()) do
+            if predicate(o) then table.insert(out,o) end
+        end
+        return out
+    end
+    local function label(o)
+        return o.Text:match("^%s*(.-)%s*$")
+    end
+    local function wired(obj)
+        return #obj.MouseButton1Click._listeners>0
+    end
+    local function find(root,text)
+        for _,obj in ipairs(root:GetDescendants()) do
+            if wired(obj) and visible(obj) and label(obj)==text then return obj end
+        end
+        error("Sem botão visível em "..root.Name.." para "..text)
+    end
+    local function click(obj,right)
+        local signal=right and obj.MouseButton2Click or obj.MouseButton1Click
+        assert(visible(obj) and #signal._listeners>0,"Inacessível: "..obj.Name.." "..label(obj))
+        clicked[obj]=true
+        -- Um callback (reset de cursor) suspende a execução com task.wait.
+        task.spawn(function() signal:Fire() end)
+        check()
+    end
+    local function press(key)
+        MockRoblox.input(key,true)
+        MockRoblox.input(key,false)
+        check()
+    end
+    local function trigger(root,text)
+        click(find(root,text))
+    end
+    local expected=matching(gui,function(o)
+        return wired(o) or #o.MouseButton2Click._listeners>0
+    end)
+    for _,o in ipairs(gui:GetDescendants()) do
+        if o:IsA("TextButton") or o:IsA("ImageButton") then
+            assert(wired(o) or #o.MouseButton2Click._listeners>0 or #o.InputBegan._listeners>0,
+                "Botão sem evento: "..o.Name.." "..label(o))
+        end
+    end
+    press("RightShift")
+    assert(not main.Visible)
+    trigger(gui.WelcomeOverlay,"ENTENDI")
+    tickUI(1)
+    assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
+    local pages={}
+    local tabs={"Combate","User","Visual","Local","Configs"}
+    local groups={3,1,3,4,6}
+    for i,name in ipairs(tabs) do
+        trigger(main,name)
+        local page=matching(main,function(o)
+            return o:IsA("ScrollingFrame") and o:FindFirstChildOfClass("Frame") and visible(o)
+        end)
+        assert(#page==1,"Esperava uma página ativa em "..name)
+        pages[i]=page[1]
+        local count=0
+        for _,child in ipairs(pages[i]:GetChildren()) do
+            if child:IsA("Frame") and child.Visible then count+=1 end
+        end
+        assert(count==groups[i],"Categorias em "..name..": "..count)
+        for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
+    end
+    print("[PASS] Cinco abas e 17 categorias")
+    local function testList(c,k)
+        local add=find(c.Frame,"Adicionar")
+        local drop=find(c.Frame,"Selecionar...")
+        click(add)
+        assert(#c.Get()==0,k)
+        click(drop)
+        local options=matching(c.Frame,function(o)
+            return o.Parent:IsA("ScrollingFrame") and wired(o) and visible(o)
+        end)
+        assert(#options>0,k)
+        local texts={}
+        for i,opt in ipairs(options) do texts[i]=label(opt) end
+        local menu=options[1].Parent
+        local added
+        for _,sibling in ipairs(c.Frame:GetChildren()) do
+            if sibling:IsA("ScrollingFrame") and sibling~=menu then added=sibling end
+        end
+        assert(added and added.Position.Y.Offset>=menu.Position.Y.Offset+menu.Size.Y.Offset,k)
+        assert(menu.Position.Y.Offset+menu.Size.Y.Offset<=c.Frame.Size.Y.Offset,k)
+        for i,text in ipairs(texts) do
+            if i>1 then click(drop) end
+            trigger(menu,text)
+            assert(not menu.Visible and label(drop)==text,k)
+            click(add)
+            click(add)
+            assert(#c.Get()==i and c.Get()[i]==text,k)
+        end
+        for i=#texts,1,-1 do
+            trigger(c.Frame,"x")
+            assert(#c.Get()==i-1,k)
+        end
+        assert(added:FindFirstChildOfClass("TextLabel").Text=="Nenhum item adicionado",k)
+    end
+    local function testDropdown(row,c)
+        local menu=assert(row:FindFirstChildOfClass("ScrollingFrame"))
+        local drop=assert(row:FindFirstChildOfClass("TextButton"))
+        assert(not menu.Visible)
+        local options=matching(menu,wired)
+        assert(#options>0)
+        for _,opt in ipairs(options) do
+            click(drop)
+            assert(menu.Visible and menu.Position.Y.Offset+menu.Size.Y.Offset<=row.Size.Y.Offset)
+            click(opt)
+            assert(not menu.Visible and label(drop)==label(opt),label(opt))
+            if c then assert(c.Get()==label(opt),label(opt)) end
+        end
+        click(drop)
+        click(drop)
+        assert(not menu.Visible)
+    end
+    local function testSlider(c,k)
+        local bar=assert(matching(c.Frame,function(o) return #o.InputBegan._listeners>0 end)[1],k)
+        local function value() return k=="espNames" and c.Get().Value or c.Get() end
+        table.insert(sliders,bar)
+        bar.AbsolutePosition=Vector2.new(30,0)
+        bar.AbsoluteSize=Vector2.new(180,8)
+        local function touch(x)
+            return {UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(x,0,0)}
+        end
+        bar.InputBegan:Fire(touch(-1))
+        local low=value()
+        UserInputService.InputChanged:Fire(touch(300))
+        local high=value()
+        assert(low<high,k)
+        UserInputService.InputChanged:Fire(touch(120))
+        assert(math.abs(value()-(low+high)*0.5)<=1,k)
+        local final=value()
+        UserInputService.InputEnded:Fire(touch(120))
+        UserInputService.InputChanged:Fire(touch(301))
+        assert(value()==final,k)
+    end
+    local function testControl(c,k)
+        local row=c.Frame
+        local original=c.Get()
+        if k:match("^lista:") then
+            testList(c,k)
+        elseif k=="minimapRound" then
+            local buttons=matching(row,wired)
+            assert(#buttons==2)
+            click(buttons[2])
+            assert(c.Get()==false)
+            click(buttons[1])
+            assert(c.Get()==true)
+        elseif type(original)=="boolean" or k=="espNames" then
+            local function value()
+                if k=="espNames" then return c.Get().Enabled end
+                return c.Get()
+            end
+            local state=value()
+            local toggle=find(row,"")
+            click(toggle)
+            assert(value()~=state,k)
+            click(toggle)
+            assert(value()==state,k)
+            if k=="espNames" then testSlider(c,k) end
+        elseif k=="autoClickTarget" then
+            local buttons=matching(row,wired)
+            assert(#buttons==40,#buttons)
+            for _,button in ipairs(buttons) do
+                click(button)
+                local mouse=label(button):match("^M(%d)")
+                assert(c.Get()==(mouse and "MouseButton"..mouse or label(button)),label(button))
+            end
+        elseif type(original)=="string" then
+            testDropdown(row,c)
+        elseif type(original)=="number" then
+            local field=row:FindFirstChildOfClass("TextBox")
+            if field then
+                field.Text="75"
+                field.FocusLost:Fire(true)
+                assert(c.Get()==75,k)
+                field.Text="abc"
+                field.FocusLost:Fire(false)
+                assert(c.Get()==75 and field.Text:match("75"),k)
+            else testSlider(c,k) end
+        else error(k) end
+        visited[k]=true
+        check()
+    end
+    local function exercise(root)
+        for k,c in pairs(controls) do
+            if c.Frame and c.Frame:IsDescendantOf(root) then testControl(c,k) end
+        end
+    end
+    local gears=0
+    for i,name in ipairs(tabs) do
+        trigger(main,name)
+        local page=pages[i]
+        exercise(page)
+        for _,gear in ipairs(matching(page,function(o) return o:IsA("ImageButton") and wired(o) end)) do
+            click(gear)
+            tickUI()
+            local windows=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)
+            assert(#windows==1,name)
+            local sub=windows[1]
+            exercise(sub)
+            for _,obj in ipairs(sub:GetDescendants()) do
+                if obj:IsA("TextLabel") and label(obj)=="Tecla de Disparo" then
+                    testDropdown(obj.Parent)
+                elseif obj:IsA("TextLabel") and label(obj)=="Posição do TP" and not visited.tpPositionMode then
+                    testDropdown(obj.Parent,controls.tpPositionMode)
+                    visited.tpPositionMode=true
+                end
+            end
+            trigger(sub,"X")
+            tickUI()
+            assert(not sub.Visible,sub.Name)
+            gears+=1
+        end
+    end
+    assert(gears==10,gears)
+    local n=0
+    for k in pairs(controls) do n+=1; assert(visited[k],k) end
+    print("[PASS] "..gears.." submenus e "..n.." controles")
+    local menu=gui.ShiKopoContextMenu
+    local shortcuts=gui.ShiKopoFavHUD
+    local binds,favorites=0,0
+    local cursor
+    for i,name in ipairs(tabs) do
+        trigger(main,name)
+        local page=pages[i]
+        for _,obj in ipairs(page:GetDescendants()) do
+            if #obj.MouseButton2Click._listeners>0 then
+                click(obj,true)
+                assert(menu.Visible)
+                trigger(menu,"★")
+                press("MouseButton1")
+                assert(not menu.Visible)
+                favorites+=1
+            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P") then
+                local original=label(obj)
+                click(obj)
+                assert(getgenv().IsBindingKey)
+                press("Escape")
+                assert(label(obj)==original and not getgenv().IsBindingKey)
+                click(obj)
+                press("K")
+                assert(label(obj)=="K" and not getgenv().IsBindingKey)
+                click(obj)
+                press("MouseButton3")
+                assert(label(obj)==(original=="P" and "K" or "M3") and not getgenv().IsBindingKey)
+                if original=="P" then cursor=obj end
+                binds+=1
+            elseif obj:IsA("TextLabel") and label(obj)=="Medir custo das funções" then
+                trigger(obj.Parent,"")
+                assert(r.Profiling)
+                trigger(obj.Parent,"")
+                assert(not r.Profiling)
+            end
+        end
+    end
+    assert(binds==5 and favorites==#getgenv().FavoritedOrder,binds)
+    print("[PASS] "..binds.." atalhos e "..favorites.." favoritos")
+    local function actions(root)
+        trigger(root,"Click TP")
+        trigger(root,"Click TP PL")
+        assert(CoreGui:FindFirstChild("ClickTPPLScreenOverlay"))
+        trigger(root,"Click TP PL")
+        assert(not CoreGui:FindFirstChild("ClickTPPLScreenOverlay"))
+    end
+    trigger(main,"User")
+    actions(pages[2])
+    trigger(main,"Local")
+    trigger(main,"Resetar Cursor (Emergência)")
+    tickUI()
+    assert(not r.Modules.MouseUnlocker:IsUnlocked())
+    trigger(main,"Configs")
+    local settings=pages[5]
+    trigger(settings,"Abrir")
+    assert(visible(shortcuts))
+    actions(shortcuts)
+    local items=matching(shortcuts,function(o) return o.ModNameVal~=nil end)
+    assert(#items==favorites)
+    for i,item in ipairs(items) do
+        local socket=getgenv().RegisteredSockets[item.ModNameVal.Value]
+        local initial=socket.get()
+        trigger(item,"")
+        assert(socket.get()~=initial)
+        trigger(item,"")
+        assert(socket.get()==initial)
+        item.AbsolutePosition=Vector2.new(0,i*40)
+    end
+    local drag=matching(items[1],function(o) return #o.InputBegan._listeners>0 end)[1]
+    local touch={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,85,0)}
+    drag.InputBegan:Fire(touch)
+    UserInputService.InputChanged:Fire(touch)
+    UserInputService.InputEnded:Fire(touch)
+    assert(getgenv().FavoritedOrder[2]==items[1].ModNameVal.Value)
+    local stored=HttpService:JSONDecode(readfile("ShiKopo/Favorites.json"))
+    assert(stored.Order[2]==items[1].ModNameVal.Value)
+    trigger(shortcuts,"X")
+    assert(not visible(shortcuts))
+    trigger(settings,"Reload")
+    assert(#MockRoblox.Teleports==1)
+    trigger(settings,"Salvar Configurações")
+    assert(isfile("ShiKopo/Config.json"))
+    trigger(main,"Local")
+    click(cursor)
+    press("R")
+    assert(label(cursor)=="R")
+    trigger(main,"Configs")
+    local deco=controls.decorationsEnabled
+    local old=deco.Get()
+    trigger(deco.Frame,"")
+    assert(deco.Get()~=old)
+    trigger(settings,"Carregar Configurações")
+    assert(deco.Get()==old,r.ConfigManager.LastError)
+    assert(getgenv().UnlockMouseKey.Name=="K" and label(cursor)=="K")
+    local notices=game:GetService("StarterGui")._notifications
+    local before=#notices
+    trigger(settings,"Mostrar diagnóstico")
+    trigger(settings,"ShiKopo")
+    assert(#notices==before+2)
+    print("[PASS] Ações, HUD flutuante, ordem persistida e restauração da configuração")
+    -- Resolve dimensões declaradas e o espaçamento básico dos layouts horizontais.
+    -- Rolagem vertical, recorte dos glifos e oclusão por ZIndex exigem o cliente.
+    local function pixels(unit,length)
+        return unit.Scale*length+unit.Offset
+    end
+    local function dimensions(node)
+        if node==gui then return gui.AbsoluteSize.X,gui.AbsoluteSize.Y end
+        local width,height=dimensions(node.Parent)
+        local pad=node.Parent:FindFirstChildOfClass("UIPadding")
+        if pad then
+            for _,side in ipairs({"PaddingLeft","PaddingRight"}) do
+                if pad[side] then width-=pixels(pad[side],width) end
+            end
+        end
+        return pixels(node.Size.X,width),pixels(node.Size.Y,height)
+    end
+    local function rect(o)
+        local w,h=dimensions(o)
+        local pw,ph=dimensions(o.Parent)
+        local x=pixels(o.Position.X,pw)-o.AnchorPoint.X*w
+        local y=pixels(o.Position.Y,ph)-o.AnchorPoint.Y*h
+        return x,y,w,h,pw,ph
+    end
+    local function inside(o)
+        local x,y,w,h,pw,ph=rect(o)
+        assert(w>0 and h>0 and x>=-0.01 and y>=-0.01 and x+w<=pw+0.01 and y+h<=ph+0.01,
+            string.format("%s %s em %s: %.1f,%.1f %.1fx%.1f de %.1fx%.1f",o.Name,label(o),o.Parent.Name,x,y,w,h,pw,ph))
+    end
+    local function distinct(a,b)
+        local x,y,w,h=rect(a)
+        local u,v,p,q=rect(b)
+        assert(x+w<=u+0.01 or y+h<=v+0.01 or u+p<=x+0.01 or v+q<=y+0.01,
+            "Sobreposição: "..a.Name.." "..label(a).." e "..b.Name.." "..label(b))
+    end
+    local function moveHandle(handle,to)
+        local input={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(0,0,0),Changed=MockRoblox.createSignal()}
+        handle.InputBegan:Fire(input)
+        input.Position=Vector3.new(to,to,0)
+        handle.InputChanged:Fire(input)
+        UserInputService.InputChanged:Fire(input)
+        input.UserInputState=Enum.UserInputState.End
+        input.Changed:Fire()
+        UserInputService.InputEnded:Fire(input)
+        check()
+    end
+    for _,target in ipairs({-10000,10000}) do
+        moveHandle(main.MainTopDragBar,target)
+        inside(main)
+        assert(main.Position.X.Offset==(target<0 and 0 or gui.AbsoluteSize.X-main.Size.X.Offset))
+        function UserInputService:GetMouseLocation() return Vector2.new(target,target) end
+        local triggerButton=matching(settings,function(o) return #o.MouseButton2Click._listeners>0 end)[1]
+        click(triggerButton,true)
+        inside(menu)
+        press("MouseButton1")
+    end
+    trigger(settings,"Abrir")
+    local grip=matching(shortcuts,function(o) return o.Text=="//" end)[1]
+    local pointer=Vector2.new(0,0)
+    function UserInputService:GetMouseLocation() return pointer end
+    local event={UserInputType=Enum.UserInputType.MouseButton1}
+    for _,target in ipairs({10000,-10000}) do
+        shortcuts.AbsoluteSize=Vector2.new(dimensions(shortcuts))
+        grip.InputBegan:Fire(event)
+        pointer=Vector2.new(target,target)
+        UserInputService.InputChanged:Fire({UserInputType=Enum.UserInputType.MouseMovement})
+        UserInputService.InputEnded:Fire(event)
+        inside(shortcuts)
+        assert(shortcuts.Size.X.Offset~=shortcuts.AbsoluteSize.X)
+    end
+    trigger(shortcuts,"X")
+    local sizes={{1280,720},{1024,768},{640,480},{635,480},{568,320},{390,844},{320,568}}
+    local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
+    for _,size in ipairs(sizes) do
+        gui.AbsoluteSize=Vector2.new(size[1],size[2])
+        tickUI()
+        for _,node in ipairs({main,main.Sidebar,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        distinct(main.Filter,main.Minimize)
+        distinct(main.Filter,main.Pages)
+        for _,dialog in ipairs(dialogs) do inside(dialog) end
+        for _,slider in ipairs(sliders) do
+            inside(slider)
+            assert(slider.Size.Y.Offset>=24,"Faixa de toque estreita")
+        end
+        for _,node in ipairs(expected) do
+            if node:IsDescendantOf(gui) and (node:IsDescendantOf(main) or node:FindFirstAncestorOfClass("ScrollingFrame")) then
+                local layout=node.Parent:FindFirstChildOfClass("UIListLayout")
+                if not layout then
+                    inside(node)
+                    if wired(node) then
+                        for _,other in ipairs(node.Parent:GetChildren()) do
+                            if other~=node and wired(other) then distinct(node,other) end
+                        end
+                    end
+                elseif layout.FillDirection==Enum.FillDirection.Horizontal then
+                    inside(node.Parent)
+                    local used,n=0,0
+                    for _,key in ipairs(node.Parent:GetChildren()) do
+                        if key:IsA("GuiObject") then used+=dimensions(key); n+=1 end
+                    end
+                    used+=layout.Padding.Offset*(n-1)
+                    assert(used<=dimensions(node.Parent)+0.01,"Teclado fora da linha em "..size[1])
+                end
+            end
+        end
+    end
+    print("[PASS] Limites geométricos de janelas e controles em "..#sizes.." resoluções")
+    local scrollers=matching(gui,function(o)
+        return o:IsA("ScrollingFrame") and o:FindFirstChildOfClass("UIListLayout")
+    end)
+    for _,scroller in ipairs(scrollers) do
+        local layout=scroller:FindFirstChildOfClass("UIListLayout")
+        for _,height in ipairs({1000,36}) do
+            layout.AbsoluteContentSize=Vector2.new(210,height)
+            local canvas=scroller.CanvasSize.Y.Offset
+            assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
+        end
+    end
+    assert(#scrollers>=31)
+    tickUI()
+    print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
+    trigger(main,"User")
+    local team=controls.tpTeam
+    assert(team.Get()=="Azul")
+    game:GetService("Teams").Azul:Destroy()
+    assert(team.Get()=="Nada" and label(team.Frame:FindFirstChildOfClass("TextButton"))=="Nada")
+    local target=controls.tpTarget
+    local player=MockRoblox.createMockPlayer("Novo",1234)
+    local drop=target.Frame:FindFirstChildOfClass("TextButton")
+    click(drop)
+    trigger(target.Frame,"Novo")
+    assert(target.Get()=="Novo")
+    Players.PlayerRemoving:Fire(player)
+    player:Destroy()
+    tickUI()
+    assert(target.Get()=="Todos" and label(drop)=="Todos" and not target.Validate("Novo"))
+    trigger(main,"Configs")
+    trigger(settings,"Salvar Configurações")
+    assert(not r.ConfigManager.LastError,r.ConfigManager.LastError)
+    print("[PASS] Remoção de opção selecionada e gravação após perder a equipe")
+    trigger(main,"Combate")
+    local exclusions=controls["lista:Aimbot Principal:Exceção Times"]
+    local row=exclusions.Frame
+    local dropTeam=find(row,"Selecionar...")
+    click(dropTeam)
+    assert(#matching(row,function(o) return visible(o) and label(o)=="Sem opções disponíveis" end)==1)
+    click(dropTeam)
+    local teams={}
+    for i=1,30 do
+        local entry=Instance.new("Team")
+        entry.Name=string.format("Equipe %02d",i)
+        entry.Parent=game:GetService("Teams")
+        teams[i]=entry
+    end
+    click(dropTeam)
+    local last=find(row,"Equipe 30")
+    assert(#matching(last.Parent,wired)==30)
+    click(last)
+    teams[30]:Destroy()
+    trigger(row,"Adicionar")
+    assert(#exclusions.Get()==0 and label(dropTeam)=="Selecionar...")
+    click(dropTeam)
+    trigger(row,"Equipe 29")
+    trigger(row,"Adicionar")
+    assert(exclusions.Get()[1]=="Equipe 29")
+    trigger(row,"x")
+    for i=1,29 do teams[i]:Destroy() end
+    tickUI()
+    print("[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida")
+    local search=main.Filter
+    search.Text="  hITbox "
+    assert(main.GroupCount.Text=="1 grupo" and visible(pages[1].Hitbox))
+    search.Text="excecao"
+    assert(main.GroupCount.Text=="2 grupos" and not visible(pages[1].Hitbox))
+    search.Text="VISÃO"
+    assert(main.GroupCount.Text=="1 grupo" and visible(pages[1]["Aimbot Principal"]))
+    search.Text="[%"
+    assert(main.Pages.Empty.Visible and main.GroupCount.Text=="0 grupos")
+    trigger(main,"Configs")
+    assert(search.Text=="" and not main.Pages.Empty.Visible and main.GroupCount.Text=="6 grupos")
+    local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
+    click(gear[1])
+    click(gear[2])
+    local function openDialogs()
+        return #matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)
+    end
+    assert(openDialogs()==1)
+    search:CaptureFocus()
+    click(main.Minimize)
+    assert(not search:IsFocused() and not visible(main) and visible(gui.MobileToggle) and openDialogs()==0)
+    click(gui.MobileToggle)
+    assert(visible(main) and not visible(gui.MobileToggle))
+    for _=1,5 do
+        press("RightShift")
+        assert(not visible(main))
+        press("RightShift")
+        assert(visible(main))
+    end
+    print("[PASS] Filtro por grupo e controle, consulta literal, minimizar, restaurar, foco e atalhos")
+    trigger(settings,"Descarregar HUB")
+    assert(not r.Alive and not gui.Parent)
+    for _,obj in ipairs(expected) do
+        assert(clicked[obj],"Sem cobertura: "..obj.Name.." "..label(obj))
+    end
+    local total=0
+    for _ in pairs(clicked) do total+=1 end
+    print("[PASS] "..#expected.." botões iniciais e "..(total-#expected).." dinâmicos com evento de clique")
+    tickUI()
+end
+runUI(setup)

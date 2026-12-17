@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 · 17/12/2026
+
+- Navegação lateral ou superior conforme a janela, filtro de grupos, realce da seleção e cabeçalho com contagem.
+- Controles, listas e teclado virtual adaptados a telas pequenas. Áreas de arraste limitadas à tela e um painel de ajustes por vez.
+- Correções no carregamento da tecla de cursor, na sincronização de favoritos e na remoção de opções dinâmicas.
+- Nova suíte de eventos e geometria em `tests/integration/test_ui.lua`.
+
 ## 17/12/2026 — Organização dos fontes
 
 - Separados runtime, módulos e interface em src/. A distribuição 2.1.2 permanece idêntica.

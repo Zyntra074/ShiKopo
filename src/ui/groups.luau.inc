@@ -1,25 +1,104 @@
+    local accents = {
+        ["á"]="a",["à"]="a",["ã"]="a",["â"]="a",["Á"]="a",["À"]="a",["Ã"]="a",["Â"]="a",
+        ["é"]="e",["ê"]="e",["É"]="e",["Ê"]="e",["í"]="i",["Í"]="i",["ó"]="o",["Ó"]="o",
+        ["õ"]="o",["Õ"]="o",["ô"]="o",["Ô"]="o",["ú"]="u",["Ú"]="u",["ç"]="c",["Ç"]="c",
+    }
+    local function normalize(value)
+        return (value:lower():gsub(utf8.charpattern,accents))
+    end
+
+    local function applyFilter()
+        local tab = Window.Active
+        if not tab then return end
+        local query = normalize(filter.Text):match("^%s*(.-)%s*$")
+        local found = 0
+        for _,group in ipairs(tab.Groups) do
+            local visible = query == "" or normalize(group.Name):find(query,1,true) ~= nil
+            if not visible then
+                local items = group:GetDescendants()
+                for _,dialog in ipairs(tab.Details[group]) do
+                    for _,child in ipairs(dialog:GetDescendants()) do table.insert(items,child) end
+                end
+                for _,item in ipairs(items) do
+                    if (item:IsA("TextLabel") or item:IsA("TextButton")) and normalize(item.Text):find(query,1,true) then
+                        visible = true
+                        break
+                    end
+                end
+            end
+            group.Visible = visible
+            if visible then found = found+1 end
+        end
+        count.Text = tostring(found) .. (found == 1 and " grupo" or " grupos")
+        empty.Visible = found == 0
+        tab.Page.CanvasPosition = Vector2.new(0,0)
+    end
+    Runtime:Connect(filter:GetPropertyChangedSignal("Text"), applyFilter)
+
+    -- O tamanho real de UIListLayout pode mudar depois da criação dos itens.
+    local function watchList(list, layout)
+        list.ScrollBarThickness = 4
+        list.ScrollBarImageColor3 = Themes.Accent
+        local function resize()
+            list.CanvasSize = UDim2.fromOffset(0,layout.AbsoluteContentSize.Y+10)
+        end
+        Runtime:Connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"),resize)
+        resize()
+    end
+
+    local function sizeSelection(frame, added, layout, open)
+        local height = layout.AbsoluteContentSize.Y
+        added.CanvasSize = UDim2.fromOffset(0,height)
+        added.Size = UDim2.new(1,-20,0,math.min(height,150))
+        local y = open and 184 or 60
+        added.Position = UDim2.fromOffset(10,y)
+        frame.Size = UDim2.new(1,0,0,y+math.min(height,150)+8)
+    end
+
+    local function sliderRail(button)
+        button.BackgroundTransparency = 1
+        button.AutoButtonColor = false
+        local rail = panel(button,"Rail",Themes.Track,3)
+        rail.Size = UDim2.new(1,0,0,6)
+        rail.Position = UDim2.new(0,0,0.5,-3)
+        return rail
+    end
+
+    local function fitDropdown(button)
+        button.TextTruncate = Enum.TextTruncate.AtEnd
+        local inset = Instance.new("UIPadding")
+        inset.PaddingRight = UDim.new(0,20)
+        inset.Parent = button
+    end
+
     function Window:Tab(name)
         local TabBtn = Instance.new("TextButton")
-        TabBtn.Size = UDim2.new(1, -20, 0, 35)
-        TabBtn.Position = UDim2.new(0, 10, 0, 0)
-        TabBtn.BackgroundColor3 = Themes.Sidebar
-        TabBtn.BackgroundTransparency = 1
-        TabBtn.Text = "    " .. name
+        TabBtn.Name = name
+        TabBtn.Text = name
         TabBtn.Font = Enum.Font.GothamMedium
-        TabBtn.TextSize = 14
-        TabBtn.TextColor3 = Themes.TextDim
-        TabBtn.TextXAlignment = Enum.TextXAlignment.Left
+        TabBtn.BackgroundColor3 = Themes.Selected
         TabBtn.Parent = TabContainer
-        local TabCorner = Instance.new("UICorner"); TabCorner.CornerRadius = UDim.new(0, 6); TabCorner.Parent = TabBtn
+        local pad = Instance.new("UIPadding")
+        pad.Parent = TabBtn
+        local index = label(TabBtn,"Index",string.format("%02d",#Window.Tabs+1),11,Themes.TextDim)
+        index.Position = UDim2.fromOffset(-30,0)
+        index.Size = UDim2.new(0,24,1,0)
+        local line = panel(TabBtn,"Indicator",Themes.Accent,2)
+        line.Size = UDim2.fromOffset(3,18)
+        line.Position = UDim2.new(0,-44,0.5,-9)
+        local TabCorner = Instance.new("UICorner")
+        TabCorner.CornerRadius = UDim.new(0,8)
+        TabCorner.Parent = TabBtn
 
         local TabPage = Instance.new("ScrollingFrame")
         TabPage.Size = UDim2.new(1, -10, 1, -10) -- Margin Right and Bottom fixed
         TabPage.Position = UDim2.new(0, 5, 0, 0) -- Margin Left
         TabPage.BackgroundTransparency = 1
         TabPage.BorderSizePixel = 0
-        TabPage.ScrollBarThickness = 2
+        TabPage.ScrollBarThickness = 4
         TabPage.ScrollBarImageColor3 = Themes.Accent
         TabPage.Visible = false
+        TabPage.Name = name
         TabPage.Parent = Pages
         
         -- Fix Scrolling & Padding
@@ -31,42 +110,27 @@
             TabPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
         end)
 
-        local TabObj = {Active = false}
-        
-        Runtime:Connect(TabBtn.MouseButton1Click, function()
-            for _, t in pairs(Window.Tabs) do
-                if t.Page.Visible then
-                    t.Page.Visible = false
-                end
-                t.Btn.TextColor3 = Themes.TextDim
-                t.Btn.BackgroundTransparency = 1
+        local TabObj = {Details={}, Btn=TabBtn, Page=TabPage, Pad=pad, Index=index, Line=line, Groups={}}
+        table.insert(Window.Tabs,TabObj)
+        local function selectTab()
+            showDialog(nil)
+            ContextMenuFrame.Visible = false
+            Window.Active = TabObj
+            heading.Text = name
+            for _,t in ipairs(Window.Tabs) do
+                local selected = t == TabObj
+                t.Page.Visible = selected
+                t.Btn.BackgroundTransparency = selected and 0 or 1
+                t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
+                t.Index.TextColor3 = selected and Themes.Accent or Themes.TextDim
+                t.Line.Visible = selected and not Window.Compact
             end
-            
-            TabPage.Visible = true
-            -- Fade In Animation
-            TabPage.CanvasPosition = Vector2.new(0,0) -- Reset scroll? Optional.
-            -- Start transparent/offset?
-            -- Since Roblox UI doesn't have "CanvasTransparency", we simulate by animating children or just slide in?
-            -- Let's do a simple fade in effect if possible, but scrollingframes are tricky.
-            -- Simplest valid animation: Update Button style instantly, pop page in.
-            
-            TabBtn.TextColor3 = Themes.Text
-            TabBtn.BackgroundTransparency = 0
-            TabBtn.BackgroundColor3 = Themes.Accent
-            
-            -- Slide/Pop Effect for Button
-            TabBtn.Size = UDim2.new(1, -25, 0, 35)
-            TweenService:Create(TabBtn, TweenInfo.new(0.3, Enum.EasingStyle.Elastic), {Size = UDim2.new(1, -20, 0, 35)}):Play()
-        end)
-        
-        if #Window.Tabs == 0 then
-            TabPage.Visible = true
-            TabBtn.TextColor3 = Themes.Text
-            TabBtn.BackgroundTransparency = 0
-            TabBtn.BackgroundColor3 = Themes.Accent
+            filter.Text = ""
+            applyFilter()
         end
-        table.insert(Window.Tabs, {Btn = TabBtn, Page = TabPage})
-        
+        Runtime:Connect(TabBtn.MouseButton1Click, selectTab)
+        if #Window.Tabs == 1 then selectTab() end
+
         -- Group Logic
         function TabObj:Group(text)
             local GroupFrame = Instance.new("Frame")
@@ -74,24 +138,28 @@
             GroupFrame.BackgroundColor3 = Themes.GroupDB
             GroupFrame.BorderSizePixel = 0
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
+            GroupFrame.Name = text
             GroupFrame.Parent = TabPage
+            TabObj.Details[GroupFrame] = {}
+            table.insert(TabObj.Groups,GroupFrame)
+            if Window.Active == TabObj then applyFilter() end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0, 8); GC.Parent = GroupFrame
-            local GStroke = Instance.new("UIStroke"); GStroke.Color = Color3.fromRGB(50,50,55); GStroke.Thickness = 1; GStroke.Transparency = 0.5; GStroke.Parent = GroupFrame
+            local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
             GTitle.Text = text
-            GTitle.Size = UDim2.new(1, -20, 0, 30)
-            GTitle.Position = UDim2.new(0, 10, 0, 0)
+            GTitle.Size = UDim2.new(1, -20, 0, 36)
+            GTitle.Position = UDim2.new(0, 14, 0, 0)
             GTitle.BackgroundTransparency = 1
             GTitle.Font = Enum.Font.GothamBold
-            GTitle.TextSize = 12
-            GTitle.TextColor3 = Themes.TextDim
+            GTitle.TextSize = 13
+            GTitle.TextColor3 = Themes.Accent
             GTitle.TextXAlignment = Enum.TextXAlignment.Left
             GTitle.Parent = GroupFrame
             
             local Container = Instance.new("Frame")
-            Container.Size = UDim2.new(1, -10, 0, 0)
-            Container.Position = UDim2.new(0, 5, 0, 30)
+            Container.Size = UDim2.new(1, -16, 0, 0)
+            Container.Position = UDim2.new(0, 8, 0, 36)
             Container.BackgroundTransparency = 1
             Container.Parent = GroupFrame
             
@@ -99,8 +167,8 @@
             
             Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                 local newHeight = GLayout.AbsoluteContentSize.Y
-                Container.Size = UDim2.new(1, -10, 0, newHeight + 5)
-                TweenService:Create(GroupFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 0, newHeight + 40)}):Play()
+                Container.Size = UDim2.new(1, -16, 0, newHeight)
+                GroupFrame.Size = UDim2.new(1,0,0,newHeight + 44)
             end)
             
             local GroupObj = {ConfigPrefix=text}
@@ -108,7 +176,7 @@
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
                 local EFrame = Instance.new("Frame")
-                EFrame.Size = UDim2.new(1, 0, 0, 36)
+                EFrame.Size = UDim2.new(1, 0, 0, 42)
                 EFrame.BackgroundColor3 = Themes.Element
                 EFrame.Parent = Container
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0, 6); EC.Parent = EFrame
@@ -122,8 +190,9 @@
             local function CreateSubWindow(titleText)
                 local SubWindowFrame = Instance.new("Frame")
                 SubWindowFrame.Name = "SubHub_" .. titleText:gsub("%s+", "")
-                SubWindowFrame.Size = UDim2.new(0, 360, 0, 260)
-                SubWindowFrame.Position = UDim2.new(0.5, -180, 0.5, -130)
+                table.insert(dialogs, SubWindowFrame)
+                table.insert(TabObj.Details[GroupFrame], SubWindowFrame)
+                center(SubWindowFrame,414,352)
                 SubWindowFrame.BackgroundColor3 = Themes.Background
                 SubWindowFrame.BorderSizePixel = 0
                 SubWindowFrame.ZIndex = 80
@@ -155,7 +224,8 @@
                 GearIconHeader.Parent = Header
 
                 local SubTitle = Instance.new("TextLabel")
-                SubTitle.Text = titleText
+                SubTitle.Text = titleText:gsub("^Configurações %- ", "")
+                SubTitle.TextTruncate = Enum.TextTruncate.AtEnd
                 SubTitle.Font = Enum.Font.GothamBold
                 SubTitle.TextSize = 13
                 SubTitle.TextColor3 = Themes.Text
@@ -180,13 +250,7 @@
                 local CBCorner = Instance.new("UICorner"); CBCorner.CornerRadius = UDim.new(0, 6); CBCorner.Parent = CloseBtn
 
                 Runtime:Connect(CloseBtn.MouseButton1Click, function()
-                    local closeTween = TweenService:Create(SubWindowFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 360, 0, 0), BackgroundTransparency = 1})
-                    closeTween:Play()
-                    Runtime:Once(closeTween.Completed, function()
-                        SubWindowFrame.Visible = false
-                        SubWindowFrame.Size = UDim2.new(0, 360, 0, 260)
-                        SubWindowFrame.BackgroundTransparency = 0
-                    end)
+                    SubWindowFrame.Visible = false
                 end)
 
                 -- Container de Rolagem dos elementos
@@ -211,7 +275,7 @@
                 local SubGroupObj = {}
                 local function CreateSubElementFrame()
                     local SEFrame = Instance.new("Frame")
-                    SEFrame.Size = UDim2.new(1, 0, 0, 36)
+                    SEFrame.Size = UDim2.new(1, 0, 0, 42)
                     SEFrame.BackgroundColor3 = Themes.Element
                     SEFrame.ZIndex = 82
                     SEFrame.Parent = SubContent

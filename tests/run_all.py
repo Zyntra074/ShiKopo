@@ -26,6 +26,7 @@ def main():
         ("challenger_deep",["tests/test_challenger_v2_deep.py"]),
         ("syntax_regressions",["-m","unittest","discover","-s","tests","-p","test_syntax_regressions.py","-v"]),
         ("integration",["tests/test_hub.py"]),
+        ("ui",["tests/test_hub.py","--ui"]),
     ]
     results=[]
     for name,args_list in commands:
