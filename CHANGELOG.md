@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.17
+
+- O menu Favoritar abre a 6 px do cursor e muda para cima quando falta espaço abaixo.
+- A estrela ganhou uma área clicável de 36 × 36 px com fundo escuro ao passar o mouse e ao pressionar.
+
 ## 2.7.16
 
 - Menu, Favoritos, Música e janelas de ajustes ganham uma entrada breve. As abas deslizam na direção da troca. Listas, dicas, seleção e menu de contexto também têm transições.

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.16", Alive = true, Initializing = true,
+    Version = "2.7.17", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -4486,8 +4486,12 @@ function VoidLib:CreateWindow()
     ContextLab.Parent = ContextMenuFrame
 
     local StarBtn = Instance.new("TextButton")
-    StarBtn.Size = UDim2.new(0, 26, 0, 26)
-    StarBtn.Position = UDim2.new(1, -34, 0.5, -13)
+    local starSize,starInset = 36,4
+    StarBtn.Size = UDim2.fromOffset(starSize,starSize)
+    StarBtn.Position = UDim2.new(1,-starSize-starInset,0.5,-starSize/2)
+    StarBtn.AutoButtonColor = false
+    StarBtn.BorderSizePixel = 0
+    StarBtn.BackgroundColor3 = Themes.Background
     StarBtn.BackgroundTransparency = 1
     StarBtn.Text = "★"
     StarBtn.Font = Style.Font.Title
@@ -4497,14 +4501,24 @@ function VoidLib:CreateWindow()
     StarBtn.Parent = ContextMenuFrame
 
     local currentSocketModName = nil
-    local isHoveringMenu = false
-
-    Runtime:Connect(ContextMenuFrame.MouseEnter, function()
-        isHoveringMenu = true
-    end)
-
-    Runtime:Connect(ContextMenuFrame.MouseLeave, function()
-        isHoveringMenu = false
+    local starCorner = Instance.new("UICorner")
+    starCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
+    starCorner.Parent = StarBtn
+    local highlight
+    local function shade(alpha)
+        if highlight then highlight:Cancel() end
+        highlight = TweenService:Create(StarBtn,Style.Motion,{BackgroundTransparency=alpha})
+        highlight:Play()
+    end
+    Runtime:Connect(StarBtn.MouseEnter,function() shade(0.25) end)
+    Runtime:Connect(StarBtn.MouseLeave,function() shade(1) end)
+    Runtime:Connect(StarBtn.MouseButton1Down,function() shade(0) end)
+    Runtime:Connect(StarBtn.MouseButton1Up,function() shade(0.25) end)
+    Runtime:Connect(ContextMenuFrame:GetPropertyChangedSignal("Visible"),function()
+        if not ContextMenuFrame.Visible then
+            if highlight then highlight:Cancel() end
+            StarBtn.BackgroundTransparency = 1
+        end
     end)
 
     Runtime:Connect(StarBtn.MouseButton1Click, function()
@@ -4525,14 +4539,28 @@ function VoidLib:CreateWindow()
         end
     end)
 
-    -- Fechar o menu de contexto APENAS se o usuário clicar FORA da aba (seja dentro do HUB ou na tela do jogo)
-    Runtime:Connect(UserInputService.InputBegan, function(input, gpe)
-        if ContextMenuFrame.Visible then
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
-                if not isHoveringMenu then
-                    ContextMenuFrame.Visible = false
-                end
-            end
+    -- The desktop ignores the top inset. Use screen pixels for placement
+    -- and reserve the full hit area throughout the opening animation.
+    local function placeContextMenu()
+        local cursor = UserInputService:GetMouseLocation()
+        local _,height = viewport()
+        local size = ContextMenuFrame.Size
+        local gap = 6
+        local x = cursor.X - (size.X.Offset-starInset-starSize/2)
+        local y = cursor.Y + gap
+        if y+size.Y.Offset>height then y = cursor.Y-gap-size.Y.Offset end
+        contain(ContextMenuFrame,x,y)
+    end
+
+    Runtime:Connect(UserInputService.InputBegan,function(input)
+        if not ContextMenuFrame.Visible then return end
+        local kind = input.UserInputType
+        if kind~=Enum.UserInputType.MouseButton1 and kind~=Enum.UserInputType.MouseButton2 then return end
+        local cursor = UserInputService:GetMouseLocation()
+        local pos,size = ContextMenuFrame.Position,ContextMenuFrame.Size
+        local x,y = cursor.X-pos.X.Offset,cursor.Y-pos.Y.Offset
+        if x<0 or y<0 or x>=size.X.Offset or y>=size.Y.Offset then
+            ContextMenuFrame.Visible = false
         end
     end)
 
@@ -4561,9 +4589,7 @@ function VoidLib:CreateWindow()
             local isFav = getgenv().FavoritedMods[currentSocketModName] or false
             StarBtn.TextColor3 = isFav and Themes.Favorite or Themes.TextDim
 
-            local mousePos = UserInputService:GetMouseLocation()
-            local origin = ScreenGui.AbsolutePosition
-            contain(ContextMenuFrame, mousePos.X-origin.X+5, mousePos.Y-origin.Y-20)
+            placeContextMenu()
             ContextMenuFrame.Visible = true
         end)
     end

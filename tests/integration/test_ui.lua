@@ -789,6 +789,42 @@ local function runUI(setup)
     main.MainTopDragBar.InputChanged:Fire(finger)
     UserInputService.InputChanged:Fire(finger)
     assert(main.Position==initialPosition and not getgenv().CurrentlyDraggingObj)
+    do
+        local launcher=matching(settings,function(o) return #o.MouseButton2Click._listeners>0 end)[1]
+        local origin=gui.AbsolutePosition
+        local point=Vector2.new(420,180)
+        function UserInputService:GetMouseLocation() return point end
+        for _,inset in ipairs({0,36,58}) do
+            gui.AbsolutePosition=Vector2.new(0,-inset)
+            click(launcher,true)
+            local star=find(menu,"★")
+            local x,y,w,h=rect(star)
+            assert(menu.Position.Y.Offset==point.Y+6 and menu.Position.X.Offset+x+w/2==point.X)
+            assert(w==36 and h==36 and star.BackgroundTransparency==1)
+            inside(menu)
+            inside(star)
+            star.MouseEnter:Fire()
+            assert(star.BackgroundTransparency>0 and star.BackgroundTransparency<1)
+            star.MouseButton1Down:Fire()
+            assert(star.BackgroundTransparency==0)
+            star.MouseButton1Up:Fire()
+            star.MouseLeave:Fire()
+            assert(star.BackgroundTransparency==1)
+            local old=point
+            point=Vector2.new(menu.Position.X.Offset+x+1,menu.Position.Y.Offset+y+1)
+            UserInputService.InputBegan:Fire(mouse("MouseButton1",point.X,point.Y))
+            assert(menu.Visible)
+            point=old
+            UserInputService.InputBegan:Fire(mouse("MouseButton1",point.X,point.Y))
+            assert(not menu.Visible)
+        end
+        gui.AbsolutePosition=origin
+        point=Vector2.new(gui.AbsoluteSize.X-1,gui.AbsoluteSize.Y-1)
+        click(launcher,true)
+        inside(menu)
+        assert(menu.Position.Y.Offset+menu.Size.Y.Offset==point.Y-6)
+        print("[PASS] Favoritar a 6 px do cursor, 3 recuos, borda inferior, estrela 36x36 e realce")
+    end
     for _,target in ipairs({-10000,10000}) do
         moveHandle(main.MainTopDragBar,target)
         inside(main)
