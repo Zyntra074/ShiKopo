@@ -132,6 +132,6 @@ do
     end)
 
     local InfoGroup = Settings:Group("Informações",2)
-    InfoGroup:Button("ShiKopo", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
+    InfoGroup:Button("Ver versão", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 

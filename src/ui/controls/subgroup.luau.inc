@@ -27,7 +27,6 @@
                     CircleBtn.ZIndex = 84
                     CircleBtn.Parent = ButtonsFrame
                     local CircleCorner = Instance.new("UICorner"); CircleCorner.CornerRadius = UDim.new(1, 0); CircleCorner.Parent = CircleBtn
-                    local CircleStroke = Instance.new("UIStroke"); CircleStroke.Thickness = 1.5; CircleStroke.Parent = CircleBtn
 
                     local CircleInner = Instance.new("Frame")
                     CircleInner.Size = UDim2.new(0, 8, 0, 8)
@@ -44,7 +43,6 @@
                     SquareBtn.ZIndex = 84
                     SquareBtn.Parent = ButtonsFrame
                     local SquareCorner = Instance.new("UICorner"); SquareCorner.CornerRadius = UDim.new(0, 4); SquareCorner.Parent = SquareBtn
-                    local SquareStroke = Instance.new("UIStroke"); SquareStroke.Thickness = 1.5; SquareStroke.Parent = SquareBtn
 
                     local SquareInner = Instance.new("Frame")
                     SquareInner.Size = UDim2.new(0, 8, 0, 8)
@@ -57,13 +55,12 @@
 
                     local function updateSelection(roundVal)
                         isRoundState = roundVal
-                        local function paintChoice(button,stroke,inner,selected)
-                            Style.paint(button,"BackgroundColor3",selected and "Action" or "Field")
-                            Style.paint(stroke,"Color",selected and "Accent" or "Border")
-                            inner.BackgroundColor3 = selected and Themes.White or Themes.Track
+                        local function paintChoice(button,inner,selected)
+                            Style.paint(button,"BackgroundColor3",selected and "Selected" or "Field")
+                            Style.paint(inner,"BackgroundColor3",selected and "Accent" or "Track")
                         end
-                        paintChoice(CircleBtn,CircleStroke,CircleInner,isRoundState)
-                        paintChoice(SquareBtn,SquareStroke,SquareInner,not isRoundState)
+                        paintChoice(CircleBtn,CircleInner,isRoundState)
+                        paintChoice(SquareBtn,SquareInner,not isRoundState)
                         Runtime:Try("interface", scallback, isRoundState)
                     end
 
@@ -316,7 +313,7 @@
                     M1Btn.Position = UDim2.new(0/3,2,0,0)
                     Style.paint(M1Btn,"BackgroundColor3","Selected")
                     M1Btn.Text = "M1\n(Esq)"
-                    M1Btn.Font = Style.Font.Title
+                    M1Btn.Font = Style.Font.Control
                     M1Btn.TextColor3 = Themes.White
                     M1Btn.TextSize = Style.Size.Detail
                     M1Btn.ZIndex = 85
@@ -329,7 +326,7 @@
                     M2Btn.Position = UDim2.new(2/3,2,0,0)
                     Style.paint(M2Btn,"BackgroundColor3","Selected")
                     M2Btn.Text = "M2\n(Dir)"
-                    M2Btn.Font = Style.Font.Title
+                    M2Btn.Font = Style.Font.Control
                     M2Btn.TextColor3 = Themes.White
                     M2Btn.TextSize = Style.Size.Detail
                     M2Btn.ZIndex = 85
@@ -342,7 +339,7 @@
                     M3Btn.Position = UDim2.new(1/3,2,0,0)
                     Style.paint(M3Btn,"BackgroundColor3","Selected")
                     M3Btn.Text = "M3"
-                    M3Btn.Font = Style.Font.Title
+                    M3Btn.Font = Style.Font.Control
                     M3Btn.TextColor3 = Themes.White
                     M3Btn.TextSize = Style.Size.Detail
                     M3Btn.ZIndex = 86
@@ -370,8 +367,8 @@
                     local keys = {MouseButton1=M1Btn,MouseButton2=M2Btn,MouseButton3=M3Btn}
                     local function paintKeys(selected)
                         for name,key in pairs(keys) do
-                            Style.paint(key,"BackgroundColor3",name==selected and "Action" or "Field")
-                            key.TextColor3 = name==selected and Themes.White or Themes.TextDim
+                            Style.paint(key,"BackgroundColor3",name==selected and "Selected" or "Field")
+                            Style.paint(key,"TextColor3",name==selected and "Accent" or "TextDim")
                         end
                     end
                     local currentTarget=initialTarget
@@ -408,7 +405,7 @@
                             KBtn.Size = UDim2.new(kName == "Space" and 0.6 or 0.1, -3, 0, keyHeight)
                             KBtn.BackgroundColor3 = Themes.Field
                             KBtn.Text = kName
-                            KBtn.Font = Style.Font.Title
+                            KBtn.Font = Style.Font.Control
                             KBtn.TextColor3 = Themes.Text
                             KBtn.TextSize = Style.Size.Micro
                             KBtn.ZIndex = 86

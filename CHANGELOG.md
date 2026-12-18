@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.15
+
+- Grupos sem moldura, abas com indicador fino e botões neutros. Os três temas destacam a seleção e o foco.
+- Os controles usam Roboto regular e os títulos usam Gotham Medium. As caixas de seleção e o menu de três pontos mantêm as áreas de clique anteriores.
+- Os rótulos foram encurtados. A busca reconhece também os nomes anteriores dos controles, e os identificadores de favoritos e configurações foram preservados.
+
 ## 2.7.14
 
 - A música diminui de 00:16,5 até 00:19, para e libera o som. O botão Reproduzir reinicia a faixa em 00:13.

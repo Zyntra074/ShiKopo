@@ -49,7 +49,7 @@
     FavHUDFrame.Parent = ScreenGui
 
     local FavCorner = Instance.new("UICorner"); FavCorner.CornerRadius = UDim.new(0, 10); FavCorner.Parent = FavHUDFrame
-    local FavStroke = Instance.new("UIStroke"); Style.paint(FavStroke,"Color","Accent"); FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
+    local FavStroke = Instance.new("UIStroke"); Style.paint(FavStroke,"Color","Border"); FavStroke.Thickness = 1; FavStroke.Transparency = 0.4; FavStroke.Parent = FavHUDFrame
 
     -- Header do HUD
     local FavHeader = Instance.new("Frame")
@@ -69,7 +69,7 @@
     FavTitle.Text = "Favoritos"
     FavTitle.Font = Style.Font.Title
     FavTitle.TextSize = Style.Size.Body
-    Style.paint(FavTitle,"TextColor3","Accent")
+    Style.paint(FavTitle,"TextColor3","Text")
     FavTitle.Size = UDim2.new(1,-94,1,0)
     FavTitle.Position = UDim2.new(0, 12, 0, 0)
     FavTitle.BackgroundTransparency = 1
@@ -91,8 +91,8 @@
     FavCloseBtn.Text = "X"
     FavCloseBtn.Font = Style.Font.Title
     FavCloseBtn.TextSize = Style.Size.Detail
-    FavCloseBtn.TextColor3 = Themes.Danger
-    FavCloseBtn.BackgroundColor3 = Themes.DangerSurface
+    FavCloseBtn.TextColor3 = Themes.TextDim
+    FavCloseBtn.BackgroundColor3 = Themes.Field
     FavCloseBtn.Size = UDim2.fromOffset(24,24)
     FavCloseBtn.Position = UDim2.new(1,-32,0,6)
     FavCloseBtn.ZIndex = 888883
@@ -306,9 +306,9 @@
                         local ExtraBtn = Instance.new("TextButton")
                         ExtraBtn.Size = UDim2.new(0, 56, 0, 20)
                         ExtraBtn.Position = UDim2.new(1, -currOffset, 0.5, -10)
-                        Style.paint(ExtraBtn,"BackgroundColor3","Action")
-                        ExtraBtn.Text = desc.extraBtnText
-                        ExtraBtn.Font = Style.Font.Title
+                        Style.paint(ExtraBtn,"BackgroundColor3","Field")
+                        Style.caption(ExtraBtn,desc.extraBtnText)
+                        ExtraBtn.Font = Style.Font.Control
                         ExtraBtn.TextColor3 = Themes.White
                         ExtraBtn.TextSize = Style.Size.Micro
                         ExtraBtn.ZIndex = 888884
@@ -328,9 +328,9 @@
                         ExtraBtn2.Size = UDim2.new(0, 66, 0, 20)
                         ExtraBtn2.Position = UDim2.new(1, -currOffset, 0.5, -10)
                         ExtraBtn2.BackgroundColor3 = Themes.Field
-                        ExtraBtn2.Text = desc.extraBtn2Text
-                        ExtraBtn2.Font = Style.Font.Title
-                        Style.paint(ExtraBtn2,"TextColor3","Accent")
+                        Style.caption(ExtraBtn2,desc.extraBtn2Text)
+                        ExtraBtn2.Font = Style.Font.Control
+                        Style.paint(ExtraBtn2,"TextColor3","Text")
                         ExtraBtn2.TextSize = Style.Size.Micro
                         ExtraBtn2.ZIndex = 888884
                         ExtraBtn2.Parent = ItemFrame
@@ -396,7 +396,7 @@
     ContextMenuFrame.Parent = ScreenGui
 
     local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ContextCorner.Parent = ContextMenuFrame
-    local ContextStroke = Instance.new("UIStroke"); Style.paint(ContextStroke,"Color","Accent"); ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
+    local ContextStroke = Instance.new("UIStroke"); Style.paint(ContextStroke,"Color","Border"); ContextStroke.Thickness = 1; ContextStroke.Transparency = 0.4; ContextStroke.Parent = ContextMenuFrame
 
     local ContextLab = Instance.new("TextLabel")
     ContextLab.Text = "Favoritar"

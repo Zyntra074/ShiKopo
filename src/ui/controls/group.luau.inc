@@ -18,7 +18,7 @@
                 if hasSub then rightOffset = 78 end
 
                 local TLab = Instance.new("TextLabel")
-                TLab.Text = text
+                Style.caption(TLab,text)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
@@ -34,9 +34,9 @@
                     local ExtraBtn = Instance.new("TextButton")
                     ExtraBtn.Size = UDim2.new(0, 72, 0, 24)
                     ExtraBtn.Position = UDim2.new(1, -78, 0, 28)
-                    Style.paint(ExtraBtn,"BackgroundColor3","Action")
-                    ExtraBtn.Text = extraBtnText
-                    ExtraBtn.Font = Style.Font.Title
+                    Style.paint(ExtraBtn,"BackgroundColor3","Field")
+                    Style.caption(ExtraBtn,extraBtnText)
+                    ExtraBtn.Font = Style.Font.Control
                     ExtraBtn.TextColor3 = Themes.White
                     ExtraBtn.TextSize = Style.Size.Caption
                     ExtraBtn.ZIndex = 86
@@ -54,9 +54,9 @@
                     ExtraBtn2.Size = UDim2.new(0, 84, 0, 24)
                     ExtraBtn2.Position = UDim2.new(1, -168, 0, 28)
                     ExtraBtn2.BackgroundColor3 = Themes.Field
-                    ExtraBtn2.Text = extraBtn2Text
-                    ExtraBtn2.Font = Style.Font.Title
-                    Style.paint(ExtraBtn2,"TextColor3","Accent")
+                    Style.caption(ExtraBtn2,extraBtn2Text)
+                    ExtraBtn2.Font = Style.Font.Control
+                    Style.paint(ExtraBtn2,"TextColor3","Text")
                     ExtraBtn2.TextSize = Style.Size.Caption
                     ExtraBtn2.ZIndex = 86
                     ExtraBtn2.Parent = TFrame
@@ -90,11 +90,8 @@
                     GearBtn.Position = UDim2.new(1, -66, 0, 2)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
-                    GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
-                    GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
-                    Parts.feedback(GearBtn)
+                    Parts.more(GearBtn)
 
                     -- Criar o Hub Secundário (Sub-Hub)
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
@@ -123,12 +120,6 @@
                         if favoriteViews[text] then favoriteViews[text](enabled) end
                         drawSwitch(enabled)
                         
-                        if GearBtn then
-                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
-                            TweenService:Create(GearBtn, Style.Motion, {
-                                ImageTransparency = enabled and 0 or 0.3
-                            }):Play()
-                        end
                     end
                 }
 
@@ -157,12 +148,10 @@
                 
                 local rightOffset = hasSub and 118 or 94
                 local TLab = Instance.new("TextLabel")
-                TLab.Text = text
+                Style.caption(TLab,text)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 16), 1, 0)
-                if text == "Shift Lock Livre (Corpo Desbloqueado)" then TLab.Text = "Shift Lock livre" end
-                if text == "Selecionar/Ativar Auto Click" then TLab.Text = "Ativar Auto Click" end
-                TFrame.Size = UDim2.new(1,0,0,40)
+                TFrame.Size = UDim2.new(1,0,0,30)
                 TLab.BackgroundTransparency = 1
                 TLab.Font = Style.Font.Control
                 TLab.TextColor3 = Themes.Text
@@ -178,7 +167,7 @@
                 Style.paint(KeyBtn,"BackgroundColor3","Field")
                 local currentKey = defaultKey or Enum.KeyCode.E
                 KeyBtn.Text = FormatKeyName(currentKey)
-                KeyBtn.Font = Style.Font.Title
+                KeyBtn.Font = Style.Font.Control
                 Style.paint(KeyBtn,"TextColor3","Text")
                 KeyBtn.TextSize = Style.Size.Caption
                 KeyBtn.ZIndex = 86
@@ -211,11 +200,8 @@
                     GearBtn.Position = UDim2.new(1, -66, 0.5, -12)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
-                    GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
-                    GearBtn.ImageTransparency = enabled and 0 or 0.3
                     GearBtn.Parent = TFrame
-                    Parts.feedback(GearBtn)
+                    Parts.more(GearBtn)
 
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
                     subWindowFrame = subFrame
@@ -241,12 +227,6 @@
                         end
                         if favoriteViews[text] then favoriteViews[text](enabled) end
                         drawSwitch(enabled)
-                        if GearBtn then
-                            Style.paint(GearBtn,"ImageColor3",enabled and "Accent" or "TextDim")
-                            TweenService:Create(GearBtn, Style.Motion, {
-                                ImageTransparency = enabled and 0 or 0.3
-                            }):Play()
-                        end
                     end,
                     SetKey = function(key)
                         currentKey = key
@@ -358,7 +338,7 @@
                 TBox.Position = UDim2.new(1, -100, 0.5, -12)
                 TBox.BackgroundColor3 = Themes.Field
                 TBox.Text = tostring(defaultVal or 50) .. (unitText and (" " .. unitText) or "")
-                TBox.Font = Style.Font.Title
+                TBox.Font = Style.Font.Control
                 Style.paint(TBox,"TextColor3","Accent")
                 TBox.TextSize = Style.Size.Detail
                 TBox.ClearTextOnFocus = false
@@ -403,14 +383,18 @@
             function GroupObj:Button(text, callback)
                 local BFrame = CreateElementFrame()
                 local Btn = Instance.new("TextButton")
-                Btn.Text = text
-                Btn.Size = UDim2.new(1, 0, 1, 0)
-                Btn.BackgroundTransparency = 1
-                Btn.Font = Style.Font.Title
+                Style.caption(Btn,text)
+                Btn.Size = UDim2.new(1, -4, 1, -4)
+                Btn.Position = UDim2.fromOffset(2,2)
+                Btn.BackgroundColor3 = Themes.Field
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0,Style.Radius.Control)
+                corner.Parent = Btn
+                Btn.Font = Style.Font.Control
                 Btn.TextColor3 = Themes.Text
                 Btn.TextSize = Style.Size.Body
                 Btn.Parent = BFrame
-                Parts.feedback(Btn)
+                Parts.feedback(Btn,"action")
                 Runtime:Connect(Btn.MouseButton1Click, callback)
                 return BFrame
             end
@@ -423,7 +407,7 @@
                 if hasSub then rightOffset = 110 end
 
                 local TLab = Instance.new("TextLabel")
-                TLab.Text = text
+                Style.caption(TLab,text)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.Size = UDim2.new(1, -(rightOffset + 10), 1, 0)
                 TLab.BackgroundTransparency = 1
@@ -435,11 +419,11 @@
                 TLab.Parent = AFrame
                 
                 local ActionBtn = Instance.new("TextButton")
-                ActionBtn.Size = UDim2.fromOffset(75,28)
-                ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -14)
-                Style.paint(ActionBtn,"BackgroundColor3","Action")
-                ActionBtn.Text = btnText or "Abrir"
-                ActionBtn.Font = Style.Font.Title
+                ActionBtn.Size = UDim2.fromOffset(75,24)
+                ActionBtn.Position = UDim2.new(1, -(hasSub and 110 or 85), 0.5, -12)
+                Style.paint(ActionBtn,"BackgroundColor3","Field")
+                Style.caption(ActionBtn,btnText or "Abrir")
+                ActionBtn.Font = Style.Font.Control
                 ActionBtn.TextColor3 = Themes.White
                 ActionBtn.TextSize = Style.Size.Detail
                 ActionBtn.ZIndex = 86
@@ -457,11 +441,8 @@
                     GearBtn.Position = UDim2.new(1, -32, 0.5, -12)
                     GearBtn.BackgroundTransparency = 1
                     GearBtn.ZIndex = 86
-                    GearBtn.Image = "rbxassetid://6031280882" -- Ícone de engrenagem
-                    Style.paint(GearBtn,"ImageColor3","Accent")
-                    GearBtn.ImageTransparency = 0
                     GearBtn.Parent = AFrame
-                    Parts.feedback(GearBtn)
+                    Parts.more(GearBtn)
 
                     local subFrame, subGroupObj = CreateSubWindow("Configurações - " .. text)
                     Runtime:Connect(GearBtn.MouseButton1Click, function()
@@ -478,7 +459,7 @@
                 local BFrame = CreateElementFrame()
                 
                 local TLab = Instance.new("TextLabel")
-                TLab.Text = text
+                Style.caption(TLab,text)
                 TLab.Size = UDim2.new(1, -100, 1, 0)
                 TLab.Position = UDim2.new(0, 10, 0, 0)
                 TLab.BackgroundTransparency = 1
@@ -496,7 +477,7 @@
                 BindBtn.Position = UDim2.new(1, -90, 0.5, -13)
                 Style.paint(BindBtn,"BackgroundColor3","Field")
                 BindBtn.TextTruncate = Enum.TextTruncate.AtEnd
-                BindBtn.Font = Style.Font.Title
+                BindBtn.Font = Style.Font.Control
                 Style.paint(BindBtn,"TextColor3","Text")
                 BindBtn.TextSize = Style.Size.Detail
                 BindBtn.Parent = BFrame
@@ -522,7 +503,7 @@
                 DFrame.ZIndex = 5 -- Higher ZIndex for dropdown
 
                 local DLab = Instance.new("TextLabel")
-                DLab.Text = text
+                Style.caption(DLab,text)
                 DLab.Size = UDim2.new(1, -16, 0, 18)
                 DLab.Position = UDim2.new(0, 8, 0, 0)
                 DLab.BackgroundTransparency = 1

@@ -12,22 +12,17 @@
 
     function Parts.feedback(button,kind,list)
         button.AutoButtonColor = false
-        local target = button:FindFirstChild("Pill") or button
-        local line = edge(target,"Accent",1)
+        local box = button:FindFirstChild("CheckBox")
+        local target = box or button
         local hover,down = false,false
-        if kind=="key" then
-            local bevel = panel(button,"KeyEdge",Themes.Track,1)
-            bevel.Size = UDim2.new(1,-10,0,2)
-            bevel.Position = UDim2.new(0,5,1,-3)
-        end
         local function update()
-            local locked = (kind=="key" and button.Text=="...") or
-                (list and list.Visible)
+            local locked = (kind=="key" and button.Text=="...") or (list and list.Visible)
+            local rest = box and 0.15 or kind=="more" and 1 or 0.28
+            local alpha = down and 0.65 or (hover or locked) and 0 or rest
             if kind=="action" then
-                TweenService:Create(button,Style.Motion,{BackgroundTransparency=down and 0.32 or hover and 0.12 or 0}):Play()
+                Style.paint(button,"BackgroundColor3",hover and "Hover" or "Field")
             end
-            local alpha = down and 0 or locked and 0.15 or hover and 0.38 or 1
-            TweenService:Create(line,Style.Motion,{Transparency=alpha}):Play()
+            TweenService:Create(target,Style.Motion,{BackgroundTransparency=alpha}):Play()
         end
         Runtime:Connect(button.MouseEnter,function() hover=true update() end)
         Runtime:Connect(button.MouseLeave,function() hover=false down=false update() end)
@@ -35,12 +30,13 @@
         Runtime:Connect(button.MouseButton1Up,function() down=false update() end)
         if kind=="key" then
             local function listen()
-                Style.paint(button.KeyEdge,"BackgroundColor3",button.Text=="..." and "Accent" or "Track")
                 Style.paint(button,"BackgroundColor3",button.Text=="..." and "Selected" or "Field")
                 update()
             end
             Runtime:Connect(button:GetPropertyChangedSignal("Text"),listen)
             listen()
+        else
+            update()
         end
         return update
     end
@@ -84,26 +80,30 @@
     function Parts.switch(button,value)
         button.Name = "Switch"
         button.BackgroundTransparency = 1
-        local pill = panel(button,"Pill",Themes.Field,9)
-        pill.Size = UDim2.new(1,-4,0,18)
-        pill.Position = UDim2.fromOffset(2,3)
-        local thumb = panel(pill,"Thumb",Themes.TextDim,7)
-        thumb.Size = UDim2.fromOffset(14,14)
-        local dot = panel(thumb,"Dot",Themes.Action,2)
-        Style.paint(dot,"BackgroundColor3","Action")
-        dot.Position = UDim2.fromOffset(5,5)
-        dot.Size = UDim2.fromOffset(4,4)
+        local box = panel(button,"CheckBox",Themes.Field,3)
+        box.Size = UDim2.fromOffset(14,14)
+        box.Position = UDim2.new(0.5,-7,0.5,-7)
+        local check = panel(box,"Check",Themes.Background,1)
+        check.Size = UDim2.fromOffset(6,6)
+        check.Position = UDim2.fromOffset(4,4)
         Parts.feedback(button)
-        local function render(on,instant)
-            Style.paint(pill,"BackgroundColor3",on and "Action" or "Field")
-            thumb.BackgroundColor3 = on and Themes.White or Themes.TextDim
-            dot.Visible = on
-            local pos = on and UDim2.new(1,-16,0,2) or UDim2.fromOffset(2,2)
-            if instant then thumb.Position = pos
-            else TweenService:Create(thumb,Style.Motion,{Position=pos}):Play() end
+        local function render(on)
+            Style.paint(box,"BackgroundColor3",on and "Accent" or "Track")
+            check.Visible = on
         end
-        render(value,true)
+        render(value)
         return render
+    end
+
+    function Parts.more(button)
+        button.Image = ""
+        button.BackgroundColor3 = Themes.Field
+        for x=6,16,5 do
+            local dot = panel(button,"Dot",Themes.TextDim,1)
+            dot.Size = UDim2.fromOffset(2,2)
+            dot.Position = UDim2.fromOffset(x,11)
+        end
+        Parts.feedback(button,"more")
     end
 
     -- A single mouse can move only one slider. Stop if its page or window closes.
@@ -154,7 +154,7 @@
         local thumb = panel(button,"Thumb",Themes.White,6)
         thumb.ZIndex = fill.ZIndex+1
         thumb.Size = UDim2.fromOffset(12,12)
-        local line = edge(thumb,"Accent",0.25)
+        local line = edge(thumb,"Accent",1)
         local function sync()
             local fraction = fill.Size.X.Scale
             thumb.Position = UDim2.new(fraction,-12*fraction,0,6)
@@ -165,14 +165,14 @@
             TweenService:Create(line,Style.Motion,{Thickness=2,Transparency=0}):Play()
         end)
         Runtime:Connect(button.MouseLeave,function()
-            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=0.25}):Play()
+            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=1}):Play()
         end)
     end
 
     function Parts.input(box)
-        local line = edge(box,"Accent",0.8)
+        local line = edge(box,"Accent",1)
         Runtime:Connect(box.Focused,function() line.Transparency=0 end)
-        Runtime:Connect(box.FocusLost,function() line.Transparency=0.8 end)
+        Runtime:Connect(box.FocusLost,function() line.Transparency=1 end)
     end
 
     local function decorateOption(button,selected,multi)

@@ -10,16 +10,16 @@ end
 
 -- Shared desktop styles. Only explicit roles change when switching palettes.
 local Style = {
-    Font = {Body=Enum.Font.Gotham, Control=Enum.Font.GothamMedium, Title=Enum.Font.GothamBold},
-    Size = {Micro=10, Caption=11, Detail=12, Body=12, Control=13, Brand=17, Heading=21},
-    Radius = {Panel=8, Control=5},
+    Font = {Body=Enum.Font.Roboto, Control=Enum.Font.Roboto, Title=Enum.Font.GothamMedium},
+    Size = {Micro=10, Caption=12, Detail=12, Body=12, Control=13, Brand=15, Heading=21},
+    Radius = {Panel=4, Control=3},
     Gap = {Row=1, Section=6, Inset=4, Header=22},
-    Motion = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Motion = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     Names = {"Iris", "Jade", "Rosa"},
     Palettes = {
-        Iris = {Accent="#B8ACFF", Action="#6649C5", Selected="#302949", Hover="#252236"},
-        Jade = {Accent="#72E4C6", Action="#116F60", Selected="#183D37", Hover="#192E2C"},
-        Rosa = {Accent="#FFA9CB", Action="#AB346A", Selected="#472338", Hover="#32202C"},
+        Iris = {Accent="#B8ACFF", Action="#6649C5", Selected="#302949", Hover="#303139"},
+        Jade = {Accent="#72E4C6", Action="#116F60", Selected="#183D37", Hover="#303139"},
+        Rosa = {Accent="#FFA9CB", Action="#AB346A", Selected="#472338", Hover="#303139"},
     },
     Bindings = setmetatable({}, {__mode="k"}),
 }
@@ -39,6 +39,29 @@ local Themes = {
     Favorite = Color3.fromHex("#FFD66B"),
     TextDim = Color3.fromHex("#B1B4C4"),
 }
+
+-- Keep original names in persisted settings, favorites and search.
+local captions = {
+    ["Click TP PL"]="Escolher alvo", ["Click TP"]="Ir ao alvo", ["Ativar Minimapa"]="Ativar",
+    ["Acesso Rápido (Favoritos)"]="Favoritos", ["Reload no Server"]="Servidor",
+    ["Reload"]="Reconectar", ["Salvar Configurações"]="Salvar ajustes",
+    ["Carregar Configurações"]="Carregar ajustes", ["Descarregar HUB"]="Fechar ShiKopo",
+    ["Resetar Cursor (Emergência)"]="Restaurar cursor", ["Tecla Soltar Cursor"]="Soltar cursor",
+    ["Aimbot Principal"]="Aimbot", ["Ativar Aimbot"]="Ativar", ["Ativar AutoShot"]="Ativar",
+    ["Ativar Anti-AFK"]="Ativar", ["Selecionar/Ativar Auto Click"]="Ativar",
+    ["Shift Lock Livre (Corpo Desbloqueado)"]="Shift Lock",
+    ["Ativar ESP (Box)"]="Mostrar caixas", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
+    ["High Alert (Bordas)"]="Mostrar nas bordas", ["Minimapa (Radar)"]="Minimapa",
+    ["Respawn Onde Morreu"]="Renascer no local", ["TP Time"]="Equipe",
+    ["Tp player"]="TP de jogador", ["TP Click"]="TP por clique",
+    ["Partes do Corpo"]="Partes do corpo", ["Perfil de desempenho"]="Perfil",
+    ["Exceção Jogadores"]="Ignorar jogadores", ["Exceção Times"]="Ignorar equipes",
+}
+local originalLabels = setmetatable({}, {__mode="k"})
+function Style.caption(node,text)
+    originalLabels[node] = captions[text] and text or nil
+    node.Text = captions[text] or text
+end
 
 function Style.paint(node, property, role)
     local roles = Style.Bindings[node]

@@ -168,7 +168,7 @@ function VoidLib:CreateWindow()
 
     local MainStroke = Instance.new("UIStroke")
     MainStroke.Color = Themes.Border
-    MainStroke.Transparency = 0
+    MainStroke.Transparency = 0.5
     MainStroke.Thickness = 1
     MainStroke.Parent = Main
     
@@ -544,7 +544,7 @@ function VoidLib:CreateWindow()
     clear.Size = UDim2.fromOffset(124,30)
     clear.Position = UDim2.new(0.5,-62,0,68)
     clear.BorderSizePixel = 0
-    Style.paint(clear,"BackgroundColor3","Action")
+    Style.paint(clear,"BackgroundColor3","Field")
     clear.Parent = empty
     local clearCorner = Instance.new("UICorner")
     clearCorner.CornerRadius = UDim.new(0,Style.Radius.Control)

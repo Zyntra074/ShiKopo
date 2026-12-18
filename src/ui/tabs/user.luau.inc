@@ -35,7 +35,7 @@ do
             
             if ClickTPPLButtonRef then
                 Style.paint(ClickTPPLButtonRef,"BackgroundColor3","Field")
-                Style.paint(ClickTPPLButtonRef,"TextColor3","Accent")
+                Style.paint(ClickTPPLButtonRef,"TextColor3","Text")
             end
         end
 
@@ -46,8 +46,8 @@ do
             ClickTPPLActive = true
             
             if btnRef then
-                Style.paint(btnRef,"BackgroundColor3","Action")
-                Style.paint(btnRef,"TextColor3","Text")
+                Style.paint(btnRef,"BackgroundColor3","Selected")
+                Style.paint(btnRef,"TextColor3","Accent")
             end
 
             -- 1. Fundo escuro na tela

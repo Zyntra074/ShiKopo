@@ -189,7 +189,7 @@
             b.Position = UDim2.fromOffset(x,85)
             b.TextColor3 = Themes.White
             b.BorderSizePixel = 0
-            Style.paint(b,"BackgroundColor3",id=="Playback" and "Action" or "Field")
+            Style.paint(b,"BackgroundColor3","Field")
             b.Parent = playerCard
             local radius = Instance.new("UICorner")
             radius.CornerRadius = UDim.new(0,6)

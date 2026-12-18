@@ -20,7 +20,9 @@
                     for _,child in ipairs(dialog:GetDescendants()) do table.insert(items,child) end
                 end
                 for _,item in ipairs(items) do
-                    if (item:IsA("TextLabel") or item:IsA("TextButton")) and normalize(item.Text):find(query,1,true) then
+                    if (item:IsA("TextLabel") or item:IsA("TextButton")) and
+                        (normalize(item.Text):find(query,1,true) or
+                        (originalLabels[item] and normalize(originalLabels[item]):find(query,1,true))) then
                         visible = true
                         break
                     end
@@ -59,6 +61,8 @@
     local function multiSelect(IFrame,text,getOptionsFunc,onAdd,onRemove)
         IFrame.ClipsDescendants = true
         local title = label(IFrame,"Title",text,Style.Size.Detail,Themes.Text)
+        Style.caption(title,text)
+        title.Font = Style.Font.Body
         title.Font = Style.Font.Control
         title.Position = UDim2.fromOffset(8,0)
         title.Size = UDim2.new(1,-16,0,18)
@@ -249,7 +253,7 @@
         local line = panel(TabBtn,"Indicator",Themes.Accent,2)
         Style.paint(line,"BackgroundColor3","Accent")
         line.Visible = false
-        line.Size = UDim2.new(1,18,0,2)
+        line.Size = UDim2.new(1,18,0,1)
         line.Position = UDim2.new(0,-23,1,-2)
         local TabCorner = Instance.new("UICorner")
         TabCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
@@ -301,7 +305,7 @@
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
                 t.Page.Visible = selected
-                t.Btn.BackgroundTransparency = selected and 0 or 1
+                t.Btn.BackgroundTransparency = 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
                 Style.paint(t.Btn,"BackgroundColor3","Selected")
                 for _,part in ipairs(t.Index:GetChildren()) do
@@ -309,8 +313,8 @@
                 end
                 t.Line.Visible = selected
                 if selected then
-                    t.Line.Size = UDim2.fromOffset(0,2)
-                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,18,0,2)}):Play()
+                    t.Line.Size = UDim2.fromOffset(0,1)
+                    TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,18,0,1)}):Play()
                 end
             end
             filter.Text = ""
@@ -334,16 +338,11 @@
             table.insert(TabObj.Groups,GroupFrame)
             if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
-            local GStroke = Instance.new("UIStroke"); GStroke.Color = Themes.Border; GStroke.Thickness = 1; GStroke.Transparency = 0; GStroke.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
-            GTitle.Text = text
+            Style.caption(GTitle,text)
             GTitle.Size = UDim2.new(1, -32, 0, Style.Gap.Header)
-            GTitle.Position = UDim2.fromOffset(18,0)
-            local marker = panel(GroupFrame,"Marker",Themes.Accent,2)
-            Style.paint(marker,"BackgroundColor3","Accent")
-            marker.Position = UDim2.fromOffset(8,7)
-            marker.Size = UDim2.fromOffset(4,12)
+            GTitle.Position = UDim2.fromOffset(10,0)
             GTitle.BackgroundTransparency = 1
             GTitle.Font = Style.Font.Title
             GTitle.TextSize = Style.Size.Body
@@ -373,7 +372,7 @@
             local function CreateElementFrame(modName)
                 local EFrame = Instance.new("Frame")
                 EFrame.Size = UDim2.new(1, 0, 0, 30)
-                EFrame.BackgroundColor3 = Themes.Element
+                EFrame.BackgroundTransparency = 1
                 EFrame.Parent = Container
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
                 if modName then
@@ -395,7 +394,7 @@
                 SubWindowFrame.Parent = ScreenGui
 
                 local SubCorner = Instance.new("UICorner"); SubCorner.CornerRadius = UDim.new(0, 10); SubCorner.Parent = SubWindowFrame
-                local SubStroke = Instance.new("UIStroke"); Style.paint(SubStroke,"Color","Accent"); SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
+                local SubStroke = Instance.new("UIStroke"); Style.paint(SubStroke,"Color","Border"); SubStroke.Transparency = 0.4; SubStroke.Thickness = 1; SubStroke.Parent = SubWindowFrame
 
                 -- Header do Hub Secundário
                 local Header = Instance.new("Frame")
@@ -416,7 +415,7 @@
                 GearIconHeader.Position = UDim2.new(0, 12, 0.5, -9)
                 GearIconHeader.BackgroundTransparency = 1
                 GearIconHeader.Image = "rbxassetid://6031280882"
-                Style.paint(GearIconHeader,"ImageColor3","Accent")
+                Style.paint(GearIconHeader,"ImageColor3","TextDim")
                 GearIconHeader.ZIndex = 82
                 GearIconHeader.Parent = Header
 
@@ -438,8 +437,9 @@
                 CloseBtn.Text = "X"
                 CloseBtn.Font = Style.Font.Title
                 CloseBtn.TextSize = Style.Size.Detail
-                CloseBtn.TextColor3 = Themes.Danger
-                CloseBtn.BackgroundColor3 = Themes.DangerSurface
+                CloseBtn.TextColor3 = Themes.TextDim
+                CloseBtn.BackgroundColor3 = Themes.Field
+                Parts.feedback(CloseBtn)
                 CloseBtn.Size = UDim2.new(0, 24, 0, 24)
                 CloseBtn.Position = UDim2.new(1, -32, 0.5, -12)
                 CloseBtn.ZIndex = 83
@@ -473,7 +473,7 @@
                 local function CreateSubElementFrame()
                     local SEFrame = Instance.new("Frame")
                     SEFrame.Size = UDim2.new(1, 0, 0, 32)
-                    SEFrame.BackgroundColor3 = Themes.Element
+                    SEFrame.BackgroundTransparency = 1
                     SEFrame.ZIndex = 82
                     SEFrame.Parent = SubContent
                     local SEC = Instance.new("UICorner"); SEC.CornerRadius = UDim.new(0,Style.Radius.Control); SEC.Parent = SEFrame
