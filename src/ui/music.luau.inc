@@ -67,20 +67,28 @@ do
     end
 
     function Music:finishIntro()
-        self.volume = 15
-        self.refresh()
-        if self.sound then
-            self.fade = TweenService:Create(self.sound,TweenInfo.new(0.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Volume=self.volume/100})
-            self.fade:Play()
+        local duration,target = 3.5,15
+        if not self.sound then
+            self.volume = target
+            self.refresh()
+            return
         end
+        local initial,elapsed = self.volume,0
+        Runtime:SetJob("MusicFade",true,RunService.Heartbeat,0,function(dt)
+            elapsed += dt
+            local t = elapsed+1e-6>=duration and 1 or elapsed/duration
+            -- Smoothstep keeps the slope continuous at both ends.
+            local blend = t*t*(3-2*t)
+            self.volume = initial+(target-initial)*blend
+            self.sound.Volume = self.volume/100
+            self.refresh()
+            if t==1 then Runtime:SetJob("MusicFade",false) end
+        end)
     end
 
     function Music:adjust(delta)
-        if self.fade then
-            self.fade:Cancel()
-            self.fade = nil
-        end
-        self.volume = math.clamp(self.volume+delta,0,100)
+        Runtime:SetJob("MusicFade",false)
+        self.volume = math.clamp(math.round(self.volume)+delta,0,100)
         if self.sound then self.sound.Volume = self.volume/100 end
         self.refresh()
     end

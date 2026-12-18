@@ -206,7 +206,7 @@
             state.Text = sound and Music.paused and "Pausada" or
                 sound and sound.IsPlaying and "Tocando" or Music.status
             play.Text = not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
-            volume.Text = Music.volume.."%"
+            volume.Text = math.round(Music.volume).."%"
             fill.Size = UDim2.new(Music.volume/100,0,1,0)
         end
         Music.refresh()

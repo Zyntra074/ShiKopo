@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.9
+
+- Ao abrir o painel, a música passa de 100% para 15% em 3,5 segundos. A barra e o percentual acompanham a transição. O ajuste manual interrompe a queda no volume atual.
+
 ## 2.7.8
 
 - O player continua em 100% durante a abertura e passa para 15% em 0,35 s quando o painel aparece.

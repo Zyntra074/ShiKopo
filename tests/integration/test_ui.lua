@@ -124,10 +124,25 @@ local function runUI(setup)
     end
     assert(MockRoblox.music.Volume==1)
     assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1 and not main.Visible)
-    tickUI(0.6)
+    for _=1,60 do
+        if main.Visible then break end
+        tickUI(1/60)
+    end
     assert(not gui:FindFirstChild("Loading") and bar.Visible)
+    local previous=MockRoblox.music.Volume
+    assert(previous==1 and r.Jobs.MusicFade)
+    for frame=1,210 do
+        tickUI(1/60)
+        local level=MockRoblox.music.Volume
+        assert(level<previous and level>=0.15)
+        assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
+        assert(math.abs(gui.MusicPlayer.Volume.Fill.Size.X.Scale-level)<0.00001)
+        if frame==105 then assert(math.abs(level-0.575)<0.00001) end
+        previous=level
+    end
+    assert(not r.Jobs.MusicFade)
     assert(MockRoblox.music.Volume==0.15 and gui.MusicPlayer.Level.Text=="15%")
-    print("[PASS] MP3 local em 100% durante a abertura e 15% ao revelar o painel")
+    print("[PASS] Volume progressivo de 100% a 15% em 3,5 s com indicador sincronizado")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
