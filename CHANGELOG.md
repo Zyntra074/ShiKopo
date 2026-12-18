@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.4
+
+- A barra superior mantém Menu, Favoritos e Buscar. Removidos Centralizar e os atalhos de Configs e Música.
+- O player abre em Configs → Acessibilidade → Música e tem um botão de fechar. A reprodução automática continua independente da janela.
+
 ## 2.9.3
 
 - Os seis campos de atalho abrem um seletor de mouse animado na mesma lateral de Destinos. Clique na metade esquerda para M1 ou na direita para M2.

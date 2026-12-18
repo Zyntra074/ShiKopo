@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.9.3
+# Estado real do ShiKopo — 2.9.4
 
 Estrutura atualizada em 18/12/2026.
 
@@ -36,13 +36,13 @@ O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas s�
 
 ## Janelas e barra superior
 
-O módulo ui/music.luau.inc pede a reprodução antes da montagem do HUD e entrega o Sound ao Runtime. O cartão da barra atualiza o estado enquanto está visível. A faixa mono larp 333 usa exclusivamente o ID Roblox 126967842691483. Music.startSeconds define o início antes de Play. Em 16,5 s de Sound.TimePosition, MusicExit substitui MusicFade. Ao atingir ou ultrapassar 19 s, o player zera o volume, chama Stop e libera o Sound. Music:fadeTo eleva o volume desse Sound de 10% a 30% em 1,5 s. Window.Reveal inicia a volta a 10% em 3,5 s quando o painel aparece.
+O módulo ui/music.luau.inc pede a reprodução antes da montagem do HUD e entrega o Sound ao Runtime. O cartão acessível por Configs → Acessibilidade → Música → Player atualiza o estado enquanto está visível. A faixa mono larp 333 usa exclusivamente o ID Roblox 126967842691483. Music.startSeconds define o início antes de Play. Em 16,5 s de Sound.TimePosition, MusicExit substitui MusicFade. Ao atingir ou ultrapassar 19 s, o player zera o volume, chama Stop e libera o Sound. Music:fadeTo eleva o volume desse Sound de 10% a 30% em 1,5 s. Window.Reveal inicia a volta a 10% em 3,5 s quando o painel aparece.
 
 A função Window.Reveal inicia a apresentação após a montagem dos controles. A barra mede uma etapa por aba organizada e uma etapa de conclusão. A contagem inclui botões e caixas de texto nas páginas. A silhueta fornecida foi amostrada em uma grade de 64 px e codificada em retângulos, com enquadramento mais fechado no cabeçalho.
 
 [window.luau.inc](../src/ui/window.luau.inc) reserva a camada de base para Main. A função desk.accepts verifica se outra janela visível acima cobre o ponto do clique. Durante o arraste, só a janela que iniciou a operação pode receber o foco pelo mouse. A posição da barra considera [GuiService.TopbarInset](https://create.roblox.com/docs/reference/engine/classes/GuiService#TopbarInset). Com espaço suficiente, a margem superior é de até 10 px. Se a faixa livre for pequena demais, a barra desce para evitar os controles nativos. Ao mudar a resolução, as janelas movidas são limitadas à nova área e as demais voltam à posição padrão. As posições duram pela sessão.
 
-A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as cores do tema ativo. Buscar usa o filtro existente e Configs chama a mesma seleção da aba horizontal. Fechar a janela principal fecha diálogos associados e preserva Favoritos.
+A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as cores do tema ativo. A barra de 98 × 30 exibe Menu, Favoritos e Buscar. Configs permanece na navegação horizontal. Fechar a janela principal fecha diálogos associados e preserva Favoritos.
 
 ## Componentes visuais
 
@@ -50,7 +50,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 O seletor de mouse compartilha a animação e o encaixe de Destinos. A área de 110 × 108 recebe a escolha de M1 ou M2 enquanto a captura de teclado continua ativa.
 
-A versão 2.9.3 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.9.4 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -80,15 +80,15 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.9.3-bindings/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.9.4-toolbar/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.9.3 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.9.4 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.9.3-bindings/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.9.4-toolbar/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.9.3", Alive = true, Initializing = true,
+    Version = "2.9.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3896,7 +3896,7 @@ function VoidLib:CreateWindow()
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else
-            local x = desk.centered and (w-width*scale)/2 or w-width*scale-16
+            local x = w-width*scale-16
             contain(Main,math.floor(x),math.floor((h+desk.top-height*scale)/2))
         end
         if desk.mini then
@@ -5365,7 +5365,6 @@ THE SOFTWARE.
             Drawer.close()
             local previous = Window.Active
             Window.Active = TabObj
-            Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
                 if not selected then settle(t.Page) end
@@ -6879,13 +6878,10 @@ THE SOFTWARE.
         pop(bar,0.93)
         bar.Active = true
         bar.ZIndex = 100
-        bar.Size = UDim2.fromOffset(197,30)
+        bar.Size = UDim2.fromOffset(98,30)
         local outline = Instance.new("UIStroke")
         outline.Color = Themes.Border
         outline.Parent = bar
-        local divider = panel(bar,"Divider",Themes.Border)
-        divider.Size = UDim2.fromOffset(1,14)
-        divider.Position = UDim2.fromOffset(161,8)
         local tip = label(bar,"Tooltip","",Style.Size.Caption,Themes.Text)
         tip.BackgroundColor3 = Themes.Sidebar
         tip.BackgroundTransparency = 0
@@ -6903,8 +6899,6 @@ THE SOFTWARE.
         icons.Menu = {{1,2,16,2},{1,8,16,2},{1,14,11,2}}
         icons.Favorites = {{3,1,12,3},{3,3,3,13},{12,3,3,13},{3,12,8,3,1,-35},{7,12,8,3,1,35}}
         icons.Search = {{1,1,13,13,7},{10,13,8,3,1,45}}
-        icons.Music = {{5,3,2,11},{14,1,2,11},{5,2,11,3,1,-10},{1,12,6,5,3},{10,10,6,5,3}}
-        icons.Center = {{1,1,6,2},{1,1,2,6},{11,1,6,2},{15,1,2,6},{1,15,6,2},{1,11,2,6},{11,15,6,2},{15,11,2,6},{7,7,4,4}}
         local function tool(id,title,x,action,active)
             local button = Instance.new("TextButton")
             button.Name = id
@@ -6944,7 +6938,7 @@ THE SOFTWARE.
             Runtime:Connect(button.MouseEnter,function()
                 owner,hover = button,true
                 tip.Text = title
-                tip.Position = UDim2.fromOffset(math.clamp(x-30,0,109),34)
+                tip.Position = UDim2.fromOffset(math.clamp(x-30,0,bar.Size.X.Offset-tip.Size.X.Offset),34)
                 tip.Visible = true
                 refresh()
             end)
@@ -6969,18 +6963,12 @@ THE SOFTWARE.
             menu(true)
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
-        local updateSettings = tool("Configs","Configs",97,function()
-            menu(true)
-            for _,tab in ipairs(Window.Tabs) do
-                if tab.Btn.Name == "Configs" then tab.Select() break end
-            end
-        end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
         local playerCard = panel(ScreenGui,"MusicPlayer",Themes.Sidebar,10)
         playerCard.Size = UDim2.fromOffset(228,130)
         playerCard.ZIndex = 99
         function desk.positionMusic()
             local w,h = viewport()
-            local x = math.clamp(bar.Position.X.Offset-15,4,w-232)
+            local x = math.clamp(math.floor((w-228)/2),4,w-232)
             local y = math.min(bar.Position.Y.Offset+36,h-134)
             local left = Main.Position.X.Offset
             local right = left+Main.Size.X.Offset*(motion[Main] and motion[Main].goal or desktopScale.Scale)
@@ -7001,7 +6989,7 @@ THE SOFTWARE.
             return item
         end
         caption("Title","Musica",12,8,60,Themes.Accent)
-        local state = caption("State","",74,8,142,Themes.TextDim)
+        local state = caption("State","",74,8,112,Themes.TextDim)
         state.TextXAlignment = Enum.TextXAlignment.Right
         state.Font = Style.Font.Body
         state.TextSize = Style.Size.Caption
@@ -7042,26 +7030,22 @@ THE SOFTWARE.
             fill.Size = UDim2.new(Music.volume/100,0,1,0)
         end
         Music.refresh()
-        local updateMusic = tool("Music","Musica",128,function()
+        function Window:ToggleMusic()
             desk.positionMusic()
             playerCard.Visible = not playerCard.Visible
             Music.refresh()
             Runtime:SetJob("MusicUI",playerCard.Visible,RunService.Heartbeat,0.25,Music.refresh)
-        end,function() return playerCard.Visible end)
+        end
+        local close = control("Close","×",194,26,function() Window:ToggleMusic() end)
+        close.Position = UDim2.fromOffset(194,5)
+        close.Size = UDim2.fromOffset(26,24)
         Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
             if not bar.Visible then
                 playerCard.Visible = false
                 Runtime:SetJob("MusicUI",false)
-                updateMusic()
             end
         end)
-        tool("Center","Centralizar",165,function()
-            desk.moved = {}
-            desk.centered = true
-            resizeWindow()
-        end)
-        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() updateMenu() updateSettings() end)
-        Window.UpdateSettings = updateSettings
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
         Runtime:Connect(filter.FocusLost,updateSearch)
@@ -7802,6 +7786,10 @@ do
         elseif getgenv().ToggleFavHUD then
             getgenv().ToggleFavHUD()
         end
+    end, false)
+
+    AccessGroup:ActionButton("Música", "Player", function()
+        Win:ToggleMusic()
     end, false)
 
     local autoReexecuteReload = false

@@ -306,7 +306,6 @@
             Drawer.close()
             local previous = Window.Active
             Window.Active = TabObj
-            Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
                 if not selected then settle(t.Page) end

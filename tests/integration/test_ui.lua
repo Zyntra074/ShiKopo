@@ -756,7 +756,7 @@ local function runUI(setup)
         check()
     end
     assert(visible(bar) and bar.ZIndex>main.ZIndex)
-    assert(gui.IgnoreGuiInset and bar.Size.X.Offset==197 and bar.Size.Y.Offset==30)
+    assert(gui.IgnoreGuiInset and bar.Size.X.Offset==98 and bar.Size.Y.Offset==30)
     local service=game:GetService("GuiService")
     local function topInset(x,maxX)
         service.TopbarInset={Min=Vector2.new(x,0),Max=Vector2.new(maxX,58),Height=58}
@@ -772,23 +772,25 @@ local function runUI(setup)
         main.Filter.Text=""
     end
     print("[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio")
-    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==861)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==910)
     gui.AbsoluteSize=Vector2.new(1280,720)
     topInset(368,1280)
-    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==541)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==591)
     topInset(620,1280)
     assert(bar.Position.X.Offset>=626 and bar.Position.Y.Offset==10)
     topInset(1200,1280)
     assert(bar.Position.Y.Offset>=58 and main.Position.Y.Offset>=bar.Position.Y.Offset+30)
     service.TopbarInset=nil
     tickUI()
-    for id,title in pairs({Menu="Menu",Favorites="Favoritos",Configs="Configs",Search="Buscar",Music="Musica",Center="Centralizar"}) do
+    assert(not bar:FindFirstChild("Music") and not bar:FindFirstChild("Center") and not bar:FindFirstChild("Configs"))
+    assert(not bar:FindFirstChild("Divider") and #matching(bar,wired)==3)
+    for id,title in pairs({Menu="Menu",Favorites="Favoritos",Search="Buscar"}) do
         bar[id].MouseEnter:Fire()
         assert(visible(bar.Tooltip) and bar.Tooltip.Text==title)
         bar[id].MouseLeave:Fire()
         assert(not visible(bar.Tooltip))
     end
-    click(bar.Music)
+    trigger(settings,"Player")
     local audio=assert(MockRoblox.music)
     local music=gui.MusicPlayer
     assert(music.Track.Text=="mono larp 333")
@@ -803,7 +805,7 @@ local function runUI(setup)
     assert(audio.Volume==1 and music.Level.Text=="100%")
     click(music.Playback)
     assert(audio.IsPlaying and audio.TimePosition==16)
-    click(bar.Music)
+    trigger(settings,"Player")
     assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
     audio.TimePosition=16.5
     tickUI(1/60)
@@ -811,7 +813,7 @@ local function runUI(setup)
     audio.TimePosition=17.75
     tickUI(1/60)
     assert(audio.Volume==0.5 and music.Level.Text=="50%")
-    click(bar.Music)
+    trigger(settings,"Player")
     click(music.Playback)
     tickUI(3)
     assert(audio.Volume==0.5 and not audio.stopped)
@@ -829,17 +831,17 @@ local function runUI(setup)
     audio.TimePosition=19.1
     tickUI(1/60)
     assert(audio.stopped and not audio.Parent)
-    click(bar.Music)
+    click(music.Close)
     print("[PASS] Música em 00:13, saída em 16,5–19 s, pausa, Stop, descarte e reinício manual")
-    print("[PASS] Barra compacta, seis rótulos e três áreas livres no topo")
+    print("[PASS] Barra compacta, três rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
     click(bar.Search)
     assert(visible(main) and main.Filter:IsFocused())
     main.Filter:ReleaseFocus()
     trigger(main,"Local")
-    click(bar.Configs)
-    assert(visible(pages[5]) and bar.Configs.BackgroundTransparency==0)
+    trigger(main,"Configs")
+    assert(visible(pages[5]))
     click(bar.Favorites)
     assert(visible(shortcuts) and shortcuts.ZIndex>main.ZIndex)
     do
@@ -901,7 +903,7 @@ local function runUI(setup)
     print("[PASS] Sobreposição em ambas as ordens de eventos, troca de foco, soltura e mini-HUD")
     click(bar.Favorites)
     assert(not visible(shortcuts))
-    click(bar.Configs)
+    trigger(main,"Configs")
     assert(not visible(front))
     local initialPosition=main.Position
     main.MainTopDragBar.InputBegan:Fire(mouse("MouseButton1",0,0))
@@ -962,8 +964,6 @@ local function runUI(setup)
         inside(menu)
         press("MouseButton1")
     end
-    click(bar.Center)
-    assert(main.Position.X.Offset==math.floor((gui.AbsoluteSize.X-main.Size.X.Offset)/2) and main.Position.Y.Offset==initialPosition.Y.Offset)
     trigger(settings,"Abrir")
     local grip=matching(shortcuts,function(o) return o.Text=="//" end)[1]
     local pointer=Vector2.new(0,0)
@@ -1018,7 +1018,6 @@ local function runUI(setup)
         trigger(main,"Configs")
         print("[PASS] Extensão à direita acompanha arraste e fecha ao minimizar")
     end
-    click(bar.Center)
     assert(shortcuts.Size.X.Offset==resized.X.Offset and shortcuts.Size.Y.Offset==resized.Y.Offset)
     trigger(shortcuts,"X")
     main.MainTopDragBar.InputBegan:Fire(mouse("MouseButton1",0,0))
@@ -1297,17 +1296,18 @@ local function runUI(setup)
         end
         local function toggleMenu() click(bar.Menu) end
         local function toggleFav() click(bar.Favorites) end
-        local function toggleMusic() click(bar.Music) end
+        local function toggleMusic() trigger(settings,"Player") end
         toggleMenu()
         interrupted(main,toggleMenu,toggleMenu)
         interrupted(shortcuts,toggleFav,toggleFav)
-        interrupted(gui.MusicPlayer,toggleMusic,toggleMusic)
         toggleMenu()
         click(gear[1])
         local dialog=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)[1]
         local function toggleDialog() click(gear[1]) end
         trigger(dialog,"X")
         interrupted(dialog,toggleDialog,function() trigger(dialog,"X") end)
+        trigger(main,"Configs")
+        interrupted(gui.MusicPlayer,toggleMusic,toggleMusic)
         local x=pages[1].Position.X.Offset
         trigger(main,"Combate")
         assert(pages[1].Position.X.Offset<x)

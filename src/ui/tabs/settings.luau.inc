@@ -15,6 +15,10 @@ do
         end
     end, false)
 
+    AccessGroup:ActionButton("Música", "Player", function()
+        Win:ToggleMusic()
+    end, false)
+
     local autoReexecuteReload = false
 
     local ServerGroup = Settings:Group("Servidores",2)

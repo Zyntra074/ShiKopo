@@ -1,24 +1,24 @@
-# ShiKopo 2.9.3
+# ShiKopo 2.9.4
 
 ## Interface para desktop
 
-O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O painel vertical abre à direita com duas colunas e rolagem compartilhada. Use Centralizar ou arraste o cabeçalho para reposicioná-lo. Na aba User, clique no olho de TP para abrir Destino com Alvo, Equipe e Posição do TP. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
+O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O painel vertical abre à direita com duas colunas e rolagem compartilhada. Arraste o cabeçalho para reposicioná-lo. Na aba User, clique no olho de TP para abrir Destino com Alvo, Equipe e Posição do TP. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
 - **Abertura automática** mostra a aba em organização, a quantidade acumulada de botões e campos nas páginas e o progresso das etapas. O painel abre sozinho.
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
-- **Barra superior** mostra seis ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
+- **Barra superior** mostra Menu, Favoritos e Buscar. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. Clique em **Menu** para restaurar o painel. Favoritos pode permanecer aberto.
-- **Buscar** abre o menu e posiciona o cursor no filtro da aba atual. **Configs** abre diretamente as configurações.
-- **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar. As janelas flutuantes ficam acima do menu. Clique na parte visível de uma delas para trazê-la à frente.
+- **Buscar** abre o menu e posiciona o cursor no filtro da aba atual.
+- **Janelas** podem ser arrastadas pelo cabeçalho. As janelas flutuantes ficam acima do menu. Clique na parte visível de uma delas para trazê-la à frente.
 - **Três pontos** abrem os ajustes de cada controle. Uma caixa preenchida com o centro escuro indica uma opção ativa.
 - **Favoritos** abre o painel de acesso rápido, também disponível em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela. O fundo escuro indica a área de clique. O contador mostra os itens disponíveis. Arraste pelo nome para reordenar.
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.9.3-bindings/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.9.4-toolbar/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -32,9 +32,9 @@ A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `S
 
 ## Música do Roblox
 
-O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A música começa em 00:13 antes da abertura do HUD. Retomar mantém o ponto da pausa. O volume sobe de 10% para 30% em 1,5 segundo durante a abertura. Quando o painel aparece, começa uma redução para 10% em 3,5 segundos. Em 00:16,5 da faixa, a saída assume o volume atual e o reduz até zero em 00:19. O som para sem repetir. Clique em **Reproduzir** para começar novamente em 00:13. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
+Abra **Configs → Acessibilidade → Música → Player** para controlar a faixa. O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A música começa em 00:13 antes da abertura do HUD. Retomar mantém o ponto da pausa. O volume sobe de 10% para 30% em 1,5 segundo durante a abertura. Quando o painel aparece, começa uma redução para 10% em 3,5 segundos. Em 00:16,5 da faixa, a saída assume o volume atual e o reduz até zero em 00:19. O som para sem repetir. Clique em **Reproduzir** para começar novamente em 00:13. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
 
-O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregamento falhar, use a nota musical e selecione **Tentar de novo**. A interface permanece disponível.
+O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregamento falhar, abra o player e selecione **Tentar de novo**. A interface permanece disponível.
 
 ## Usar a versão corrigida
 

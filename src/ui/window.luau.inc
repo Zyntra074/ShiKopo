@@ -631,7 +631,7 @@ function VoidLib:CreateWindow()
         if desk.moved[Main] then
             contain(Main,Main.Position.X.Offset,Main.Position.Y.Offset)
         else
-            local x = desk.centered and (w-width*scale)/2 or w-width*scale-16
+            local x = w-width*scale-16
             contain(Main,math.floor(x),math.floor((h+desk.top-height*scale)/2))
         end
         if desk.mini then
