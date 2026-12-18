@@ -171,7 +171,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,2,3,4,7}
+    local groups={3,3,3,4,7}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -195,7 +195,7 @@ local function runUI(setup)
         assert(count==groups[i],"Categorias em "..name..": "..count)
         for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
     end
-    print("[PASS] Cinco abas e 19 categorias")
+    print("[PASS] Cinco abas e 20 categorias")
     do
         local theme=controls.uiTheme
         local nav=main.Tabs
@@ -455,7 +455,7 @@ local function runUI(setup)
             gears+=1
         end
     end
-    assert(gears==10,gears)
+    assert(gears==11,gears)
     local n=0
     for k in pairs(controls) do n+=1; assert(visited[k],k) end
     print("[PASS] "..gears.." submenus e "..n.." controles")
@@ -474,7 +474,7 @@ local function runUI(setup)
                 press("MouseButton1")
                 assert(not menu.Visible)
                 favorites+=1
-            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P") then
+            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P" or label(obj)=="J") then
                 local original=label(obj)
                 click(obj)
                 UserInputService.WindowFocusReleased:Fire()
@@ -509,7 +509,7 @@ local function runUI(setup)
             end
         end
     end
-    assert(binds==5 and favorites==#getgenv().FavoritedOrder,binds)
+    assert(binds==6 and favorites==#getgenv().FavoritedOrder,binds)
     print("[PASS] "..binds.." atalhos com cancelamento por foco, navegação e clique processado, "..favorites.." favoritos")
     local function actions(root)
         trigger(root,"Ir ao alvo")
@@ -995,7 +995,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==27)
+    assert(#scrollers+#pages==28)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")

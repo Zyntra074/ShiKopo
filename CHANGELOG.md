@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0
+
+- Voo na aba User com atalho J configurável, suporte a Favoritos e controle exponencial de velocidade nos três pontos.
+- Shift dobra a velocidade. O personagem permanece de pé e segue a direção horizontal da câmera.
+- Testes de foco, diagonais, aceleração, configurações salvas, assento, respawn e encerramento.
+
 ## 2.7.17
 
 - O menu Favoritar abre a 6 px do cursor e muda para cima quando falta espaço abaixo.

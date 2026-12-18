@@ -1,4 +1,4 @@
-Runtime.Modules={MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCore,TeamManager=TeamManager,AimbotCore=AimbotCore,
+Runtime.Modules={Flight=Flight,MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCore,TeamManager=TeamManager,AimbotCore=AimbotCore,
     KillAuraCore=KillAuraCore,HitboxExpand=HitboxExpand,AutoShotCore=AutoShotCore,AutoClickerCore=AutoClickerCore,
     ESPCore=ESPCore,HighAlertCore=HighAlertCore,MinimapCore=MinimapCore,FreeShiftLockCore=FreeShiftLockCore}
 Runtime.ConfigManager=ConfigManager

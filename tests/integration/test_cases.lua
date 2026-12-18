@@ -14,8 +14,8 @@ end
 test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
-    assert(count(r.Modules)==12)
-    assert(count(r.ConfigManager.Controls)==54)
+    assert(count(r.Modules)==13)
+    assert(count(r.ConfigManager.Controls)==56)
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -221,6 +221,75 @@ test("Respawn cancelado não usa destino apagado",function()
     core:SetEnabled(false)
     MockRoblox.advance(2)
     assert(Players.LocalPlayer.Character.HumanoidRootPart.CFrame.X==100)
+end)
+test("Voo alterna por J, respeita foco, Shift, diagonais e velocidade salva",function()
+    local r=setup()
+    local uis=UserInputService
+    local held={W=true}
+    function uis:IsKeyDown(k) return held[k.Name] or false end
+    local root=Players.LocalPlayer.Character.HumanoidRootPart
+    local hum=Players.LocalPlayer.Character.Humanoid
+    workspace.CurrentCamera.CFrame=CFrame.lookAt(Vector3.zero,Vector3.new(1,1,0))
+    local function tick()
+        for _=1,60 do RunService.Stepped:Fire(0,1/60) end
+        assert(#r.Errors==0)
+        return root.FlightVelocity.VectorVelocity
+    end
+    uis._focusedTextBox=true
+    MockRoblox.input("J",true)
+    uis._focusedTextBox=nil
+    MockRoblox.input("J",true,true)
+    assert(not r.Jobs.Flight)
+    MockRoblox.input("J",true)
+    assert(r.Jobs.Flight and tick().X>64.99 and hum.PlatformStand)
+    assert(root.FlightFacing.CFrame.LookVector.X>0.999)
+    held.LeftShift=true
+    assert(math.abs(tick().Magnitude-130)<0.01)
+    held.D=true
+    assert(math.abs(tick().Magnitude-130)<0.01)
+    held={Space=true,RightShift=true}
+    set(r,"flightLevel",75)
+    assert(math.abs(tick().Y-260)<0.01)
+    assert(r.ConfigManager:Save())
+    set(r,"flightLevel",50)
+    assert(r.ConfigManager:Load() and math.abs(tick().Y-260)<0.01)
+    uis.WindowFocusReleased:Fire()
+    assert(tick().Magnitude==0)
+    uis.WindowFocused:Fire()
+    held={LeftControl=true}
+    assert(tick().Y < -129.99)
+    held={}
+    assert(tick().Magnitude==0)
+    MockRoblox.input("J",true)
+    assert(not r.Jobs.Flight and not hum.PlatformStand and not root:FindFirstChild("FlightVelocity"))
+end)
+test("Voo mantém resposta em 30 e 120 Hz e libera o personagem anterior",function()
+    local r=setup()
+    local lp=Players.LocalPlayer
+    function UserInputService:IsKeyDown(k) return k==Enum.KeyCode.Space end
+    local function sample(fps)
+        set(r,"flightEnabled",true)
+        for _=1,fps/10 do RunService.Stepped:Fire(0,1/fps) end
+        return lp.Character.HumanoidRootPart.FlightVelocity.VectorVelocity.Y
+    end
+    local slow=sample(30)
+    set(r,"flightEnabled",false)
+    assert(slow>0 and math.abs(sample(120)-slow)<0.001)
+    local seatSpeed=Vector3.new(20,0,0)
+    lp.Character.HumanoidRootPart.AssemblyLinearVelocity=seatSpeed
+    lp.Character.Humanoid.Sit=true
+    RunService.Stepped:Fire(0,1/60)
+    assert(not lp.Character.Humanoid.PlatformStand and sameVector(lp.Character.HumanoidRootPart.AssemblyLinearVelocity,seatSpeed))
+    lp.Character.Humanoid.Sit=false
+    assert(sample(30)>0)
+    local old=lp.Character
+    old.Humanoid.Health=0
+    RunService.Stepped:Fire(0,1/60)
+    assert(not old.Humanoid.PlatformStand and not old.HumanoidRootPart:FindFirstChild("FlightAnchor"))
+    lp.Character=MockRoblox.createMockCharacter("Novo")
+    assert(sample(30)>0)
+    r:Destroy()
+    assert(not lp.Character.Humanoid.PlatformStand and not lp.Character.HumanoidRootPart:FindFirstChild("FlightFacing"))
 end)
 test("Shift Lock restaura AutoRotate e offset anteriores",function()
     local r=setup()
@@ -510,7 +579,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.7.17" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.8.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -2,6 +2,24 @@
 do
     local User = Win:Tab("User")
 
+    local flightGroup = User:Group("Voo",2)
+    local flightKey = Enum.KeyCode.J
+    local flightToggle = flightGroup:ToggleKeybind("Fly",false,flightKey,Flight.enable,function(key)
+        flightKey = key
+    end,function(options)
+        local level = options:Slider("Velocidade / Shift",0,100,50,Flight.setLevel,function(value)
+            local speed = Flight.speedAt(value)
+            return speed.."/"..(speed*2)
+        end)
+        ConfigManager:Register("flightLevel",level)
+    end)
+    ConfigManager:Register("flightEnabled",flightToggle)
+    Runtime:Connect(UserInputService.InputBegan,function(input,processed)
+        if not processed and Runtime:Matches(input,flightKey) and Flight.canReceiveInput() then
+            flightToggle.Set(not flightToggle.Get())
+        end
+    end)
+
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
 

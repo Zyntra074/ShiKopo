@@ -1613,6 +1613,8 @@ UserInputService.WindowFocused = createSignal()
 UserInputService.WindowFocusReleased = createSignal()
 UserInputService.MouseBehavior = 0
 
+function UserInputService:GetFocusedTextBox() return self._focusedTextBox end
+
 function UserInputService:GetMouseLocation()
     return Vector2.new(_mousePos.X, _mousePos.Y)
 end

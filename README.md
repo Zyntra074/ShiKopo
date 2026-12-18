@@ -1,4 +1,4 @@
-# ShiKopo 2.7.17
+# ShiKopo 2.8.0
 
 ## Interface para desktop
 
@@ -17,7 +17,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.17-favorites/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.8.0-flight/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -46,6 +46,12 @@ O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregam
 **P**, por padrão, solta o cursor. Não há atalho Ctrl+R para respawn nesta versão.
 
 Esta revisão não altera qualidade gráfica, resolução ou configurações do jogo. A otimização reduz o trabalho do próprio script.
+
+## Voo
+
+Em **User → Voo**, clique em Fly ou pressione **J** para ligar e desligar. Clique no atalho para trocá-lo. Use WASD para voar na horizontal, Espaço para subir e Ctrl esquerdo para descer. Segure qualquer Shift para dobrar a velocidade. Sem comandos, o personagem freia e paira.
+
+Os três pontos mostram a velocidade normal e a acelerada em studs/s. O controle começa em 65/130. Cada quarto da barra à direita dobra a velocidade, até 260/520. Salve os ajustes para conservar a escolha. O voo fica suspenso enquanto o personagem está sentado e volta após o respawn se continuar ligado.
 
 ## Perfis de desempenho
 
@@ -93,7 +99,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 54 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 56 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Em JSON principal ilegível, tenta o backup. Não há garantia de escrita atômica em APIs de executor.
 
