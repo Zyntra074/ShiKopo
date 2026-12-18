@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.12", Alive = true, Initializing = true,
+    Version = "2.7.13", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,

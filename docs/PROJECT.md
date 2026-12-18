@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.7.12
+# Estado real do ShiKopo — 2.7.13
 
 Estrutura atualizada em 17/12/2026.
 
@@ -32,7 +32,7 @@ O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas s�
 
 ## Janelas e barra superior
 
-O módulo ui/music.luau.inc pede a reprodução antes da montagem do HUD e entrega o Sound ao Runtime. O cartão da barra atualiza o estado enquanto está visível. A faixa mono larp 333 usa exclusivamente o ID Roblox 126967842691483. Music.startSeconds define o início antes de Play e em DidLoop. Music:fadeTo eleva o volume desse Sound de 10% a 65% em 1,5 s. Window.Reveal inicia a volta a 10% em 3,5 s quando o painel aparece.
+O módulo ui/music.luau.inc pede a reprodução antes da montagem do HUD e entrega o Sound ao Runtime. O cartão da barra atualiza o estado enquanto está visível. A faixa mono larp 333 usa exclusivamente o ID Roblox 126967842691483. Music.startSeconds define o início antes de Play e em DidLoop. Music:fadeTo eleva o volume desse Sound de 10% a 30% em 1,5 s. Window.Reveal inicia a volta a 10% em 3,5 s quando o painel aparece.
 
 A função Window.Reveal inicia a apresentação após a montagem dos controles. A barra mede uma etapa por aba organizada e uma etapa de conclusão. A contagem inclui botões e caixas de texto nas páginas. A silhueta fornecida foi amostrada em uma grade de 64 px e codificada em retângulos, com enquadramento mais fechado no cabeçalho.
 
@@ -62,15 +62,15 @@ Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group es
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.7.12-intro/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.7.13-intro/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.7.12 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.7.13 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.7.12-intro/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.7.13-intro/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

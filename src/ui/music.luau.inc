@@ -81,5 +81,5 @@ do
 
     Music.refresh = function() end
     Music:start()
-    if Music.sound then Music:fadeTo(65,Music.introDuration) end
+    if Music.sound then Music:fadeTo(30,Music.introDuration) end
 end

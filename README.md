@@ -1,4 +1,4 @@
-# ShiKopo 2.7.12
+# ShiKopo 2.7.13
 
 ## Interface para desktop
 
@@ -16,7 +16,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.12-intro/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.13-intro/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -30,7 +30,7 @@ A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `S
 
 ## Música do Roblox
 
-O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A música começa em 00:13 antes da abertura do HUD e volta a 00:13 a cada repetição. Retomar mantém o ponto da pausa. O volume sobe de 10% para 65% em 1,5 segundo durante a abertura. Quando o painel aparece, volta a 10% em 3,5 segundos. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
+O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A música começa em 00:13 antes da abertura do HUD e volta a 00:13 a cada repetição. Retomar mantém o ponto da pausa. O volume sobe de 10% para 30% em 1,5 segundo durante a abertura. Quando o painel aparece, volta a 10% em 3,5 segundos. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
 
 O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregamento falhar, use a nota musical e selecione **Tentar de novo**. A interface permanece disponível.
 

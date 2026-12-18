@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.13
+
+- Durante a abertura, o volume sobe de 10% a 30% em 1,5 s e volta a 10% em 3,5 s quando o HUD aparece.
+
 ## 2.7.12
 
 - A faixa inicia e repete em 00:13. O volume sobe de 10% para 65% em 1,5 s durante a abertura e volta a 10% em 3,5 s quando o HUD aparece.

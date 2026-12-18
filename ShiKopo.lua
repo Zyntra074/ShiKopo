@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.12", Alive = true, Initializing = true,
+    Version = "2.7.13", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -385,7 +385,7 @@ do
 
     Music.refresh = function() end
     Music:start()
-    if Music.sound then Music:fadeTo(65,Music.introDuration) end
+    if Music.sound then Music:fadeTo(30,Music.introDuration) end
 end
 -- [0] MOUSE UNLOCKER CORE (Aggressive Modal Fix)
 local MouseUnlocker = (function()

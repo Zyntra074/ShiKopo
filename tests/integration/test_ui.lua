@@ -125,12 +125,12 @@ local function runUI(setup)
         end
         tickUI(1/60)
         local level=MockRoblox.music.Volume
-        assert(level>rising and level<=0.65)
+        assert(level>rising and level<=0.30)
         assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
-        if frame==45 then assert(math.abs(level-0.375)<0.00001) end
+        if frame==45 then assert(math.abs(level-0.20)<0.00001) end
         rising=level
     end
-    assert(rising==0.65 and seen==5)
+    assert(rising==0.30 and seen==5)
     assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1)
     for _=1,60 do
         if main.Visible then break end
@@ -138,19 +138,19 @@ local function runUI(setup)
     end
     assert(not gui:FindFirstChild("Loading") and bar.Visible)
     local previous=MockRoblox.music.Volume
-    assert(previous==0.65 and r.Jobs.MusicFade)
+    assert(previous==0.30 and r.Jobs.MusicFade)
     for frame=1,210 do
         tickUI(1/60)
         local level=MockRoblox.music.Volume
         assert(level<previous and level>=0.10)
         assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
         assert(math.abs(gui.MusicPlayer.Volume.Fill.Size.X.Scale-level)<0.00001)
-        if frame==105 then assert(math.abs(level-0.375)<0.00001) end
+        if frame==105 then assert(math.abs(level-0.20)<0.00001) end
         previous=level
     end
     assert(not r.Jobs.MusicFade)
     assert(MockRoblox.music.Volume==0.10 and gui.MusicPlayer.Level.Text=="10%")
-    print("[PASS] Volume de 10% a 65% em 1,5 s e retorno a 10% em 3,5 s com indicador sincronizado")
+    print("[PASS] Volume de 10% a 30% em 1,5 s e retorno a 10% em 3,5 s com indicador sincronizado")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
