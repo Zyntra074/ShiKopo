@@ -36,6 +36,21 @@ O repositório não distribui áudio. O player procura ShiKopo/panzerknacker.mp3
 
 A solicitação de reprodução antecede a interface. O início audível depende da disponibilidade e decodificação da faixa. Se faltar o arquivo, o cartão permite tentar novamente sem reiniciar o HUD.
 
+### Cache de áudio do Windows
+
+[Sync-Music.ps1](tools/Sync-Music.ps1) guarda uma cópia por usuário em %LOCALAPPDATA%\ShiKopo\Audio\panzerknacker.mp3. Cada aplicativo lê uma cópia na sua própria pasta de trabalho. A sincronização é local e manual. O player não acessa o cache diretamente, e o áudio não acompanha o repositório.
+
+Na raiz do projeto, execute no PowerShell quando instalar outro aplicativo ou ao trocar de PC. Sem parâmetros, o sincronizador procura as pastas de trabalho existentes do Xeno e do Real em %LOCALAPPDATA%. Se o cache estiver vazio, ele procura o MP3 nessas pastas, primeiro no Xeno.
+
+    .\tools\Sync-Music.ps1
+
+Para iniciar um PC novo com um MP3 local ou incluir outra pasta de trabalho já existente, use o comando correspondente com o caminho desejado.
+
+    .\tools\Sync-Music.ps1 -SourceFile 'D:\Musica\panzerknacker.mp3'
+    .\tools\Sync-Music.ps1 -Workspace 'D:\Aplicativo\workspace'
+
+O sincronizador verifica SHA-256, ignora arquivos iguais e recusa substituir arquivos diferentes por padrão. A opção -ReplaceExisting preserva uma cópia .bak antes da troca. Uma pasta indicada com -Workspace substitui a busca automática nessa execução.
+
 ## Usar a versão corrigida
 
 1. Use **ShiKopo.lua da branch main de [Zyntra074/ShiKopo](https://github.com/Zyntra074/ShiKopo/blob/main/ShiKopo.lua)**. Este é o repositório oficial deste trabalho; comandos antigos que apontam para outros repositórios podem carregar outra versão.

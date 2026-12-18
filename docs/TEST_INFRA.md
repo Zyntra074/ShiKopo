@@ -55,6 +55,10 @@ A abertura é verificada a 60 Hz e 30 Hz simulados. Os testes cobrem a sequênci
 
 A suíte de UI simula um Sound local, verifica a prioridade do MP3, a ordem de Play antes da interface, o volume de 100% nas cinco etapas e a queda gradual para 15% em 3,5 s após a abertura, pausa e retomada, limites de volume e destruição. A integração também cobre a ausência de arquivo. Esses testes não decodificam áudio.
 
+## Cache de áudio local
+
+No PowerShell, execute .\tests\test_music_cache.ps1. O teste usa arquivos sintéticos em .test-results e simula o primeiro uso, reuso, conflito, backup e uma pasta adicional sem acessar a rede.
+
 ## Integração
 
 test_hub.py concatena o mock, a extensão de tempo virtual e o **fonte original integral** dentro de um programa temporário. Executa esse programa no interpretador Luau real. Não reescreve continue, strings ou fluxo de controle.

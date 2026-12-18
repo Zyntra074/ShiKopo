@@ -1,5 +1,9 @@
 # Changelog
 
+## Ferramentas do Windows
+
+- Sync-Music.ps1 sincroniza o MP3 local entre pastas de trabalho usando um cache por usuário. Nenhum áudio é distribuído pelo repositório.
+
 ## 2.7.9
 
 - Ao abrir o painel, a música passa de 100% para 15% em 3,5 segundos. A barra e o percentual acompanham a transição. O ajuste manual interrompe a queda no volume atual.
