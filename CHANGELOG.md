@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.10
+
+- O player usa o áudio Roblox mono larp 333 (126967842691483). Foram removidos a leitura de faixas locais e o sincronizador do Windows.
+- A reprodução mantém o loop, o ajuste manual e a queda de 100% para 15% em 3,5 segundos.
+
 ## Ferramentas do Windows
 
 - Sync-Music.ps1 sincroniza o MP3 local entre pastas de trabalho usando um cache por usuário. Nenhum áudio é distribuído pelo repositório.

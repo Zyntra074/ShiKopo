@@ -20,19 +20,13 @@ local function runUI(setup)
                 MockRoblox.music=obj
                 function obj:Play()
                     assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
-                    assert(self.Volume==1 and self.SoundId=="mock://music")
+                    assert(self.Volume==1 and self.SoundId=="rbxassetid://126967842691483")
                     self.IsPlaying,self.IsLoaded=true,true
                 end
                 function obj:Pause() self.IsPlaying=false end
                 function obj:Resume() self.IsPlaying=true end
             end
             return obj
-        end
-        getgenv().ShiKopoMusicId=12345
-        writefile("ShiKopo/panzerknacker.mp3","fixture")
-        getgenv().getcustomasset=function(path)
-            assert(path=="ShiKopo/panzerknacker.mp3")
-            return "mock://music"
         end
         local team=Instance.new("Team")
         team.Name="Azul"
@@ -641,6 +635,7 @@ local function runUI(setup)
     click(bar.Music)
     local audio=assert(MockRoblox.music)
     local music=gui.MusicPlayer
+    assert(music.Track.Text=="mono larp 333")
     assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.15)
     audio.TimePosition=12
     click(music.Playback)

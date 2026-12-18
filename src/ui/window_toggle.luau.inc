@@ -173,7 +173,7 @@
         state.TextXAlignment = Enum.TextXAlignment.Right
         state.Font = Style.Font.Body
         state.TextSize = Style.Size.Caption
-        caption("Track","Lennsko - panzerknacker.wav",12,30,204,Themes.Text)
+        caption("Track",Music.title,12,30,204,Themes.Text)
         local track = panel(playerCard,"Volume",Themes.Field,3)
         track.Position = UDim2.fromOffset(12,61)
         track.Size = UDim2.fromOffset(155,5)

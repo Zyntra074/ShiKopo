@@ -1,4 +1,4 @@
-# ShiKopo 2.7.9
+# ShiKopo 2.7.10
 
 ## Interface para desktop
 
@@ -16,7 +16,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.9-fade/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.10-audio/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -28,28 +28,11 @@ O hub agora se chama **ShiKopo**, incluindo menu, notificações e diagnóstico.
 
 A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `ShiKopo/ShiKopo.lua`; código antigo não é importado automaticamente.
 
-## Música opcional
+## Música do Roblox
 
-A nota musical abre o player de [Lennsko - panzerknacker.wav](https://www.youtube.com/watch?v=BM2_5PA5D_8). A cada execução o volume da faixa começa em 100% e diminui para 15% em 3,5 s quando o HUD aparece. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução em loop.
+O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A reprodução em loop é solicitada antes da abertura do HUD. O volume começa em 100% e diminui para 15% em 3,5 segundos quando o painel aparece. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
 
-O repositório não distribui áudio. O player procura ShiKopo/panzerknacker.mp3, .ogg ou .wav na área local do script. Se não encontrar um arquivo, tenta um ID numérico autorizado em ShiKopoMusicId no ambiente compartilhado. A leitura local depende de isfile, getcustomasset e suporte ao formato. Use somente áudio que tenha permissão para usar.
-
-A solicitação de reprodução antecede a interface. O início audível depende da disponibilidade e decodificação da faixa. Se faltar o arquivo, o cartão permite tentar novamente sem reiniciar o HUD.
-
-### Cache de áudio do Windows
-
-[Sync-Music.ps1](tools/Sync-Music.ps1) guarda uma cópia por usuário em %LOCALAPPDATA%\ShiKopo\Audio\panzerknacker.mp3. Cada aplicativo lê uma cópia na sua própria pasta de trabalho. A sincronização é local e manual. O player não acessa o cache diretamente, e o áudio não acompanha o repositório.
-
-Na raiz do projeto, execute no PowerShell quando instalar outro aplicativo ou ao trocar de PC. Sem parâmetros, o sincronizador procura as pastas de trabalho existentes do Xeno e do Real em %LOCALAPPDATA%. Se o cache estiver vazio, ele procura o MP3 nessas pastas, primeiro no Xeno.
-
-    .\tools\Sync-Music.ps1
-
-Para iniciar um PC novo com um MP3 local ou incluir outra pasta de trabalho já existente, use o comando correspondente com o caminho desejado.
-
-    .\tools\Sync-Music.ps1 -SourceFile 'D:\Musica\panzerknacker.mp3'
-    .\tools\Sync-Music.ps1 -Workspace 'D:\Aplicativo\workspace'
-
-O sincronizador verifica SHA-256, ignora arquivos iguais e recusa substituir arquivos diferentes por padrão. A opção -ReplaceExisting preserva uma cópia .bak antes da troca. Uma pasta indicada com -Workspace substitui a busca automática nessa execução.
+O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregamento falhar, use a nota musical e selecione **Tentar de novo**. A interface permanece disponível.
 
 ## Usar a versão corrigida
 

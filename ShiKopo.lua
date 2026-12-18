@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.9", Alive = true, Initializing = true,
+    Version = "2.7.10", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -302,40 +302,20 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 -- BUNDLED MODULES (LÓGICA PRESERVADA)
 -- ==========================================
 
--- Single local soundtrack. Never fetch or upload audio.
-local Music = {volume=100, status="Sem áudio", paused=false}
+local Music = {
+    soundId = "rbxassetid://126967842691483",
+    title = "mono larp 333",
+    volume = 100, status = "Sem áudio", paused = false,
+}
 do
-    local function source()
-        local id = tostring(env.ShiKopoMusicId or "")
-        local fallback = id:match("^[1-9]%d*$") and "rbxassetid://"..id or nil
-        if not isfile then return fallback end
-        for _,ext in ipairs({"mp3","ogg","wav"}) do
-            local path = "ShiKopo/panzerknacker."..ext
-            if isfile(path) then
-                local asset = getcustomasset or env.getcustomasset
-                if type(asset)~="function" then return fallback,"Áudio local indisponível" end
-                return asset(path)
-            end
-        end
-        return fallback
-    end
-
     function Music:start()
-        if self.busy or self.sound then return end
-        self.busy = true
-        local ok,uri,reason = pcall(source)
-        self.busy = false
-        if not Runtime.Alive then return end
-        if not ok or type(uri)~="string" or uri=="" then
-            self.status = ok and (reason or "Arquivo ausente") or "Falha ao ler arquivo"
-            return
-        end
+        if self.sound or not Runtime.Alive then return end
         local sound = Runtime:Own(Instance.new("Sound"))
         local started = pcall(function()
             sound.Name = "ShiKopoMusic"
             sound.Looped = true
             sound.Volume = self.volume/100
-            sound.SoundId = uri
+            sound.SoundId = self.soundId
             sound.Parent = game:GetService("SoundService")
             sound:Play()
         end)
@@ -6392,7 +6372,7 @@ function VoidLib:CreateWindow()
         state.TextXAlignment = Enum.TextXAlignment.Right
         state.Font = Style.Font.Body
         state.TextSize = Style.Size.Caption
-        caption("Track","Lennsko - panzerknacker.wav",12,30,204,Themes.Text)
+        caption("Track",Music.title,12,30,204,Themes.Text)
         local track = panel(playerCard,"Volume",Themes.Field,3)
         track.Position = UDim2.fromOffset(12,61)
         track.Size = UDim2.fromOffset(155,5)

@@ -510,7 +510,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.7.9" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.7.10" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
@@ -522,10 +522,10 @@ test("ShiKopo aparece no menu, carregamento e notificações",function()
     assert(r.Gui.Loading.Brand.Ink and title)
     MockRoblox.advance(1.4,30)
     assert(r.Gui.Main.Visible and not r.Gui:FindFirstChild("Loading"))
-    assert(r.Gui.MusicPlayer.State.Text=="Arquivo ausente")
+    assert(r.Gui.MusicPlayer.State.Text=="Áudio indisponível")
     r.Gui.TopBar.Music.MouseButton1Click:Fire()
     r.Gui.MusicPlayer.Playback.MouseButton1Click:Fire()
-    assert(r.Gui.MusicPlayer.State.Text=="Arquivo ausente" and r.Gui.Main.Visible)
+    assert(r.Gui.MusicPlayer.State.Text=="Áudio indisponível" and r.Gui.Main.Visible)
     local notices=game:GetService("StarterGui")._notifications
     assert(#notices>0 and notices[1].Text:find(r.Version,1,true))
     for _,notice in ipairs(notices) do assert(notice.Title=="ShiKopo") end
