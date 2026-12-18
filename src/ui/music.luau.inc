@@ -1,6 +1,7 @@
 local Music = {
     soundId = "rbxassetid://126967842691483",
     title = "mono larp 333",
+    startSeconds = 8,
     volume = 100, status = "Sem áudio", paused = false,
 }
 do
@@ -13,6 +14,10 @@ do
             sound.Volume = self.volume/100
             sound.SoundId = self.soundId
             sound.Parent = game:GetService("SoundService")
+            sound.TimePosition = self.startSeconds
+            Runtime:Connect(sound.DidLoop,function()
+                sound.TimePosition = self.startSeconds
+            end)
             sound:Play()
         end)
         if not started then

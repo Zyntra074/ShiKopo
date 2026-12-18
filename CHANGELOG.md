@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.11
+
+- A faixa começa em 00:08 e volta a esse ponto a cada repetição. Retomar continua do ponto da pausa.
+
 ## 2.7.10
 
 - O player usa o áudio Roblox mono larp 333 (126967842691483). Foram removidos a leitura de faixas locais e o sincronizador do Windows.

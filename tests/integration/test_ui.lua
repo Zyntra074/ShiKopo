@@ -18,8 +18,10 @@ local function runUI(setup)
             local obj=new(kind,...)
             if kind=="Sound" then
                 MockRoblox.music=obj
+                obj.DidLoop=MockRoblox.createSignal()
                 function obj:Play()
                     assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
+                    assert(self.TimePosition==8)
                     assert(self.Volume==1 and self.SoundId=="rbxassetid://126967842691483")
                     self.IsPlaying,self.IsLoaded=true,true
                 end
@@ -637,6 +639,9 @@ local function runUI(setup)
     local music=gui.MusicPlayer
     assert(music.Track.Text=="mono larp 333")
     assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.15)
+    audio.TimePosition=0
+    audio.DidLoop:Fire()
+    assert(audio.TimePosition==8)
     audio.TimePosition=12
     click(music.Playback)
     assert(not audio.IsPlaying and music.Playback.Text=="Retomar")
@@ -648,7 +653,7 @@ local function runUI(setup)
     assert(audio.IsPlaying and audio.TimePosition==12)
     click(bar.Music)
     assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
-    print("[PASS] Música antes do HUD, pausa, retomada, limites de volume e fechamento")
+    print("[PASS] Música em 00:08 antes do HUD e no loop, pausa, retomada, limites de volume e fechamento")
     print("[PASS] Barra compacta, seis rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
