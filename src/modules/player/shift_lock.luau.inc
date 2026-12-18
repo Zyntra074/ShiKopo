@@ -109,7 +109,7 @@ local FreeShiftLockCore = (function()
         return isEnabled
     end
     function Core:SetTriggerKey(key)
-        triggerKey = Runtime:Key(key,Enum.KeyCode.LeftAlt)
+        triggerKey = Runtime:Binding(key,Enum.KeyCode.LeftAlt)
     end
     function Core:GetTriggerKey()
         return triggerKey or Enum.KeyCode.LeftAlt

@@ -56,7 +56,10 @@ local AutoClickerCore = (function()
         sync()
     end
     function Core:IsMainEnabled() return enabled end
-    function Core:SetTriggerKey(value) triggerKey=Runtime:Key(value,Enum.KeyCode.E) end
+    function Core:SetTriggerKey(value)
+        triggerKey=Runtime:Binding(value,Enum.KeyCode.E)
+        if triggerKey==Runtime.Unbound then active=false; releaseHeld(); sync() end
+    end
     function Core:GetTriggerKey() return triggerKey end
     function Core:SetClickTarget(value)
         local key=Runtime:Key(value)

@@ -370,6 +370,33 @@ test("Configuração roundtrip inclui atalhos, tamanho e alvo",function()
     assert(r.Modules.AutoClickerCore:GetClickTarget()=="Q")
     assert(r.Modules.AimbotCore:GetTriggerKey().Name=="F")
 end)
+test("Atalhos removidos sobrevivem à gravação e não reativam os valores padrão",function()
+    local r=setup()
+    local config=r.ConfigManager
+    local bindings={}
+    for name,control in pairs(config.Controls) do
+        if control.GetKey then
+            bindings[name]=control.GetKey()
+            control.SetKey(r.Unbound)
+        end
+    end
+    assert(count(bindings)==5)
+    getgenv().UnlockMouseKey=r.Unbound
+    assert(config:Save(),config.LastError)
+    for name,key in pairs(bindings) do config.Controls[name].SetKey(key) end
+    getgenv().UnlockMouseKey=Enum.KeyCode.P
+    assert(config:Load(),config.LastError)
+    for name in pairs(bindings) do assert(config.Controls[name].GetKey()==r.Unbound,name) end
+    assert(r.Modules.AimbotCore:GetTriggerKey()==r.Unbound)
+    assert(r.Modules.FreeShiftLockCore:GetTriggerKey()==r.Unbound)
+    assert(r.Modules.AutoClickerCore:GetTriggerKey()==r.Unbound)
+    assert(getgenv().UnlockMouseKey==r.Unbound and not r:KeyDown(r.Unbound))
+    MockRoblox.input("J",true)
+    assert(not config.Controls.flightEnabled.Get())
+    config.Controls.flightEnabled.SetKey(Enum.KeyCode.J)
+    MockRoblox.input("J",true)
+    assert(config.Controls.flightEnabled.Get())
+end)
 test("Exceções de jogadores persistem junto com a interface",function()
     local r=setup()
     local key="lista:Aimbot Principal:Exceção Jogadores"
@@ -599,7 +626,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.8.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.9.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

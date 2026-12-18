@@ -18,6 +18,7 @@ ui/config.luau.inc
 ui/window.luau.inc
 ui/components.luau.inc
 ui/favorites.luau.inc
+ui/drawer.luau.inc
 ui/groups.luau.inc
 ui/controls/subgroup.luau.inc
 ui/controls/group.luau.inc

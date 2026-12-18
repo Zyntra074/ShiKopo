@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0
+
+- O olho junto de TP, Aimbot, Hitbox e AutoShot abre uma extensão animada para as listas. O painel acompanha o arraste, cresce com as opções e respeita as bordas. Tema e perfil permanecem em Configs.
+- Esc ou Backspace durante a edição remove o atalho. A configuração salva diferencia atalhos removidos de valores ausentes. O menu nativo do Roblox ainda pode receber Esc.
+- A tecla de disparo e o atalho de Aimbot exibem a mesma seleção.
+
 ## 2.8.1
 
 - Fly acompanha a inclinação da câmera mesmo ao pairar. W avança na direção da mira, S recua e A/D deslocam lateralmente.

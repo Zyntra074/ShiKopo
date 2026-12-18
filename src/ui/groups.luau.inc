@@ -29,7 +29,10 @@
                 end
             end
             if not visible and group.Visible then
-                for _,dialog in ipairs(tab.Details[group]) do dialog.Visible = false end
+                Drawer.close(group)
+                for _,dialog in ipairs(tab.Details[group]) do
+                    if dialog.Parent==ScreenGui then dialog.Visible=false end
+                end
             end
             group.Visible = visible
             if visible then found = found+1 end
@@ -212,13 +215,15 @@
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
-        for _,p in ipairs(icons[name] or icons.Local) do
+        local pupil
+        for index,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
             part.Position = UDim2.fromOffset(p[1],p[2])
             part.Size = UDim2.fromOffset(p[3],p[4])
             part.Rotation = p[6] or 0
+            if name=="Visual" and index==5 then pupil=part end
         end
-        return icon
+        return icon,pupil
     end
 
     function Window:Tab(name)
@@ -300,6 +305,7 @@
             Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
+            Drawer.close()
             local previous = Window.Active
             Window.Active = TabObj
             Window.UpdateSettings()
@@ -333,18 +339,23 @@
         if #Window.Tabs == 1 then selectTab() end
 
         -- Group Logic
-        function TabObj:Group(text,column)
+        function TabObj:Group(text,column,owner)
             local GroupFrame = Instance.new("Frame")
             GroupFrame.Size = UDim2.new(1, 0, 0, 0) -- Auto Size
             GroupFrame.BackgroundColor3 = Themes.GroupDB
             GroupFrame.BorderSizePixel = 0
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
             GroupFrame.Name = text
-            GroupFrame.Parent = TabPage
-            TabObj.Details[GroupFrame] = {}
-            TabObj.Columns[GroupFrame] = column or 1
-            table.insert(TabObj.Groups,GroupFrame)
-            if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
+            if owner then
+                Drawer.attach(owner.frame,owner.title,GroupFrame,drawIcon)
+                table.insert(TabObj.Details[owner.frame],GroupFrame)
+            else
+                GroupFrame.Parent = TabPage
+                TabObj.Details[GroupFrame] = {}
+                TabObj.Columns[GroupFrame] = column or 1
+                table.insert(TabObj.Groups,GroupFrame)
+                if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
+            end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
@@ -366,15 +377,27 @@
             
             local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, Style.Gap.Row); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
             
-            Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+            local function fitGroup()
                 local newHeight = GLayout.AbsoluteContentSize.Y
+                if owner then
+                    newHeight = 0
+                    for _,row in ipairs(Container:GetChildren()) do
+                        if row:IsA("Frame") and row.Visible then
+                            newHeight += row.Size.Y.Offset+Style.Gap.Row
+                        end
+                    end
+                end
                 Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
                 local width = GroupFrame.Size.X
                 GroupFrame.Size = UDim2.new(width.Scale,width.Offset,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
-                TabObj.Layout()
-            end)
-            
-            local GroupObj = {ConfigPrefix=text}
+                if not owner then TabObj.Layout() end
+            end
+            if not owner then Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"),fitGroup) end
+
+            local GroupObj = {ConfigPrefix=owner and owner.frame.Name or text}
+            function GroupObj:Lists(heading)
+                return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle})
+            end
 
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
@@ -382,6 +405,10 @@
                 EFrame.Size = UDim2.new(1, 0, 0, 30)
                 EFrame.BackgroundTransparency = 1
                 EFrame.Parent = Container
+                if owner then
+                    Runtime:Connect(EFrame:GetPropertyChangedSignal("Size"),fitGroup)
+                    fitGroup()
+                end
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
                 if modName then
                     AttachSocketInteractions(EFrame, modName)

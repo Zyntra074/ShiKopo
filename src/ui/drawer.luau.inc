@@ -1,0 +1,140 @@
+    -- One clipped viewport behind Main. Each owner keeps its own live controls.
+    local Drawer = {}
+    do
+        local width = 232
+        desk.drawerWidth = width
+        local mask = panel(ScreenGui,"Drawer",Themes.Background)
+        mask.BackgroundTransparency = 1
+        mask.ClipsDescendants = true
+        mask.ZIndex = 0
+        mask.Visible = false
+        local scale = Instance.new("UIScale")
+        scale.Scale = 1
+        scale.Parent = mask
+        local current,wanted,tween,connection
+        local slideIn = TweenInfo.new(0.21,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+        local slideOut = TweenInfo.new(0.14,Enum.EasingStyle.Cubic,Enum.EasingDirection.In)
+
+        local function layout()
+            if not current then return end
+            local k = desktopScale.Scale
+            scale.Scale = k
+            local x = desk.side<0 and -width or Main.Size.X.Offset
+            mask.Position = Main.Position + UDim2.fromOffset(x*k,0)
+            local height = current.body.Size.Y.Offset+12
+            mask.Size = UDim2.fromOffset(width,math.min(height,Main.Size.Y.Offset))
+            current.scroll.CanvasSize = UDim2.fromOffset(0,height)
+        end
+        Runtime:Connect(Main:GetPropertyChangedSignal("Position"),layout)
+        Runtime:Connect(Main:GetPropertyChangedSignal("Size"),layout)
+        Runtime:Connect(desktopScale:GetPropertyChangedSignal("Scale"),layout)
+
+        local function stop()
+            Runtime:Disconnect(connection)
+            connection = nil
+            if tween then tween:Cancel(); tween=nil end
+        end
+        Runtime:AddCleanup(stop)
+        local function paint(item)
+            local active = item==wanted
+            Style.paint(item.eye,"BackgroundColor3",active and not item.hover and "Selected" or "Background")
+            TweenService:Create(item.eye,Style.Motion,{BackgroundTransparency=item.hover and 0.18 or active and 0 or 1}):Play()
+            for _,part in ipairs(item.icon:GetChildren()) do
+                Style.paint(part,"BackgroundColor3",part==item.pupil and "White" or active and "Accent" or "TextDim")
+            end
+        end
+        local function request(nextItem,immediate)
+            local old = wanted
+            wanted = nextItem
+            if old and old~=wanted then paint(old) end
+            if wanted then paint(wanted) end
+            stop()
+            local function swap()
+                if current then current.scroll.Visible=false end
+                current = wanted
+                mask.Visible = current~=nil
+                if not current then
+                    if desk.side then desk.side=nil; reflow() end
+                    return
+                end
+                if not desk.side then
+                    settle(Main)
+                    local w = viewport()
+                    local left = Main.Position.X.Offset
+                    local right = w-left-Main.Size.X.Offset*desktopScale.Scale
+                    desk.side = (left>=width*desktopScale.Scale or left>=right) and -1 or 1
+                    reflow()
+                end
+                layout()
+                current.scroll.Position = UDim2.new(-desk.side,0,0,0)
+                current.scroll.Visible = true
+                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+                tween:Play()
+            end
+            if not current or immediate then swap(); return end
+            if wanted==current then
+                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+            else
+                local outgoing = TweenService:Create(current.scroll,slideOut,{Position=UDim2.new(-desk.side,0,0,0)})
+                tween = outgoing
+                connection = Runtime:Once(outgoing.Completed,function(state)
+                    if tween==outgoing and state==Enum.PlaybackState.Completed then swap() end
+                end)
+            end
+            tween:Play()
+        end
+        function Drawer.close(owner)
+            if not owner or (current and current.owner==owner) or (wanted and wanted.owner==owner) then
+                request(nil,true)
+            end
+        end
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function()
+            if not Main.Visible then Drawer.close() end
+        end)
+
+        function Drawer.attach(owner,title,body,drawIcon)
+            local scroll = Instance.new("ScrollingFrame")
+            scroll.Name = "Lists_"..owner.Name
+            scroll.Visible = false
+            scroll.Size = UDim2.new(1,0,1,0)
+            scroll.BackgroundColor3 = Themes.Sidebar
+            scroll.BorderSizePixel = 0
+            scroll.ScrollBarThickness = 3
+            Style.paint(scroll,"ScrollBarImageColor3","Accent")
+            scroll.Parent = mask
+            body.Parent = scroll
+            body.Position = UDim2.fromOffset(6,6)
+            body.Size = UDim2.new(1,-12,0,Style.Gap.Header+Style.Gap.Inset)
+            local eye = Instance.new("TextButton")
+            eye.Name = "Eye"
+            eye.Text = ""
+            eye.Size = UDim2.fromOffset(26,22)
+            eye.BackgroundTransparency = 1
+            eye.AutoButtonColor = false
+            eye.BorderSizePixel = 0
+            eye.Parent = owner
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0,4)
+            corner.Parent = eye
+            local function align()
+                eye.Position = UDim2.fromOffset(14+math.min(title.TextBounds.X,154),0)
+            end
+            Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
+            align()
+            local icon,pupil = drawIcon(eye,"Visual")
+            icon.Position = UDim2.fromOffset(4,2)
+            local item = {owner=owner,body=body,scroll=scroll,eye=eye,icon=icon,pupil=pupil}
+            paint(item)
+            Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
+                if current==item then layout() end
+            end)
+            Runtime:Connect(eye.MouseEnter,function() item.hover=true; paint(item) end)
+            Runtime:Connect(eye.MouseLeave,function() item.hover=false; paint(item) end)
+            Runtime:Connect(eye.MouseButton1Click,function()
+                Parts.stopInteraction()
+                showDialog(nil)
+                ContextMenuFrame.Visible = false
+                if wanted==item then request(nil) else request(item) end
+            end)
+        end
+    end

@@ -20,7 +20,11 @@ if not getgenv().HighAlertThickness then getgenv().HighAlertThickness = 18 end
 if getgenv().HighAlertArrowEnabled == nil then getgenv().HighAlertArrowEnabled = false end
 if not getgenv().HighAlertArrowRadius then getgenv().HighAlertArrowRadius = 90 end
 if not getgenv().HighAlertArrowSize then getgenv().HighAlertArrowSize = 22 end
-if not getgenv().UnlockMouseKey then getgenv().UnlockMouseKey = Enum.KeyCode.P end
+if type(getgenv().UnlockMouseKey)=="table" and getgenv().UnlockMouseKey.Name=="Unbound" then
+    getgenv().UnlockMouseKey=Runtime.Unbound
+elseif not getgenv().UnlockMouseKey then
+    getgenv().UnlockMouseKey=Enum.KeyCode.P
+end
 
 if getgenv().MinimapEnabled == nil then getgenv().MinimapEnabled = false end
 if not getgenv().MinimapSize then getgenv().MinimapSize = 150 end

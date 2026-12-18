@@ -1,7 +1,7 @@
             local function FormatKeyName(key)
                 local name = type(key) == "string" and key or key.Name
                 local short = {
-                    MouseButton1="M1", MouseButton2="M2", MouseButton3="M3",
+                    Unbound="—", MouseButton1="M1", MouseButton2="M2", MouseButton3="M3",
                     LeftControl="L Ctrl", RightControl="R Ctrl", LeftShift="L Shift",
                     RightShift="R Shift", LeftAlt="L Alt", RightAlt="R Alt",
                 }
@@ -548,7 +548,12 @@
 
                 local isOpen = false
                 
+                local function showValue(value)
+                    currentOption=value
+                    DropBtn.Text="   "..value
+                end
                 local DropdownObj = {
+                    Show=showValue,
                     Frame=DFrame,
                     Get=function() return currentOption end,
                     Validate=function(value) return type(value)=="string" and table.find(options,value)~=nil end,
@@ -556,8 +561,7 @@
                         assert(type(value)=="string" and table.find(options,value),"Opção indisponível: "..tostring(value))
                         local ok,err=Runtime:Try("seleção",callback,value)
                         if not ok then return false,err end
-                        currentOption=value
-                        DropBtn.Text="   "..value
+                        showValue(value)
                     end
                 }
 

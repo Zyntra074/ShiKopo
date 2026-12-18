@@ -223,15 +223,10 @@ do
             end
         end
 
-        -- Kill Aura dentro da aba TP com Engrenagem (Sub-Hub), botão Click TP e botão Click TP PL
+        -- Os seletores de destino pertencem à extensão de TP.
         local killAuraToggle = TP:Toggle("Tp player", (KillAuraCore and KillAuraCore.IsEnabled and KillAuraCore:IsEnabled()) or false, function(v)
             if KillAuraCore then KillAuraCore:SetEnabled(v) end
-        end, function(sub)
-            local posDrop = sub:Dropdown("Posição do TP", {"Em Cima", "Atrás", "Dentro"}, (KillAuraCore and KillAuraCore:GetPositionMode()) or "Em Cima", function(val)
-                if KillAuraCore then KillAuraCore:SetPositionMode(val) end
-            end)
-            ConfigManager:Register("tpPositionMode", posDrop)
-        end, "Click TP", function()
+        end, nil, "Click TP", function()
             if KillAuraCore and KillAuraCore.TeleportOnce then
                 local res = KillAuraCore:TeleportOnce()
                 if res then
@@ -253,7 +248,7 @@ do
             return list
         end
     
-        local destination = User:Group("Destino",2)
+        local destination = TP:Lists("Destino")
         local TargetDrop = destination:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
             if KillAuraCore then KillAuraCore:SetTargetMode(val) end
         end)
@@ -277,6 +272,10 @@ do
         end)
     
         ConfigManager:Register("tpTeam",TeamDrop)
+        local posDrop = destination:Dropdown("Posição do TP", {"Em Cima", "Atrás", "Dentro"}, (KillAuraCore and KillAuraCore:GetPositionMode()) or "Em Cima", function(val)
+            if KillAuraCore then KillAuraCore:SetPositionMode(val) end
+        end)
+        ConfigManager:Register("tpPositionMode", posDrop)
         Runtime:Connect(game:GetService("Teams").ChildAdded, function() pcall(function() TeamDrop:Refresh(GetTeamsList()) end) end)
         Runtime:Connect(game:GetService("Teams").ChildRemoved, function() pcall(function() TeamDrop:Refresh(GetTeamsList()) end) end)
 

@@ -75,7 +75,12 @@ function VoidLib:CreateWindow()
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
-        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
+        local left,right = 0,math.max(0,w-width)
+        if frame==desk.base and desk.side then
+            local extra = desk.drawerWidth*factor
+            if desk.side<0 then left=extra else right=right-extra end
+        end
+        frame.Position = UDim2.fromOffset(math.clamp(x,left,math.max(left,right)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
     end
 
     local function center(frame, width, height)
@@ -618,7 +623,7 @@ function VoidLib:CreateWindow()
         local width = 456
         local available = math.max(1,h-desk.top-8)
         local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
-        local scale = math.min(1,(w-16)/width,available/416)
+        local scale = math.min(1,(w-16)/(width+(desk.side and desk.drawerWidth or 0)),available/416)
         settle(Main)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)

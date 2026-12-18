@@ -2,7 +2,7 @@
 local AimbotCore = (function()
     local Core = {}
     local enabled, active, cursor = false, false, false
-    local aimKey = Runtime:Key(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
+    local aimKey = Runtime:Binding(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
     local currentTarget, currentPart = nil, nil
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
@@ -149,7 +149,7 @@ local AimbotCore = (function()
         draw(workspace.CurrentCamera)
     end
     function Core:IsEnabled() return enabled end
-    function Core:SetTriggerKey(key) aimKey=Runtime:Key(key,Enum.UserInputType.MouseButton2); getgenv().AimbotInput=aimKey.Name; release() end
+    function Core:SetTriggerKey(key) aimKey=Runtime:Binding(key,Enum.UserInputType.MouseButton2); getgenv().AimbotInput=aimKey.Name; release() end
     function Core:GetTriggerKey() return aimKey end
     function Core:SetCursorAim(value)
         cursor=value==true; getgenv().CursorAim=cursor

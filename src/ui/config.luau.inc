@@ -178,7 +178,7 @@ function ConfigManager:Save()
         data.Controls[key]=value
         if control.GetKey then
             local keyOk,binding=pcall(control.GetKey)
-            if not keyOk or not binding or not Runtime:Key(binding) then self.LastError="Atalho inválido: "..key; return false end
+            if not keyOk or not binding or not Runtime:Binding(binding) then self.LastError="Atalho inválido: "..key; return false end
             data.Keys[key]=binding.Name
         end
     end
@@ -227,7 +227,7 @@ function ConfigManager:Load()
     if type(values)~="table" or type(bindings)~="table" then self.LastError="Estrutura de configuração inválida"; return false end
     local unlock=data.UnlockKey or data.unlockKey
     if unlock then
-        local key=Runtime:Key(unlock)
+        local key=Runtime:Binding(unlock)
         if not key or key.Name:match("^MouseButton") then self.LastError="Tecla de cursor inválida"; return false end
     end
     local old,oldKeys,ordered={},{},{}
@@ -240,7 +240,7 @@ function ConfigManager:Load()
     for key,value in pairs(bindings) do
         local control=self.Controls[key]
         if control then
-            if not control.SetKey or not Runtime:Key(value) then self.LastError="Atalho inválido em "..key; return false end
+            if not control.SetKey or not Runtime:Binding(value) then self.LastError="Atalho inválido em "..key; return false end
         end
     end
     table.sort(ordered,function(a,b)
@@ -270,7 +270,7 @@ function ConfigManager:Load()
         end
         for key,value in pairs(bindings) do
             local control=self.Controls[key]
-            if control then control.SetKey(Runtime:Key(value)) end
+            if control then control.SetKey(Runtime:Binding(value)) end
         end
         for _,key in ipairs(ordered) do apply(self.Controls[key],values[key]) end
         -- Os toggles que não estavam no arquivo mantêm o estado anterior.
@@ -278,7 +278,7 @@ function ConfigManager:Load()
             if key:match("Enabled$") and values[key]==nil then apply(self.Controls[key],value) end
         end
         if unlock then
-            getgenv().UnlockMouseKey=Runtime:Key(unlock)
+            getgenv().UnlockMouseKey=Runtime:Binding(unlock)
             if self.ShowCursorKey then self.ShowCursorKey(getgenv().UnlockMouseKey) end
         end
     end)
@@ -290,6 +290,7 @@ function ConfigManager:Load()
         for _,key in ipairs(ordered) do pcall(self.Controls[key].Set,old[key]) end
         for key,value in pairs(old) do if values[key]==nil then pcall(self.Controls[key].Set,value) end end
         getgenv().UnlockMouseKey=oldUnlock
+        if self.ShowCursorKey then self.ShowCursorKey(oldUnlock) end
         self.LastError=tostring(failure)
         return false
     end

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.8.1", Alive = true, Initializing = true,
+    Version = "2.9.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -221,11 +221,19 @@ function Runtime:Key(value, fallback)
     end
     return fallback
 end
+-- A cleared binding is distinct from an absent setting in a legacy save.
+Runtime.Unbound = {Name="Unbound"}
+function Runtime:Binding(value,fallback)
+    if value==self.Unbound or value=="Unbound" then return self.Unbound end
+    return self:Key(value,fallback)
+end
 function Runtime:Matches(input, key)
+    if key==self.Unbound then return false end
     key = self:Key(key)
     return key ~= nil and (input.KeyCode == key or input.UserInputType == key)
 end
 function Runtime:KeyDown(key)
+    if key==self.Unbound then return false end
     key = self:Key(key)
     if not key then return false end
     if key.Name == "MouseButton1" or key.Name == "MouseButton2" or key.Name == "MouseButton3" then
@@ -291,7 +299,11 @@ if not getgenv().HighAlertThickness then getgenv().HighAlertThickness = 18 end
 if getgenv().HighAlertArrowEnabled == nil then getgenv().HighAlertArrowEnabled = false end
 if not getgenv().HighAlertArrowRadius then getgenv().HighAlertArrowRadius = 90 end
 if not getgenv().HighAlertArrowSize then getgenv().HighAlertArrowSize = 22 end
-if not getgenv().UnlockMouseKey then getgenv().UnlockMouseKey = Enum.KeyCode.P end
+if type(getgenv().UnlockMouseKey)=="table" and getgenv().UnlockMouseKey.Name=="Unbound" then
+    getgenv().UnlockMouseKey=Runtime.Unbound
+elseif not getgenv().UnlockMouseKey then
+    getgenv().UnlockMouseKey=Enum.KeyCode.P
+end
 
 if getgenv().MinimapEnabled == nil then getgenv().MinimapEnabled = false end
 if not getgenv().MinimapSize then getgenv().MinimapSize = 150 end
@@ -752,7 +764,7 @@ end)()
 local AimbotCore = (function()
     local Core = {}
     local enabled, active, cursor = false, false, false
-    local aimKey = Runtime:Key(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
+    local aimKey = Runtime:Binding(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
     local currentTarget, currentPart = nil, nil
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
@@ -899,7 +911,7 @@ local AimbotCore = (function()
         draw(workspace.CurrentCamera)
     end
     function Core:IsEnabled() return enabled end
-    function Core:SetTriggerKey(key) aimKey=Runtime:Key(key,Enum.UserInputType.MouseButton2); getgenv().AimbotInput=aimKey.Name; release() end
+    function Core:SetTriggerKey(key) aimKey=Runtime:Binding(key,Enum.UserInputType.MouseButton2); getgenv().AimbotInput=aimKey.Name; release() end
     function Core:GetTriggerKey() return aimKey end
     function Core:SetCursorAim(value)
         cursor=value==true; getgenv().CursorAim=cursor
@@ -1363,7 +1375,10 @@ local AutoClickerCore = (function()
         sync()
     end
     function Core:IsMainEnabled() return enabled end
-    function Core:SetTriggerKey(value) triggerKey=Runtime:Key(value,Enum.KeyCode.E) end
+    function Core:SetTriggerKey(value)
+        triggerKey=Runtime:Binding(value,Enum.KeyCode.E)
+        if triggerKey==Runtime.Unbound then active=false; releaseHeld(); sync() end
+    end
     function Core:GetTriggerKey() return triggerKey end
     function Core:SetClickTarget(value)
         local key=Runtime:Key(value)
@@ -2929,7 +2944,7 @@ local FreeShiftLockCore = (function()
         return isEnabled
     end
     function Core:SetTriggerKey(key)
-        triggerKey = Runtime:Key(key,Enum.KeyCode.LeftAlt)
+        triggerKey = Runtime:Binding(key,Enum.KeyCode.LeftAlt)
     end
     function Core:GetTriggerKey()
         return triggerKey or Enum.KeyCode.LeftAlt
@@ -3128,7 +3143,7 @@ function ConfigManager:Save()
         data.Controls[key]=value
         if control.GetKey then
             local keyOk,binding=pcall(control.GetKey)
-            if not keyOk or not binding or not Runtime:Key(binding) then self.LastError="Atalho inválido: "..key; return false end
+            if not keyOk or not binding or not Runtime:Binding(binding) then self.LastError="Atalho inválido: "..key; return false end
             data.Keys[key]=binding.Name
         end
     end
@@ -3177,7 +3192,7 @@ function ConfigManager:Load()
     if type(values)~="table" or type(bindings)~="table" then self.LastError="Estrutura de configuração inválida"; return false end
     local unlock=data.UnlockKey or data.unlockKey
     if unlock then
-        local key=Runtime:Key(unlock)
+        local key=Runtime:Binding(unlock)
         if not key or key.Name:match("^MouseButton") then self.LastError="Tecla de cursor inválida"; return false end
     end
     local old,oldKeys,ordered={},{},{}
@@ -3190,7 +3205,7 @@ function ConfigManager:Load()
     for key,value in pairs(bindings) do
         local control=self.Controls[key]
         if control then
-            if not control.SetKey or not Runtime:Key(value) then self.LastError="Atalho inválido em "..key; return false end
+            if not control.SetKey or not Runtime:Binding(value) then self.LastError="Atalho inválido em "..key; return false end
         end
     end
     table.sort(ordered,function(a,b)
@@ -3220,7 +3235,7 @@ function ConfigManager:Load()
         end
         for key,value in pairs(bindings) do
             local control=self.Controls[key]
-            if control then control.SetKey(Runtime:Key(value)) end
+            if control then control.SetKey(Runtime:Binding(value)) end
         end
         for _,key in ipairs(ordered) do apply(self.Controls[key],values[key]) end
         -- Os toggles que não estavam no arquivo mantêm o estado anterior.
@@ -3228,7 +3243,7 @@ function ConfigManager:Load()
             if key:match("Enabled$") and values[key]==nil then apply(self.Controls[key],value) end
         end
         if unlock then
-            getgenv().UnlockMouseKey=Runtime:Key(unlock)
+            getgenv().UnlockMouseKey=Runtime:Binding(unlock)
             if self.ShowCursorKey then self.ShowCursorKey(getgenv().UnlockMouseKey) end
         end
     end)
@@ -3240,6 +3255,7 @@ function ConfigManager:Load()
         for _,key in ipairs(ordered) do pcall(self.Controls[key].Set,old[key]) end
         for key,value in pairs(old) do if values[key]==nil then pcall(self.Controls[key].Set,value) end end
         getgenv().UnlockMouseKey=oldUnlock
+        if self.ShowCursorKey then self.ShowCursorKey(oldUnlock) end
         self.LastError=tostring(failure)
         return false
     end
@@ -3324,7 +3340,12 @@ function VoidLib:CreateWindow()
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
-        frame.Position = UDim2.fromOffset(math.clamp(x,0,math.max(0,w-width)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
+        local left,right = 0,math.max(0,w-width)
+        if frame==desk.base and desk.side then
+            local extra = desk.drawerWidth*factor
+            if desk.side<0 then left=extra else right=right-extra end
+        end
+        frame.Position = UDim2.fromOffset(math.clamp(x,left,math.max(left,right)), math.clamp(y,desk.top,math.max(desk.top,h-height)))
     end
 
     local function center(frame, width, height)
@@ -3867,7 +3888,7 @@ function VoidLib:CreateWindow()
         local width = 456
         local available = math.max(1,h-desk.top-8)
         local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
-        local scale = math.min(1,(w-16)/width,available/416)
+        local scale = math.min(1,(w-16)/(width+(desk.side and desk.drawerWidth or 0)),available/416)
         settle(Main)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
@@ -3975,11 +3996,14 @@ function VoidLib:CreateWindow()
 
     -- Only one pending key capture. Detach before invoking a callback that may yield.
     local capture
+    local actions = game:GetService("ContextActionService")
+    local clearAction = "ShiKopoClearBinding"
     function Parts.cancelCapture()
         if not capture then return end
         local pending = capture
         capture = nil
         Runtime:Disconnect(pending.connection)
+        actions:UnbindAction(clearAction)
         getgenv().IsBindingKey = false
         pending.button.Text = pending.original
         Style.paint(pending.button,"TextColor3","Text")
@@ -3992,18 +4016,33 @@ function VoidLib:CreateWindow()
             capture = pending
             button.Text = "..."
             Style.paint(button,"TextColor3","Accent")
+            local function remove()
+                if capture~=pending then return end
+                Parts.cancelCapture()
+                accept(Runtime.Unbound)
+            end
+            -- Core UI can process Escape first. Also handle processed input below.
+            actions:BindActionAtPriority(clearAction,function(_,state)
+                if state==Enum.UserInputState.Begin then remove() end
+                return Enum.ContextActionResult.Sink
+            end,false,Enum.ContextActionPriority.High.Value+1,Enum.KeyCode.Escape,Enum.KeyCode.Backspace)
             pending.connection = Runtime:Connect(UIS.InputBegan,function(input,processed)
                 if capture~=pending then return end
                 local kind = input.UserInputType
                 local mouse = kind==Enum.UserInputType.MouseButton1 or kind==Enum.UserInputType.MouseButton2 or kind==Enum.UserInputType.MouseButton3
                 if not mouse and kind~=Enum.UserInputType.Keyboard then return end
+                if input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.Backspace then
+                    remove()
+                    return
+                end
                 Parts.cancelCapture()
                 if processed or (mouse and not allowMouse) then return end
                 local key = mouse and kind or input.KeyCode
-                if key~=Enum.KeyCode.Escape and key~=Enum.KeyCode.Unknown then accept(key) end
+                if key~=Enum.KeyCode.Unknown then accept(key) end
             end)
         end)
     end
+    Runtime:AddCleanup(Parts.cancelCapture)
     Runtime:Connect(filter.Focused,Parts.cancelCapture)
 
     function Parts.switch(button,value)
@@ -4702,6 +4741,146 @@ function VoidLib:CreateWindow()
         end)
     end
 
+    -- One clipped viewport behind Main. Each owner keeps its own live controls.
+    local Drawer = {}
+    do
+        local width = 232
+        desk.drawerWidth = width
+        local mask = panel(ScreenGui,"Drawer",Themes.Background)
+        mask.BackgroundTransparency = 1
+        mask.ClipsDescendants = true
+        mask.ZIndex = 0
+        mask.Visible = false
+        local scale = Instance.new("UIScale")
+        scale.Scale = 1
+        scale.Parent = mask
+        local current,wanted,tween,connection
+        local slideIn = TweenInfo.new(0.21,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+        local slideOut = TweenInfo.new(0.14,Enum.EasingStyle.Cubic,Enum.EasingDirection.In)
+
+        local function layout()
+            if not current then return end
+            local k = desktopScale.Scale
+            scale.Scale = k
+            local x = desk.side<0 and -width or Main.Size.X.Offset
+            mask.Position = Main.Position + UDim2.fromOffset(x*k,0)
+            local height = current.body.Size.Y.Offset+12
+            mask.Size = UDim2.fromOffset(width,math.min(height,Main.Size.Y.Offset))
+            current.scroll.CanvasSize = UDim2.fromOffset(0,height)
+        end
+        Runtime:Connect(Main:GetPropertyChangedSignal("Position"),layout)
+        Runtime:Connect(Main:GetPropertyChangedSignal("Size"),layout)
+        Runtime:Connect(desktopScale:GetPropertyChangedSignal("Scale"),layout)
+
+        local function stop()
+            Runtime:Disconnect(connection)
+            connection = nil
+            if tween then tween:Cancel(); tween=nil end
+        end
+        Runtime:AddCleanup(stop)
+        local function paint(item)
+            local active = item==wanted
+            Style.paint(item.eye,"BackgroundColor3",active and not item.hover and "Selected" or "Background")
+            TweenService:Create(item.eye,Style.Motion,{BackgroundTransparency=item.hover and 0.18 or active and 0 or 1}):Play()
+            for _,part in ipairs(item.icon:GetChildren()) do
+                Style.paint(part,"BackgroundColor3",part==item.pupil and "White" or active and "Accent" or "TextDim")
+            end
+        end
+        local function request(nextItem,immediate)
+            local old = wanted
+            wanted = nextItem
+            if old and old~=wanted then paint(old) end
+            if wanted then paint(wanted) end
+            stop()
+            local function swap()
+                if current then current.scroll.Visible=false end
+                current = wanted
+                mask.Visible = current~=nil
+                if not current then
+                    if desk.side then desk.side=nil; reflow() end
+                    return
+                end
+                if not desk.side then
+                    settle(Main)
+                    local w = viewport()
+                    local left = Main.Position.X.Offset
+                    local right = w-left-Main.Size.X.Offset*desktopScale.Scale
+                    desk.side = (left>=width*desktopScale.Scale or left>=right) and -1 or 1
+                    reflow()
+                end
+                layout()
+                current.scroll.Position = UDim2.new(-desk.side,0,0,0)
+                current.scroll.Visible = true
+                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+                tween:Play()
+            end
+            if not current or immediate then swap(); return end
+            if wanted==current then
+                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+            else
+                local outgoing = TweenService:Create(current.scroll,slideOut,{Position=UDim2.new(-desk.side,0,0,0)})
+                tween = outgoing
+                connection = Runtime:Once(outgoing.Completed,function(state)
+                    if tween==outgoing and state==Enum.PlaybackState.Completed then swap() end
+                end)
+            end
+            tween:Play()
+        end
+        function Drawer.close(owner)
+            if not owner or (current and current.owner==owner) or (wanted and wanted.owner==owner) then
+                request(nil,true)
+            end
+        end
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function()
+            if not Main.Visible then Drawer.close() end
+        end)
+
+        function Drawer.attach(owner,title,body,drawIcon)
+            local scroll = Instance.new("ScrollingFrame")
+            scroll.Name = "Lists_"..owner.Name
+            scroll.Visible = false
+            scroll.Size = UDim2.new(1,0,1,0)
+            scroll.BackgroundColor3 = Themes.Sidebar
+            scroll.BorderSizePixel = 0
+            scroll.ScrollBarThickness = 3
+            Style.paint(scroll,"ScrollBarImageColor3","Accent")
+            scroll.Parent = mask
+            body.Parent = scroll
+            body.Position = UDim2.fromOffset(6,6)
+            body.Size = UDim2.new(1,-12,0,Style.Gap.Header+Style.Gap.Inset)
+            local eye = Instance.new("TextButton")
+            eye.Name = "Eye"
+            eye.Text = ""
+            eye.Size = UDim2.fromOffset(26,22)
+            eye.BackgroundTransparency = 1
+            eye.AutoButtonColor = false
+            eye.BorderSizePixel = 0
+            eye.Parent = owner
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0,4)
+            corner.Parent = eye
+            local function align()
+                eye.Position = UDim2.fromOffset(14+math.min(title.TextBounds.X,154),0)
+            end
+            Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
+            align()
+            local icon,pupil = drawIcon(eye,"Visual")
+            icon.Position = UDim2.fromOffset(4,2)
+            local item = {owner=owner,body=body,scroll=scroll,eye=eye,icon=icon,pupil=pupil}
+            paint(item)
+            Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
+                if current==item then layout() end
+            end)
+            Runtime:Connect(eye.MouseEnter,function() item.hover=true; paint(item) end)
+            Runtime:Connect(eye.MouseLeave,function() item.hover=false; paint(item) end)
+            Runtime:Connect(eye.MouseButton1Click,function()
+                Parts.stopInteraction()
+                showDialog(nil)
+                ContextMenuFrame.Visible = false
+                if wanted==item then request(nil) else request(item) end
+            end)
+        end
+    end
     local accents = {
         ["á"]="a",["à"]="a",["ã"]="a",["â"]="a",["Á"]="a",["À"]="a",["Ã"]="a",["Â"]="a",
         ["é"]="e",["ê"]="e",["É"]="e",["Ê"]="e",["í"]="i",["Í"]="i",["ó"]="o",["Ó"]="o",
@@ -4733,7 +4912,10 @@ function VoidLib:CreateWindow()
                 end
             end
             if not visible and group.Visible then
-                for _,dialog in ipairs(tab.Details[group]) do dialog.Visible = false end
+                Drawer.close(group)
+                for _,dialog in ipairs(tab.Details[group]) do
+                    if dialog.Parent==ScreenGui then dialog.Visible=false end
+                end
             end
             group.Visible = visible
             if visible then found = found+1 end
@@ -4916,13 +5098,15 @@ function VoidLib:CreateWindow()
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
-        for _,p in ipairs(icons[name] or icons.Local) do
+        local pupil
+        for index,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
             part.Position = UDim2.fromOffset(p[1],p[2])
             part.Size = UDim2.fromOffset(p[3],p[4])
             part.Rotation = p[6] or 0
+            if name=="Visual" and index==5 then pupil=part end
         end
-        return icon
+        return icon,pupil
     end
 
     function Window:Tab(name)
@@ -5004,6 +5188,7 @@ function VoidLib:CreateWindow()
             Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
+            Drawer.close()
             local previous = Window.Active
             Window.Active = TabObj
             Window.UpdateSettings()
@@ -5037,18 +5222,23 @@ function VoidLib:CreateWindow()
         if #Window.Tabs == 1 then selectTab() end
 
         -- Group Logic
-        function TabObj:Group(text,column)
+        function TabObj:Group(text,column,owner)
             local GroupFrame = Instance.new("Frame")
             GroupFrame.Size = UDim2.new(1, 0, 0, 0) -- Auto Size
             GroupFrame.BackgroundColor3 = Themes.GroupDB
             GroupFrame.BorderSizePixel = 0
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
             GroupFrame.Name = text
-            GroupFrame.Parent = TabPage
-            TabObj.Details[GroupFrame] = {}
-            TabObj.Columns[GroupFrame] = column or 1
-            table.insert(TabObj.Groups,GroupFrame)
-            if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
+            if owner then
+                Drawer.attach(owner.frame,owner.title,GroupFrame,drawIcon)
+                table.insert(TabObj.Details[owner.frame],GroupFrame)
+            else
+                GroupFrame.Parent = TabPage
+                TabObj.Details[GroupFrame] = {}
+                TabObj.Columns[GroupFrame] = column or 1
+                table.insert(TabObj.Groups,GroupFrame)
+                if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
+            end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             
             local GTitle = Instance.new("TextLabel")
@@ -5070,15 +5260,27 @@ function VoidLib:CreateWindow()
             
             local GLayout = Instance.new("UIListLayout"); GLayout.Padding = UDim.new(0, Style.Gap.Row); GLayout.Parent = Container; GLayout.SortOrder = Enum.SortOrder.LayoutOrder
             
-            Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+            local function fitGroup()
                 local newHeight = GLayout.AbsoluteContentSize.Y
+                if owner then
+                    newHeight = 0
+                    for _,row in ipairs(Container:GetChildren()) do
+                        if row:IsA("Frame") and row.Visible then
+                            newHeight += row.Size.Y.Offset+Style.Gap.Row
+                        end
+                    end
+                end
                 Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
                 local width = GroupFrame.Size.X
                 GroupFrame.Size = UDim2.new(width.Scale,width.Offset,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
-                TabObj.Layout()
-            end)
-            
-            local GroupObj = {ConfigPrefix=text}
+                if not owner then TabObj.Layout() end
+            end
+            if not owner then Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"),fitGroup) end
+
+            local GroupObj = {ConfigPrefix=owner and owner.frame.Name or text}
+            function GroupObj:Lists(heading)
+                return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle})
+            end
 
             -- Helper for Element Backgrounds
             local function CreateElementFrame(modName)
@@ -5086,6 +5288,10 @@ function VoidLib:CreateWindow()
                 EFrame.Size = UDim2.new(1, 0, 0, 30)
                 EFrame.BackgroundTransparency = 1
                 EFrame.Parent = Container
+                if owner then
+                    Runtime:Connect(EFrame:GetPropertyChangedSignal("Size"),fitGroup)
+                    fitGroup()
+                end
                 local EC = Instance.new("UICorner"); EC.CornerRadius = UDim.new(0,Style.Radius.Control); EC.Parent = EFrame
                 if modName then
                     AttachSocketInteractions(EFrame, modName)
@@ -5817,7 +6023,7 @@ function VoidLib:CreateWindow()
             local function FormatKeyName(key)
                 local name = type(key) == "string" and key or key.Name
                 local short = {
-                    MouseButton1="M1", MouseButton2="M2", MouseButton3="M3",
+                    Unbound="—", MouseButton1="M1", MouseButton2="M2", MouseButton3="M3",
                     LeftControl="L Ctrl", RightControl="R Ctrl", LeftShift="L Shift",
                     RightShift="R Shift", LeftAlt="L Alt", RightAlt="R Alt",
                 }
@@ -6364,7 +6570,12 @@ function VoidLib:CreateWindow()
 
                 local isOpen = false
                 
+                local function showValue(value)
+                    currentOption=value
+                    DropBtn.Text="   "..value
+                end
                 local DropdownObj = {
+                    Show=showValue,
                     Frame=DFrame,
                     Get=function() return currentOption end,
                     Validate=function(value) return type(value)=="string" and table.find(options,value)~=nil end,
@@ -6372,8 +6583,7 @@ function VoidLib:CreateWindow()
                         assert(type(value)=="string" and table.find(options,value),"Opção indisponível: "..tostring(value))
                         local ok,err=Runtime:Try("seleção",callback,value)
                         if not ok then return false,err end
-                        currentOption=value
-                        DropBtn.Text="   "..value
+                        showValue(value)
                     end
                 }
 
@@ -6698,42 +6908,19 @@ do
 
     local AimbotGroup = Combat:Group("Aimbot Principal")
 
-    local aimbotToggle
+    local aimLists = AimbotGroup:Lists("Aimbot")
+    local aimbotToggle,triggerList
+    local keys = {"M2","M1","M3","E","Q","F","C","V","X","Z","LeftShift","LeftControl","LeftAlt","Sem atalho"}
+    local function displayKey(key)
+        if key==Runtime.Unbound then return "Sem atalho" end
+        return (key.Name:gsub("^MouseButton","M"))
+    end
     aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot", AimbotCore:IsEnabled(), AimbotCore:GetTriggerKey(), function(v)
         AimbotCore:SetEnabled(v)
     end, function(k)
         AimbotCore:SetTriggerKey(k)
+        if triggerList then triggerList.Show(displayKey(k)) end
     end, function(sub)
-        local keyOptions = {
-            "M2 (Botão Direito)",
-            "M1 (Botão Esquerdo)",
-            "M3 (Scroll / Meio)",
-            "E", "Q", "F", "C", "V", "X", "Z", "LeftShift", "LeftControl", "LeftAlt"
-        }
-        local keyMap = {
-            ["M2 (Botão Direito)"] = Enum.UserInputType.MouseButton2,
-            ["M1 (Botão Esquerdo)"] = Enum.UserInputType.MouseButton1,
-            ["M3 (Scroll / Meio)"] = Enum.UserInputType.MouseButton3,
-            ["E"] = Enum.KeyCode.E,
-            ["Q"] = Enum.KeyCode.Q,
-            ["F"] = Enum.KeyCode.F,
-            ["C"] = Enum.KeyCode.C,
-            ["V"] = Enum.KeyCode.V,
-            ["X"] = Enum.KeyCode.X,
-            ["Z"] = Enum.KeyCode.Z,
-            ["LeftShift"] = Enum.KeyCode.LeftShift,
-            ["LeftControl"] = Enum.KeyCode.LeftControl,
-            ["LeftAlt"] = Enum.KeyCode.LeftAlt,
-        }
-
-        sub:Dropdown("Tecla de Disparo", keyOptions, "M2 (Botão Direito)", function(selected)
-            local targetKey = keyMap[selected] or Enum.UserInputType.MouseButton2
-            AimbotCore:SetTriggerKey(targetKey)
-            if aimbotToggle and aimbotToggle.SetKey then
-                aimbotToggle.SetKey(targetKey)
-            end
-        end)
-
         local teamCheckToggle = sub:Toggle("Ignorar Aliados", getgenv().TeamCheck, function(v)
             getgenv().TeamCheck = v
         end)
@@ -6796,16 +6983,20 @@ do
         return list
     end
 
-    AimbotGroup:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
+    aimLists:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
         AimbotCore:IgnorePlayer(itemName)
     end, function(itemName)
         AimbotCore:UnignorePlayer(itemName)
     end)
 
-    AimbotGroup:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
+    aimLists:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
         AimbotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AimbotCore:UnignoreTeam(itemName)
+    end)
+
+    triggerList = aimLists:Dropdown("Tecla de Disparo",keys,displayKey(aimbotToggle.GetKey()),function(value)
+        aimbotToggle.SetKey(value=="Sem atalho" and Runtime.Unbound or Runtime:Key(value))
     end)
 
     local HitboxGroup = Combat:Group("Hitbox",2)
@@ -6830,7 +7021,7 @@ do
         }
     end
 
-    HitboxGroup:InteractiveList("Partes do Corpo", GetBodyPartsList, function(partName)
+    HitboxGroup:Lists("Hitbox"):InteractiveList("Partes do Corpo", GetBodyPartsList, function(partName)
         HitboxExpand:AddPart(partName)
     end, function(partName)
         HitboxExpand:RemovePart(partName)
@@ -6853,13 +7044,14 @@ do
     end)
     ConfigManager:Register("autoShotEnabled", autoShotToggle)
 
-    AutoShotGroup:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
+    local shotLists = AutoShotGroup:Lists("AutoShot")
+    shotLists:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
         AutoShotCore:IgnorePlayer(itemName)
     end, function(itemName)
         AutoShotCore:UnignorePlayer(itemName)
     end)
 
-    AutoShotGroup:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
+    shotLists:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
         AutoShotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AutoShotCore:UnignoreTeam(itemName)
@@ -7092,15 +7284,10 @@ do
             end
         end
 
-        -- Kill Aura dentro da aba TP com Engrenagem (Sub-Hub), botão Click TP e botão Click TP PL
+        -- Os seletores de destino pertencem à extensão de TP.
         local killAuraToggle = TP:Toggle("Tp player", (KillAuraCore and KillAuraCore.IsEnabled and KillAuraCore:IsEnabled()) or false, function(v)
             if KillAuraCore then KillAuraCore:SetEnabled(v) end
-        end, function(sub)
-            local posDrop = sub:Dropdown("Posição do TP", {"Em Cima", "Atrás", "Dentro"}, (KillAuraCore and KillAuraCore:GetPositionMode()) or "Em Cima", function(val)
-                if KillAuraCore then KillAuraCore:SetPositionMode(val) end
-            end)
-            ConfigManager:Register("tpPositionMode", posDrop)
-        end, "Click TP", function()
+        end, nil, "Click TP", function()
             if KillAuraCore and KillAuraCore.TeleportOnce then
                 local res = KillAuraCore:TeleportOnce()
                 if res then
@@ -7122,7 +7309,7 @@ do
             return list
         end
     
-        local destination = User:Group("Destino",2)
+        local destination = TP:Lists("Destino")
         local TargetDrop = destination:Dropdown("Alvo", GetPlayersList(), "Todos", function(val)
             if KillAuraCore then KillAuraCore:SetTargetMode(val) end
         end)
@@ -7146,6 +7333,10 @@ do
         end)
     
         ConfigManager:Register("tpTeam",TeamDrop)
+        local posDrop = destination:Dropdown("Posição do TP", {"Em Cima", "Atrás", "Dentro"}, (KillAuraCore and KillAuraCore:GetPositionMode()) or "Em Cima", function(val)
+            if KillAuraCore then KillAuraCore:SetPositionMode(val) end
+        end)
+        ConfigManager:Register("tpPositionMode", posDrop)
         Runtime:Connect(game:GetService("Teams").ChildAdded, function() pcall(function() TeamDrop:Refresh(GetTeamsList()) end) end)
         Runtime:Connect(game:GetService("Teams").ChildRemoved, function() pcall(function() TeamDrop:Refresh(GetTeamsList()) end) end)
 

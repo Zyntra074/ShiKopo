@@ -5,42 +5,19 @@ do
 
     local AimbotGroup = Combat:Group("Aimbot Principal")
 
-    local aimbotToggle
+    local aimLists = AimbotGroup:Lists("Aimbot")
+    local aimbotToggle,triggerList
+    local keys = {"M2","M1","M3","E","Q","F","C","V","X","Z","LeftShift","LeftControl","LeftAlt","Sem atalho"}
+    local function displayKey(key)
+        if key==Runtime.Unbound then return "Sem atalho" end
+        return (key.Name:gsub("^MouseButton","M"))
+    end
     aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot", AimbotCore:IsEnabled(), AimbotCore:GetTriggerKey(), function(v)
         AimbotCore:SetEnabled(v)
     end, function(k)
         AimbotCore:SetTriggerKey(k)
+        if triggerList then triggerList.Show(displayKey(k)) end
     end, function(sub)
-        local keyOptions = {
-            "M2 (Botão Direito)",
-            "M1 (Botão Esquerdo)",
-            "M3 (Scroll / Meio)",
-            "E", "Q", "F", "C", "V", "X", "Z", "LeftShift", "LeftControl", "LeftAlt"
-        }
-        local keyMap = {
-            ["M2 (Botão Direito)"] = Enum.UserInputType.MouseButton2,
-            ["M1 (Botão Esquerdo)"] = Enum.UserInputType.MouseButton1,
-            ["M3 (Scroll / Meio)"] = Enum.UserInputType.MouseButton3,
-            ["E"] = Enum.KeyCode.E,
-            ["Q"] = Enum.KeyCode.Q,
-            ["F"] = Enum.KeyCode.F,
-            ["C"] = Enum.KeyCode.C,
-            ["V"] = Enum.KeyCode.V,
-            ["X"] = Enum.KeyCode.X,
-            ["Z"] = Enum.KeyCode.Z,
-            ["LeftShift"] = Enum.KeyCode.LeftShift,
-            ["LeftControl"] = Enum.KeyCode.LeftControl,
-            ["LeftAlt"] = Enum.KeyCode.LeftAlt,
-        }
-
-        sub:Dropdown("Tecla de Disparo", keyOptions, "M2 (Botão Direito)", function(selected)
-            local targetKey = keyMap[selected] or Enum.UserInputType.MouseButton2
-            AimbotCore:SetTriggerKey(targetKey)
-            if aimbotToggle and aimbotToggle.SetKey then
-                aimbotToggle.SetKey(targetKey)
-            end
-        end)
-
         local teamCheckToggle = sub:Toggle("Ignorar Aliados", getgenv().TeamCheck, function(v)
             getgenv().TeamCheck = v
         end)
@@ -103,16 +80,20 @@ do
         return list
     end
 
-    AimbotGroup:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
+    aimLists:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
         AimbotCore:IgnorePlayer(itemName)
     end, function(itemName)
         AimbotCore:UnignorePlayer(itemName)
     end)
 
-    AimbotGroup:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
+    aimLists:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
         AimbotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AimbotCore:UnignoreTeam(itemName)
+    end)
+
+    triggerList = aimLists:Dropdown("Tecla de Disparo",keys,displayKey(aimbotToggle.GetKey()),function(value)
+        aimbotToggle.SetKey(value=="Sem atalho" and Runtime.Unbound or Runtime:Key(value))
     end)
 
     local HitboxGroup = Combat:Group("Hitbox",2)
@@ -137,7 +118,7 @@ do
         }
     end
 
-    HitboxGroup:InteractiveList("Partes do Corpo", GetBodyPartsList, function(partName)
+    HitboxGroup:Lists("Hitbox"):InteractiveList("Partes do Corpo", GetBodyPartsList, function(partName)
         HitboxExpand:AddPart(partName)
     end, function(partName)
         HitboxExpand:RemovePart(partName)
@@ -160,13 +141,14 @@ do
     end)
     ConfigManager:Register("autoShotEnabled", autoShotToggle)
 
-    AutoShotGroup:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
+    local shotLists = AutoShotGroup:Lists("AutoShot")
+    shotLists:InteractiveList("Exceção Jogadores", GetExPlayersListMain, function(itemName)
         AutoShotCore:IgnorePlayer(itemName)
     end, function(itemName)
         AutoShotCore:UnignorePlayer(itemName)
     end)
 
-    AutoShotGroup:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
+    shotLists:InteractiveList("Exceção Times", GetExTeamsListMain, function(itemName)
         AutoShotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AutoShotCore:UnignoreTeam(itemName)

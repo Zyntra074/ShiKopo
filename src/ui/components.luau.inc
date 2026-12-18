@@ -46,11 +46,14 @@
 
     -- Only one pending key capture. Detach before invoking a callback that may yield.
     local capture
+    local actions = game:GetService("ContextActionService")
+    local clearAction = "ShiKopoClearBinding"
     function Parts.cancelCapture()
         if not capture then return end
         local pending = capture
         capture = nil
         Runtime:Disconnect(pending.connection)
+        actions:UnbindAction(clearAction)
         getgenv().IsBindingKey = false
         pending.button.Text = pending.original
         Style.paint(pending.button,"TextColor3","Text")
@@ -63,18 +66,33 @@
             capture = pending
             button.Text = "..."
             Style.paint(button,"TextColor3","Accent")
+            local function remove()
+                if capture~=pending then return end
+                Parts.cancelCapture()
+                accept(Runtime.Unbound)
+            end
+            -- Core UI can process Escape first. Also handle processed input below.
+            actions:BindActionAtPriority(clearAction,function(_,state)
+                if state==Enum.UserInputState.Begin then remove() end
+                return Enum.ContextActionResult.Sink
+            end,false,Enum.ContextActionPriority.High.Value+1,Enum.KeyCode.Escape,Enum.KeyCode.Backspace)
             pending.connection = Runtime:Connect(UIS.InputBegan,function(input,processed)
                 if capture~=pending then return end
                 local kind = input.UserInputType
                 local mouse = kind==Enum.UserInputType.MouseButton1 or kind==Enum.UserInputType.MouseButton2 or kind==Enum.UserInputType.MouseButton3
                 if not mouse and kind~=Enum.UserInputType.Keyboard then return end
+                if input.KeyCode==Enum.KeyCode.Escape or input.KeyCode==Enum.KeyCode.Backspace then
+                    remove()
+                    return
+                end
                 Parts.cancelCapture()
                 if processed or (mouse and not allowMouse) then return end
                 local key = mouse and kind or input.KeyCode
-                if key~=Enum.KeyCode.Escape and key~=Enum.KeyCode.Unknown then accept(key) end
+                if key~=Enum.KeyCode.Unknown then accept(key) end
             end)
         end)
     end
+    Runtime:AddCleanup(Parts.cancelCapture)
     Runtime:Connect(filter.Focused,Parts.cancelCapture)
 
     function Parts.switch(button,value)

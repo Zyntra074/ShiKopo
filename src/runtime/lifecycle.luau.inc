@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.8.1", Alive = true, Initializing = true,
+    Version = "2.9.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -221,11 +221,19 @@ function Runtime:Key(value, fallback)
     end
     return fallback
 end
+-- A cleared binding is distinct from an absent setting in a legacy save.
+Runtime.Unbound = {Name="Unbound"}
+function Runtime:Binding(value,fallback)
+    if value==self.Unbound or value=="Unbound" then return self.Unbound end
+    return self:Key(value,fallback)
+end
 function Runtime:Matches(input, key)
+    if key==self.Unbound then return false end
     key = self:Key(key)
     return key ~= nil and (input.KeyCode == key or input.UserInputType == key)
 end
 function Runtime:KeyDown(key)
+    if key==self.Unbound then return false end
     key = self:Key(key)
     if not key then return false end
     if key.Name == "MouseButton1" or key.Name == "MouseButton2" or key.Name == "MouseButton3" then

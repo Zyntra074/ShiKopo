@@ -171,7 +171,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,3,3,4,7}
+    local groups={3,2,3,4,7}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -195,7 +195,33 @@ local function runUI(setup)
         assert(count==groups[i],"Categorias em "..name..": "..count)
         for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
     end
-    print("[PASS] Cinco abas e 20 categorias")
+    print("[PASS] Cinco abas e 19 categorias")
+    do
+        trigger(main,"Combate")
+        local a,b,c=pages[1]["Aimbot Principal"].Eye,pages[1].Hitbox.Eye,pages[1].AutoShot.Eye
+        local drawer=gui.Drawer
+        click(a)
+        local height=drawer.Size.Y.Offset
+        assert(visible(drawer["Lists_Aimbot Principal"]))
+        local field=controls["lista:Aimbot Principal:Exceção Jogadores"].Frame:FindFirstChildOfClass("TextButton")
+        click(field)
+        assert(drawer.Size.Y.Offset>height)
+        click(field)
+        assert(drawer.Size.Y.Offset==height)
+        click(b)
+        assert(visible(drawer["Lists_Aimbot Principal"]) and not visible(drawer.Lists_Hitbox))
+        tickUI(0.2)
+        assert(visible(drawer.Lists_Hitbox) and drawer.Size.Y.Offset<height)
+        click(a)
+        click(c)
+        tickUI()
+        assert(visible(drawer.Lists_AutoShot) and not visible(drawer.Lists_Hitbox))
+        click(b)
+        trigger(main,"Configs")
+        tickUI()
+        assert(not visible(drawer) and not pages[5]:FindFirstChild("Eye",true))
+        print("[PASS] Altura, troca de extensão, clique rápido e troca de aba durante a animação")
+    end
     do
         local theme=controls.uiTheme
         local nav=main.Tabs
@@ -429,6 +455,24 @@ local function runUI(setup)
         trigger(main,name)
         local page=pages[i]
         exercise(page)
+        local eyes=matching(page,function(o) return o.Name=="Eye" end)
+        assert(#eyes==(i==1 and 3 or i==2 and 1 or 0))
+        for _,eye in ipairs(eyes) do
+            eye.MouseEnter:Fire()
+            assert(eye.BackgroundTransparency<1)
+            eye.MouseLeave:Fire()
+            click(eye)
+            local drawer=gui.Drawer
+            local list=drawer["Lists_"..eye.Parent.Name]
+            assert(visible(list) and drawer.ZIndex<main.ZIndex)
+            exercise(list)
+            for _,obj in ipairs(list:GetDescendants()) do
+                if obj:IsA("TextLabel") and label(obj)=="Tecla de Disparo" then testDropdown(obj.Parent) end
+            end
+            click(eye)
+            tickUI(0.2)
+            assert(not visible(list),list.Name)
+        end
         for _,gear in ipairs(matching(page,function(o) return o:IsA("ImageButton") and wired(o) end)) do
             click(gear)
             tickUI()
@@ -441,21 +485,13 @@ local function runUI(setup)
             assert(getgenv().CurrentlyDraggingObj==sub and sub.ZIndex>main.ZIndex,sub.Name)
             UserInputService.InputEnded:Fire(down)
             exercise(sub)
-            for _,obj in ipairs(sub:GetDescendants()) do
-                if obj:IsA("TextLabel") and label(obj)=="Tecla de Disparo" then
-                    testDropdown(obj.Parent)
-                elseif obj:IsA("TextLabel") and label(obj)=="Posição do TP" and not visited.tpPositionMode then
-                    testDropdown(obj.Parent,controls.tpPositionMode)
-                    visited.tpPositionMode=true
-                end
-            end
             trigger(sub,"X")
             tickUI()
             assert(not sub.Visible,sub.Name)
             gears+=1
         end
     end
-    assert(gears==11,gears)
+    assert(gears==10,gears)
     local n=0
     for k in pairs(controls) do n+=1; assert(visited[k],k) end
     print("[PASS] "..gears.." submenus e "..n.." controles")
@@ -463,6 +499,17 @@ local function runUI(setup)
     local shortcuts=gui.ShiKopoFavHUD
     local binds,favorites=0,0
     local cursor
+    local cas=game:GetService("ContextActionService")
+    local action
+    local bind,unbind=cas.BindActionAtPriority,cas.UnbindAction
+    function cas:BindActionAtPriority(name,callback,touch,priority,...)
+        if name=="ShiKopoClearBinding" then action=callback end
+        return bind(self,name,callback,touch,priority,...)
+    end
+    function cas:UnbindAction(name)
+        if name=="ShiKopoClearBinding" then action=nil end
+        return unbind(self,name)
+    end
     for i,name in ipairs(tabs) do
         trigger(main,name)
         local page=pages[i]
@@ -474,7 +521,7 @@ local function runUI(setup)
                 press("MouseButton1")
                 assert(not menu.Visible)
                 favorites+=1
-            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P" or label(obj)=="J") then
+            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P" or label(obj)=="J" or label(obj)=="—") then
                 local original=label(obj)
                 click(obj)
                 UserInputService.WindowFocusReleased:Fire()
@@ -490,12 +537,24 @@ local function runUI(setup)
                 click(obj)
                 assert(getgenv().IsBindingKey and obj.BackgroundTransparency==0)
                 assert(obj.TextColor3==main.Filter.FocusRing.Color)
-                press("Escape")
-                assert(not obj:FindFirstChild("KeyEdge") and obj.Text~="...")
-                assert(label(obj)==original and not getgenv().IsBindingKey)
+                assert(action)
+                if original=="J" then
+                    assert(action("ShiKopoClearBinding",Enum.UserInputState.Begin)==Enum.ContextActionResult.Sink)
+                else
+                    MockRoblox.input("Escape",true,true)
+                    MockRoblox.input("Escape",false,true)
+                end
+                assert(not action)
+                assert(not obj:FindFirstChild("KeyEdge") and obj.Text=="—")
+                assert(label(obj)=="—" and not getgenv().IsBindingKey)
                 click(obj)
                 press("K")
                 assert(label(obj)=="K" and not getgenv().IsBindingKey)
+                click(obj)
+                press("Backspace")
+                assert(label(obj)=="—" and not action)
+                click(obj)
+                press("K")
                 click(obj)
                 press("MouseButton3")
                 assert(label(obj)==(original=="P" and "K" or "M3") and not getgenv().IsBindingKey)
@@ -872,6 +931,22 @@ local function runUI(setup)
     tickUI()
     assert(shortcuts.Size.Y.Offset==resized.Y.Offset,"Favoritos perdeu o tamanho escolhido")
     print("[PASS] Favoritos com entrada legada, arraste interrompido e tamanho restaurado")
+    do
+        trigger(main,"User")
+        moveHandle(main.MainTopDragBar,-10000)
+        click(pages[2].TP.Eye)
+        local drawer=gui.Drawer
+        assert(drawer.Position.X.Offset==main.Position.X.Offset+main.Size.X.Offset)
+        moveHandle(main.MainTopDragBar,10000)
+        assert(drawer.Position.X.Offset==main.Position.X.Offset+main.Size.X.Offset)
+        assert(drawer.Position.Y.Offset==main.Position.Y.Offset)
+        inside(drawer)
+        click(bar.Menu)
+        assert(not drawer.Visible)
+        click(bar.Menu)
+        trigger(main,"Configs")
+        print("[PASS] Extensão à direita acompanha arraste e fecha ao minimizar")
+    end
     click(bar.Center)
     assert(shortcuts.Size.X.Offset==resized.X.Offset and shortcuts.Size.Y.Offset==resized.Y.Offset)
     trigger(shortcuts,"X")
@@ -925,6 +1000,16 @@ local function runUI(setup)
             end
         end
         assert(scale>0 and scale<=1 and w==456 and h>=416 and h<=700)
+        trigger(main,"User")
+        click(pages[2].TP.Eye)
+        local dock=gui.Drawer
+        local k=dock:FindFirstChildOfClass("UIScale").Scale
+        local dx,dy,dw,dh=rect(dock)
+        assert(dx>=-0.01 and dx+dw*k<=size[1]+0.01 and dy+dh*k<=size[2]+0.01)
+        local left=main.Position.X.Offset
+        assert(math.abs(dx+dw*k-left)<0.01 or math.abs(dx-left-w*k)<0.01)
+        trigger(main,"Configs")
+        assert(not dock.Visible and main:FindFirstChildOfClass("UIScale").Scale==scale)
         assert(not main:FindFirstChild("Sidebar") and visible(main.Header.Title))
         for i,name in ipairs(tabs) do
             verifyPage(i,true)
@@ -995,10 +1080,11 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==28)
+    assert(#scrollers+#pages==27)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
+    click(pages[2].TP.Eye)
     local team=controls.tpTeam
     assert(team.Get()=="Azul")
     game:GetService("Teams").Azul:Destroy()
@@ -1018,6 +1104,7 @@ local function runUI(setup)
     assert(not r.ConfigManager.LastError,r.ConfigManager.LastError)
     print("[PASS] Remoção de opção selecionada e gravação após perder a equipe")
     trigger(main,"Combate")
+    click(pages[1]["Aimbot Principal"].Eye)
     local exclusions=controls["lista:Aimbot Principal:Exceção Times"]
     local row=exclusions.Frame
     local dropTeam=find(row,"Selecionar...")
