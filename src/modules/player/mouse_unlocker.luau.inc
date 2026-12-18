@@ -56,7 +56,7 @@ local MouseUnlocker = (function()
     
     Runtime:Connect(UserInputService.InputBegan, function(input, gameProcessed)
         local binding = getgenv().IsBindingKey
-        if not gameProcessed and (input.KeyCode == getgenv().UnlockMouseKey) and (not binding) then
+        if not gameProcessed and Runtime:Matches(input,getgenv().UnlockMouseKey) and (not binding) then
              MouseUnlocker:SetUnlocked(not isUnlocked)
         end
     end)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.3
+
+- Os seis campos de atalho abrem um seletor de mouse animado na mesma lateral de Destinos. Clique na metade esquerda para M1 ou na direita para M2.
+- Soltar cursor também aceita botões do mouse e restaura a escolha ao carregar os ajustes.
+
 ## 2.9.2
 
 - Clique direito no campo remove o atalho diretamente. Clique esquerdo inicia a edição, que também aceita Esc e Backspace para limpar.

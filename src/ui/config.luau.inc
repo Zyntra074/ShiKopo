@@ -228,7 +228,7 @@ function ConfigManager:Load()
     local unlock=data.UnlockKey or data.unlockKey
     if unlock then
         local key=Runtime:Binding(unlock)
-        if not key or key.Name:match("^MouseButton") then self.LastError="Tecla de cursor inválida"; return false end
+        if not key then self.LastError="Tecla de cursor inválida"; return false end
     end
     local old,oldKeys,ordered={},{},{}
     for key,value in pairs(values) do

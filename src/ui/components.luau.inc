@@ -52,6 +52,7 @@
         if not capture then return end
         local pending = capture
         capture = nil
+        Parts.hideMouse()
         Runtime:Disconnect(pending.connection)
         actions:UnbindAction(clearAction)
         getgenv().IsBindingKey = false
@@ -75,7 +76,7 @@
         hintOwner = nil
         keyHint.Visible = false
     end
-    function Parts.bind(button,allowMouse,accept)
+    function Parts.bind(button,accept)
         button.Name = "KeyBinding"
         Runtime:Connect(button.MouseEnter,function()
             if capture then return end
@@ -105,6 +106,11 @@
             capture = pending
             button.Text = "..."
             Style.paint(button,"TextColor3","Accent")
+            Parts.showMouse(function(key)
+                if capture~=pending then return end
+                Parts.cancelCapture()
+                accept(key)
+            end)
             local function remove()
                 if capture==pending then clearBinding() end
             end
@@ -122,8 +128,10 @@
                     remove()
                     return
                 end
+                -- Let the illustrated button finish its click before ending capture.
+                if mouse and Parts.overMouse(input.Position) then return end
                 Parts.cancelCapture()
-                if processed or (mouse and not allowMouse) then return end
+                if processed then return end
                 local key = mouse and kind or input.KeyCode
                 if key~=Enum.KeyCode.Unknown then accept(key) end
             end)

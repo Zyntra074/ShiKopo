@@ -177,7 +177,7 @@
                 Parts.feedback(KeyBtn,"key")
                 local KBC = Instance.new("UICorner"); KBC.CornerRadius = UDim.new(0,Style.Radius.Control); KBC.Parent = KeyBtn
 
-                Parts.bind(KeyBtn,true,function(key)
+                Parts.bind(KeyBtn,function(key)
                     currentKey = key
                     KeyBtn.Text = FormatKeyName(key)
                     Runtime:Try("interface",keybindCallback,key)
@@ -490,7 +490,7 @@
                     currentKey = key
                     BindBtn.Text = FormatKeyName(key)
                 end
-                Parts.bind(BindBtn,false,function(key)
+                Parts.bind(BindBtn,function(key)
                     currentKey = key
                     BindBtn.Text = FormatKeyName(key)
                     Runtime:Try("interface",callback,key)

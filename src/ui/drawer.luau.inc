@@ -1,7 +1,7 @@
     -- One clipped viewport behind Main. Each owner keeps its own live controls.
     local Drawer = {}
     do
-        local width = 232
+        local listWidth,width = 232,232
         desk.drawerWidth = width
         local mask = panel(ScreenGui,"Drawer",Themes.Background)
         mask.BackgroundTransparency = 1
@@ -40,7 +40,7 @@
             mask.Position = Main.Position + UDim2.fromOffset(x*k,0)
             local height = current.body.Size.Y.Offset+12
             mask.Size = UDim2.fromOffset(width,math.min(height,Main.Size.Y.Offset))
-            current.scroll.CanvasSize = UDim2.fromOffset(0,height-12)
+            if current.scroll then current.scroll.CanvasSize = UDim2.fromOffset(0,height-12) end
         end
         Runtime:Connect(Main:GetPropertyChangedSignal("Position"),layout)
         Runtime:Connect(Main:GetPropertyChangedSignal("Size"),layout)
@@ -53,6 +53,7 @@
         end
         Runtime:AddCleanup(stop)
         local function paint(item)
+            if not item.eye then return end
             local active = item==wanted
             Style.paint(item.eye,"BackgroundColor3",active and not item.hover and "Selected" or "Background")
             TweenService:Create(item.eye,Style.Motion,{BackgroundTransparency=item.hover and 0.18 or active and 0 or 1}):Play()
@@ -74,7 +75,10 @@
                     if desk.side then join(nil); desk.side=nil; reflow() end
                     return
                 end
-                if not desk.side then
+                local previous = width
+                width = current.width or listWidth
+                desk.drawerWidth = width
+                if not desk.side or previous~=width then
                     settle(Main)
                     local w = viewport()
                     local left = Main.Position.X.Offset
@@ -155,6 +159,64 @@ THE SOFTWARE.
             pupil.Position = UDim2.fromOffset(2,2)
             pupil.Size = UDim2.fromOffset(4,4)
             return lids
+        end
+
+        -- One illustrated selector for every binding, sharing the list drawer's seam and slide.
+        do
+            local shell = panel(mask,"MousePicker",Themes.Sidebar,0)
+            shell.Visible = false
+            shell.Size = UDim2.fromScale(1,1)
+            local body = panel(shell,"Mouse",Themes.Field,30)
+            body.Position = UDim2.fromOffset(22,6)
+            body.Size = UDim2.fromOffset(66,96)
+            local item = {shell=shell,body=body,width=110}
+            local choose
+            local function half(name,x,key)
+                local button = Instance.new("TextButton")
+                button.Name = name
+                button.Text = name
+                button.Font = Style.Font.Control
+                button.TextSize = Style.Size.Detail
+                button.BorderSizePixel = 0
+                button.Position = UDim2.fromOffset(x,0)
+                button.Size = UDim2.fromOffset(32,44)
+                button.AutoButtonColor = false
+                button.Parent = body
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = square
+                if x==0 then corner.TopLeftRadius=UDim.new(0,26) else corner.TopRightRadius=UDim.new(0,26) end
+                corner.Parent = button
+                local function tint(hover)
+                    Style.paint(button,"BackgroundColor3",hover and "Selected" or "Hover")
+                    Style.paint(button,"TextColor3",hover and "Accent" or "Text")
+                end
+                tint(false)
+                Runtime:Connect(button.MouseEnter,function() tint(true) end)
+                Runtime:Connect(button.MouseLeave,function() tint(false) end)
+                Runtime:Connect(button.MouseButton1Click,function()
+                    tint(false)
+                    if choose and wanted==item and current==item then choose(key) end
+                end)
+            end
+            half("M1",0,Enum.UserInputType.MouseButton1)
+            half("M2",34,Enum.UserInputType.MouseButton2)
+            local wheel = panel(body,"Wheel",Themes.TextDim,3)
+            wheel.Position = UDim2.fromOffset(30,13)
+            wheel.Size = UDim2.fromOffset(6,18)
+            wheel.ZIndex = 3
+            function Parts.showMouse(callback)
+                choose = callback
+                request(item)
+            end
+            function Parts.hideMouse()
+                choose = nil
+                if wanted==item then request(nil) end
+            end
+            function Parts.overMouse(p)
+                if current~=item or wanted~=item then return false end
+                local pos,size = mask.AbsolutePosition,mask.AbsoluteSize
+                return p.X>=pos.X and p.X<pos.X+size.X and p.Y>=pos.Y and p.Y<pos.Y+size.Y
+            end
         end
 
         function Drawer.attach(owner,title,body)
