@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.14
+
+- A música diminui de 00:16,5 até 00:19, para e libera o som. O botão Reproduzir reinicia a faixa em 00:13.
+
 ## 2.7.13
 
 - Durante a abertura, o volume sobe de 10% a 30% em 1,5 s e volta a 10% em 3,5 s quando o HUD aparece.

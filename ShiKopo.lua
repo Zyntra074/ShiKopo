@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.13", Alive = true, Initializing = true,
+    Version = "2.7.14", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -305,24 +305,39 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 local Music = {
     soundId = "rbxassetid://126967842691483",
     title = "mono larp 333",
-    startSeconds = 13,
+    startSeconds = 13, fadeSeconds = 16.5, stopSeconds = 19,
     introDuration = 1.5,
     volume = 10, status = "Sem áudio", paused = false,
 }
 do
+    local function smooth(t)
+        return t*t*(3-2*t)
+    end
+
+    function Music:stop()
+        Runtime:SetJob("MusicFade",false)
+        Runtime:SetJob("MusicExit",false)
+        local sound = self.sound
+        self.sound,self.exitLevel = nil,nil
+        self.volume,self.paused,self.finished,self.status = 0,false,true,"Encerrada"
+        sound.Volume = 0
+        sound:Stop()
+        Runtime:Release(sound)
+        self.refresh()
+    end
+
     function Music:start()
         if self.sound or not Runtime.Alive then return end
+        if self.finished and self.volume==0 then self.volume = 10 end
+        self.finished = false
         local sound = Runtime:Own(Instance.new("Sound"))
         local started = pcall(function()
             sound.Name = "ShiKopoMusic"
-            sound.Looped = true
+            sound.Looped = false
             sound.Volume = self.volume/100
             sound.SoundId = self.soundId
             sound.Parent = game:GetService("SoundService")
             sound.TimePosition = self.startSeconds
-            Runtime:Connect(sound.DidLoop,function()
-                sound.TimePosition = self.startSeconds
-            end)
             sound:Play()
         end)
         if not started then
@@ -333,8 +348,28 @@ do
         self.sound = sound
         self.paused = false
         self.status = "Carregando áudio"
+        -- Follow the track clock so pauses and buffering do not consume the outro.
+        Runtime:SetJob("MusicExit",true,RunService.Heartbeat,0,function()
+            local position = sound.TimePosition
+            if position>=self.stopSeconds then
+                self:stop()
+                return
+            end
+            if self.paused or position<self.fadeSeconds then return end
+            if not self.exitLevel then
+                Runtime:SetJob("MusicFade",false)
+                self.exitLevel = self.volume
+            end
+            local remaining = (self.stopSeconds-position)/(self.stopSeconds-self.fadeSeconds)
+            self.volume = self.exitLevel*smooth(remaining)
+            sound.Volume = self.volume/100
+            self.refresh()
+        end)
         Runtime:Delay(15,function()
             if self.sound==sound and not sound.IsLoaded then
+                Runtime:SetJob("MusicExit",false)
+                Runtime:SetJob("MusicFade",false)
+                self.exitLevel = nil
                 self.sound = nil
                 self.status = "Falha ao carregar"
                 Runtime:Release(sound)
@@ -357,6 +392,7 @@ do
     end
 
     function Music:fadeTo(target,duration)
+        if self.exitLevel or self.finished then return end
         Runtime:SetJob("MusicFade",false)
         if not self.sound then
             self.volume = target
@@ -368,7 +404,7 @@ do
             elapsed += dt
             local t = elapsed+1e-6>=duration and 1 or elapsed/duration
             -- Smoothstep keeps the slope continuous at both ends.
-            local blend = t*t*(3-2*t)
+            local blend = smooth(t)
             self.volume = initial+(target-initial)*blend
             self.sound.Volume = self.volume/100
             self.refresh()
@@ -378,7 +414,12 @@ do
 
     function Music:adjust(delta)
         Runtime:SetJob("MusicFade",false)
-        self.volume = math.clamp(math.round(self.volume)+delta,0,100)
+        self.volume = math.clamp(math.round(self.exitLevel or self.volume)+delta,0,100)
+        if self.exitLevel then
+            self.exitLevel = self.volume
+            local remaining = math.clamp((self.stopSeconds-self.sound.TimePosition)/(self.stopSeconds-self.fadeSeconds),0,1)
+            self.volume = self.exitLevel*smooth(remaining)
+        end
         if self.sound then self.sound.Volume = self.volume/100 end
         self.refresh()
     end
@@ -6414,8 +6455,8 @@ function VoidLib:CreateWindow()
             local sound = Music.sound
             state.Text = sound and Music.paused and "Pausada" or
                 sound and sound.IsPlaying and "Tocando" or Music.status
-            play.Text = not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
-            volume.Text = math.round(Music.volume).."%"
+            play.Text = Music.finished and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
+            volume.Text = math.max(Music.volume>0 and 1 or 0,math.round(Music.volume)).."%"
             fill.Size = UDim2.new(Music.volume/100,0,1,0)
         end
         Music.refresh()

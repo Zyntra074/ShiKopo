@@ -18,12 +18,18 @@ local function runUI(setup)
             local obj=new(kind,...)
             if kind=="Sound" then
                 MockRoblox.music=obj
-                obj.DidLoop=MockRoblox.createSignal()
                 function obj:Play()
-                    assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
+                    if not MockRoblox.started then assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui")) end
+                    MockRoblox.started=true
                     assert(self.TimePosition==13)
                     assert(self.Volume==0.1 and self.SoundId=="rbxassetid://126967842691483")
                     self.IsPlaying,self.IsLoaded=true,true
+                end
+                function obj:Stop()
+                    assert(self.Volume==0)
+                    self.stopped=true
+                    self.IsPlaying=false
+                    self.TimePosition=0
                 end
                 function obj:Pause() self.IsPlaying=false end
                 function obj:Resume() self.IsPlaying=true end
@@ -650,11 +656,9 @@ local function runUI(setup)
     local audio=assert(MockRoblox.music)
     local music=gui.MusicPlayer
     assert(music.Track.Text=="mono larp 333")
-    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.10)
-    audio.TimePosition=0
-    audio.DidLoop:Fire()
+    assert(visible(music) and audio.IsPlaying and not audio.Looped and audio.Volume==0.10)
     assert(audio.TimePosition==13)
-    audio.TimePosition=21
+    audio.TimePosition=16
     click(music.Playback)
     assert(not audio.IsPlaying and music.Playback.Text=="Retomar")
     for _=1,22 do click(music.Down) end
@@ -662,10 +666,35 @@ local function runUI(setup)
     for _=1,22 do click(music.Up) end
     assert(audio.Volume==1 and music.Level.Text=="100%")
     click(music.Playback)
-    assert(audio.IsPlaying and audio.TimePosition==21)
+    assert(audio.IsPlaying and audio.TimePosition==16)
     click(bar.Music)
     assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
-    print("[PASS] Música em 00:13 antes do HUD e no loop, pausa, retomada, limites de volume e fechamento")
+    audio.TimePosition=16.5
+    tickUI(1/60)
+    assert(audio.Volume==1)
+    audio.TimePosition=17.75
+    tickUI(1/60)
+    assert(audio.Volume==0.5 and music.Level.Text=="50%")
+    click(bar.Music)
+    click(music.Playback)
+    tickUI(3)
+    assert(audio.Volume==0.5 and not audio.stopped)
+    click(music.Playback)
+    audio.TimePosition=18.99
+    tickUI(1/60)
+    assert(audio.Volume>0 and audio.Volume<0.001 and audio.IsPlaying)
+    audio.TimePosition=19
+    tickUI(1/60)
+    assert(audio.stopped and not audio.IsPlaying and not audio.Parent and music.Level.Text=="0%")
+    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade and music.Playback.Text=="Reproduzir")
+    click(music.Playback)
+    audio=MockRoblox.music
+    assert(audio.IsPlaying and audio.TimePosition==13)
+    audio.TimePosition=19.1
+    tickUI(1/60)
+    assert(audio.stopped and not audio.Parent)
+    click(bar.Music)
+    print("[PASS] Música em 00:13, saída em 16,5–19 s, pausa, Stop, descarte e reinício manual")
     print("[PASS] Barra compacta, seis rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
