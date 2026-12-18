@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.2
+
+- Clique direito no campo remove o atalho diretamente. Clique esquerdo inicia a edição, que também aceita Esc e Backspace para limpar.
+- A dica ao passar o mouse explica os dois cliques. Favoritos continua no nome do controle.
+
 ## 2.9.1
 
 - O olho das quatro extensões usa uma adaptação local de [Eye Fill](https://icons.getbootstrap.com/icons/eye-fill/) com pupila branca. A área de clique permanece em 26 × 22 px.

@@ -493,6 +493,7 @@
 
     local function AttachSocketInteractions(EFrame, modName)
         local SocketTrigger = Instance.new("TextButton")
+        SocketTrigger.Name = "FavoriteTarget"
         SocketTrigger.Size = UDim2.new(1, 0, 1, 0)
         SocketTrigger.BackgroundTransparency = 1
         SocketTrigger.Text = ""

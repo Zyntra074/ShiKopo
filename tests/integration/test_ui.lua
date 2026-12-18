@@ -533,14 +533,14 @@ local function runUI(setup)
         trigger(main,name)
         local page=pages[i]
         for _,obj in ipairs(page:GetDescendants()) do
-            if #obj.MouseButton2Click._listeners>0 then
+            if obj.Name=="FavoriteTarget" then
                 click(obj,true)
                 assert(menu.Visible)
                 trigger(menu,"★")
                 press("MouseButton1")
                 assert(not menu.Visible)
                 favorites+=1
-            elseif wired(obj) and (label(obj)=="L Alt" or label(obj)=="E" or label(obj)=="P" or label(obj)=="J" or label(obj)=="—") then
+            elseif obj.Name=="KeyBinding" then
                 local original=label(obj)
                 click(obj)
                 UserInputService.WindowFocusReleased:Fire()
@@ -574,6 +574,20 @@ local function runUI(setup)
                 assert(label(obj)=="—" and not action)
                 click(obj)
                 press("K")
+                obj.MouseEnter:Fire()
+                assert(visible(gui.KeyHint))
+                click(obj,true)
+                assert(label(obj)=="—" and not action and not menu.Visible and not gui.KeyHint.Visible)
+                click(obj)
+                press("MouseButton2")
+                assert(label(obj)==(original=="P" and "—" or "M2"))
+                click(obj)
+                MockRoblox.input("MouseButton2",true,true)
+                MockRoblox.input("MouseButton2",false,true)
+                click(obj,true)
+                assert(label(obj)=="—" and not action and not menu.Visible and not getgenv().IsBindingKey)
+                click(obj)
+                press("K")
                 click(obj)
                 press("MouseButton3")
                 assert(label(obj)==(original=="P" and "K" or "M3") and not getgenv().IsBindingKey)
@@ -588,6 +602,7 @@ local function runUI(setup)
         end
     end
     assert(binds==6 and favorites==#getgenv().FavoritedOrder,binds)
+    print("[PASS] Clique direito remove nos seis campos, M2 fora do campo e Favoritos no nome")
     print("[PASS] "..binds.." atalhos com cancelamento por foco, navegação e clique processado, "..favorites.." favoritos")
     local function actions(root)
         trigger(root,"Ir ao alvo")
@@ -868,7 +883,7 @@ local function runUI(setup)
     UserInputService.InputChanged:Fire(finger)
     assert(main.Position==initialPosition and not getgenv().CurrentlyDraggingObj)
     do
-        local launcher=matching(settings,function(o) return #o.MouseButton2Click._listeners>0 end)[1]
+        local launcher=matching(settings,function(o) return o.Name=="FavoriteTarget" end)[1]
         local origin=gui.AbsolutePosition
         local point=Vector2.new(420,180)
         function UserInputService:GetMouseLocation() return point end
@@ -908,7 +923,7 @@ local function runUI(setup)
         inside(main)
         assert(main.Position.X.Offset==(target<0 and 0 or gui.AbsoluteSize.X-main.Size.X.Offset))
         function UserInputService:GetMouseLocation() return Vector2.new(target,target) end
-        local triggerButton=matching(settings,function(o) return #o.MouseButton2Click._listeners>0 end)[1]
+        local triggerButton=matching(settings,function(o) return o.Name=="FavoriteTarget" end)[1]
         click(triggerButton,true)
         inside(menu)
         press("MouseButton1")
@@ -1041,6 +1056,12 @@ local function runUI(setup)
             inside(tab)
         end
         for _,node in ipairs({main.Header,main.Tabs,main.Pages,main.Filter,main.Minimize,shortcuts}) do inside(node) end
+        for _,button in ipairs(expected) do
+            if button.Name=="KeyBinding" then
+                local target=button.Parent:FindFirstChild("FavoriteTarget")
+                if target then distinct(target,button) end
+            end
+        end
         distinct(main.Header.Version,main.Header.Profile)
         distinct(main.Tabs,main.Pages)
         assert(main.Tabs.Size.X.Offset==-20 and main.Tabs.Configs.Position.X.Scale==0.8)

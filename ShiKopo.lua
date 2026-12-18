@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.9.1", Alive = true, Initializing = true,
+    Version = "2.9.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -4008,8 +4008,47 @@ function VoidLib:CreateWindow()
         pending.button.Text = pending.original
         Style.paint(pending.button,"TextColor3","Text")
     end
+    local keyHint = label(ScreenGui,"KeyHint","Esquerdo edita   ·   Direito remove",Style.Size.Detail,Themes.Text)
+    keyHint.Visible = false
+    keyHint.Size = UDim2.fromOffset(228,26)
+    keyHint.TextXAlignment = Enum.TextXAlignment.Center
+    keyHint.Font = Style.Font.Body
+    keyHint.BackgroundColor3 = Themes.Field
+    keyHint.BackgroundTransparency = 0
+    keyHint.BorderSizePixel = 0
+    keyHint.ZIndex = 98
+    local hintCorner = Instance.new("UICorner")
+    hintCorner.CornerRadius = UDim.new(0,Style.Radius.Panel)
+    hintCorner.Parent = keyHint
+    local hintOwner
+    local function hideHint()
+        hintOwner = nil
+        keyHint.Visible = false
+    end
     function Parts.bind(button,allowMouse,accept)
+        button.Name = "KeyBinding"
+        Runtime:Connect(button.MouseEnter,function()
+            if capture then return end
+            hintOwner = button
+            local p = button.AbsolutePosition-ScreenGui.AbsolutePosition
+            local w,h = viewport()
+            local x = p.X+(button.AbsoluteSize.X-keyHint.Size.X.Offset)/2
+            local y = p.Y-32
+            if y<desk.top then y=p.Y+button.AbsoluteSize.Y+6 end
+            keyHint.Position = UDim2.fromOffset(math.clamp(x,0,w-keyHint.Size.X.Offset),math.clamp(y,0,h-keyHint.Size.Y.Offset))
+            keyHint.Visible = true
+        end)
+        Runtime:Connect(button.MouseLeave,function()
+            if hintOwner==button then hideHint() end
+        end)
+        local function clearBinding()
+            hideHint()
+            Parts.cancelCapture()
+            accept(Runtime.Unbound)
+        end
+        Runtime:Connect(button.MouseButton2Click,clearBinding)
         Runtime:Connect(button.MouseButton1Click,function()
+            hideHint()
             if getgenv().IsBindingKey then return end
             getgenv().IsBindingKey = true
             local pending = {button=button,original=button.Text}
@@ -4017,9 +4056,7 @@ function VoidLib:CreateWindow()
             button.Text = "..."
             Style.paint(button,"TextColor3","Accent")
             local function remove()
-                if capture~=pending then return end
-                Parts.cancelCapture()
-                accept(Runtime.Unbound)
+                if capture==pending then clearBinding() end
             end
             -- Core UI can process Escape first. Also handle processed input below.
             actions:BindActionAtPriority(clearAction,function(_,state)
@@ -4104,6 +4141,7 @@ function VoidLib:CreateWindow()
         if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
     end)
     function Parts.stopInteraction()
+        hideHint()
         activeSlider = nil
         Parts.cancelCapture()
     end
@@ -4713,6 +4751,7 @@ function VoidLib:CreateWindow()
 
     local function AttachSocketInteractions(EFrame, modName)
         local SocketTrigger = Instance.new("TextButton")
+        SocketTrigger.Name = "FavoriteTarget"
         SocketTrigger.Size = UDim2.new(1, 0, 1, 0)
         SocketTrigger.BackgroundTransparency = 1
         SocketTrigger.Text = ""
@@ -6234,6 +6273,8 @@ THE SOFTWARE.
                 local hasSub = type(subConfigCallback) == "function"
                 
                 local rightOffset = hasSub and 118 or 94
+                -- Keep right-click on the label separate from the binding field.
+                TFrame.FavoriteTarget.Size = UDim2.new(1,-rightOffset,1,0)
                 local TLab = Instance.new("TextLabel")
                 Style.caption(TLab,text)
                 TLab.Position = UDim2.new(0, 10, 0, 0)

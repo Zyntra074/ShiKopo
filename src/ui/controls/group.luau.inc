@@ -147,6 +147,8 @@
                 local hasSub = type(subConfigCallback) == "function"
                 
                 local rightOffset = hasSub and 118 or 94
+                -- Keep right-click on the label separate from the binding field.
+                TFrame.FavoriteTarget.Size = UDim2.new(1,-rightOffset,1,0)
                 local TLab = Instance.new("TextLabel")
                 Style.caption(TLab,text)
                 TLab.Position = UDim2.new(0, 10, 0, 0)

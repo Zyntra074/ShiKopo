@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.9.1
+# Estado real do ShiKopo — 2.9.2
 
 Estrutura atualizada em 18/12/2026.
 
@@ -48,7 +48,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 [components.luau.inc](../src/ui/components.luau.inc) reúne os desenhos e estados usados pelos controles principais, pelas subjanelas e por Favoritos. O menu continua responsável pelos valores e pela persistência. As listas consultam o valor do controle para atualizar o marcador SelectionMark ao criar opções, abrir a lista ou atualizar o campo.
 
-A versão 2.9.1 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.9.2 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -66,7 +66,7 @@ Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group es
 
 O painel externo usa um Frame com os dois cantos livres arredondados em 10 px. O ScrollingFrame transparente fica recuado dentro dele. Apenas o canto superior do HUD e do cabeçalho em contato com a extensão fica reto enquanto ela está aberta. O ícone é uma adaptação local de [Eye Fill](https://icons.getbootstrap.com/icons/eye-fill/), com a licença MIT do Bootstrap Icons incluída no código.
 
-Durante a edição de teclas, ContextActionService solicita a captura de Esc e Backspace. A ação é liberada ao finalizar a edição. O valor Unbound representa remoção explícita. Configurações anteriores sem esse campo preservam o atalho atual.
+O clique direito no campo de atalho aplica Unbound diretamente. A área de Favoritos termina antes do campo. Durante a edição de teclas, ContextActionService solicita a captura de Esc e Backspace. A ação é liberada ao finalizar a edição. O valor Unbound representa remoção explícita. Configurações anteriores sem esse campo preservam o atalho atual.
 
 ## Situação das ações
 
@@ -78,15 +78,15 @@ Durante a edição de teclas, ContextActionService solicita a captura de Esc e B
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.9.1-drawer/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.9.2-bindings/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.9.1 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.9.2 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.9.1-drawer/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.9.2-bindings/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 
