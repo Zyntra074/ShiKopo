@@ -9,15 +9,8 @@
     function Runtime.ToggleMenu()
         if not ready then return end
         menu(not Main.Visible)
-        desk.bar.Visible = Main.Visible
     end
     Runtime:Connect(minimize.MouseButton1Click,function() menu(false) end)
-    Runtime:Connect(UIS.InputBegan,function(input,gp)
-        if not gp and not getgenv().IsBindingKey and input.KeyCode == Enum.KeyCode.RightShift then
-            Runtime.ToggleMenu()
-        end
-    end)
-
     local function resizeWindow()
         desk.stop()
         stopFavorites()
@@ -47,6 +40,7 @@
         local bar = panel(ScreenGui,"TopBar",Themes.Sidebar,12)
         desk.bar = bar
         bar.Visible = false
+        pop(bar,0.93)
         bar.Active = true
         bar.ZIndex = 100
         bar.Size = UDim2.fromOffset(197,30)
@@ -63,6 +57,7 @@
         tip.Size = UDim2.fromOffset(88,24)
         tip.BorderSizePixel = 0
         tip.Visible = false
+        pop(tip,0.94,Style.Motion)
         local rounding = Instance.new("UICorner")
         rounding.CornerRadius = UDim.new(0,6)
         rounding.Parent = tip
@@ -100,7 +95,7 @@
             local function refresh()
                 local on = active and active()
                 Style.paint(button,"BackgroundColor3",on and "Selected" or "Hover")
-                button.BackgroundTransparency = (on or hover) and 0 or 1
+                TweenService:Create(button,Style.Motion,{BackgroundTransparency=(on or hover) and 0 or 1}):Play()
                 button.TextColor3 = (on or hover) and Themes.Text or Themes.TextDim
                 for _,part in ipairs(icon:GetChildren()) do
                     if part == lens then
@@ -152,7 +147,7 @@
             local x = math.clamp(bar.Position.X.Offset-15,4,w-232)
             local y = math.min(bar.Position.Y.Offset+36,h-134)
             local left = Main.Position.X.Offset
-            local right = left+Main.Size.X.Offset*desktopScale.Scale
+            local right = left+Main.Size.X.Offset*(motion[Main] and motion[Main].goal or desktopScale.Scale)
             if Main.Visible and y+130>Main.Position.Y.Offset and x+228>left and x<right then
                 if left>=240 then x=left-236
                 elseif w-right>=240 then x=right+8 end
@@ -161,6 +156,7 @@
         end
         playerCard.Active = true
         playerCard.Visible = false
+        pop(playerCard,0.95)
         edge(playerCard,"Border",0)
         local function caption(name,text,x,y,width,color)
             local item = label(playerCard,name,text,Style.Size.Detail,color)

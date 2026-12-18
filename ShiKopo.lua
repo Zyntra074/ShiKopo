@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.15", Alive = true, Initializing = true,
+    Version = "2.7.16", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3165,8 +3165,54 @@ function VoidLib:CreateWindow()
     end
 
     local desk = {top=56, order={}, moved={}}
+    -- Motion never owns visibility. Interrupting an entrance restores the
+    -- resting geometry before dragging, resizing or starting another tween.
+    local motion = {}
+    local opening = TweenInfo.new(0.20,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+    local slide = TweenInfo.new(0.16,Enum.EasingStyle.Cubic,Enum.EasingDirection.Out)
+    local function settle(frame)
+        local state = motion[frame]
+        if not state then return end
+        motion[frame] = nil
+        state.tween:Cancel()
+        state.target[state.key] = state.goal
+    end
+    local function enter(frame,target,key,start,goal,timing)
+        target[key] = start
+        local tween = TweenService:Create(target,timing,{[key]=goal})
+        motion[frame] = {tween=tween,target=target,key=key,goal=goal}
+        tween:Play()
+    end
+    local function pop(frame,ratio,timing)
+        local scale = frame:FindFirstChildOfClass("UIScale")
+        if not scale then
+            scale = Instance.new("UIScale")
+            scale.Scale = 1
+            scale.Parent = frame
+        end
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            settle(frame)
+            if frame.Visible then
+                enter(frame,scale,"Scale",scale.Scale*ratio,scale.Scale,timing or opening)
+            end
+        end)
+    end
+    local function revealRow(frame,dy)
+        local rest = frame.Position
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            settle(frame)
+            if frame.Visible then
+                enter(frame,frame,"Position",rest+UDim2.fromOffset(0,dy),rest,slide)
+            end
+        end)
+    end
+    Runtime:AddCleanup(function()
+        for frame in pairs(motion) do settle(frame) end
+    end)
+
     local function contain(frame, x, y)
         local w,h = viewport()
+        settle(frame)
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
@@ -3259,6 +3305,7 @@ function VoidLib:CreateWindow()
 
     local function MakeDraggable(handle, frame)
         frame = frame or handle
+        pop(frame,0.965)
         table.insert(desk.order,frame)
         frame.ZIndex = #desk.order
         frame.Active = true
@@ -3278,6 +3325,7 @@ function VoidLib:CreateWindow()
         end)
         Runtime:Connect(handle.InputBegan,function(input)
             if desk.drag or not desk.accepts(frame,input) then return end
+            settle(frame)
             desk.raise(frame)
             local w,h = viewport()
             local p = frame.Position
@@ -3551,7 +3599,7 @@ function VoidLib:CreateWindow()
                 task.wait(step)
             end
             stage.Text = "Interface pronta"
-            detail.Text = "Right Shift  ·  abrir ou fechar"
+            detail.Text = "Menu  ·  barra superior"
             percent.Text = "100%"
             move(fill,0.12,{Size=UDim2.new(1,0,1,0)})
             task.wait(exitHold)
@@ -3667,6 +3715,7 @@ function VoidLib:CreateWindow()
     empty.Position = UDim2.fromOffset(6,2)
     empty.Size = UDim2.new(1,-22,0,116)
     empty.Visible = false
+    revealRow(empty,5)
     empty.ZIndex = 5
     local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
     emptyTitle.Size = UDim2.new(1,-24,0,20)
@@ -3711,6 +3760,7 @@ function VoidLib:CreateWindow()
         local available = math.max(1,h-desk.top-8)
         local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
         local scale = math.min(1,(w-16)/width,available/416)
+        settle(Main)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
         for _,tab in ipairs(Window.Tabs) do tab.Layout() end
@@ -3739,10 +3789,7 @@ function VoidLib:CreateWindow()
             Main.Visible = true
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
-            Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
-            local target = Pages.Position
-            Pages.Position = UDim2.fromOffset(3,78)
-            TweenService:Create(Pages,Style.Motion,{Position=target}):Play()
+            Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
         end)
     end
 
@@ -3863,6 +3910,13 @@ function VoidLib:CreateWindow()
         Parts.feedback(button)
         local function render(on)
             Style.paint(box,"BackgroundColor3",on and "Accent" or "Track")
+            if on and not check.Visible then
+                check.Position = UDim2.fromOffset(6,6)
+                check.Size = UDim2.fromOffset(2,2)
+                TweenService:Create(check,Style.Motion,{
+                    Position=UDim2.fromOffset(4,4),Size=UDim2.fromOffset(6,6)
+                }):Play()
+            end
             check.Visible = on
         end
         render(value)
@@ -3993,6 +4047,7 @@ function VoidLib:CreateWindow()
             arm.Position = UDim2.fromOffset(1+i*5,6)
             arm.Rotation = 40-i*80
         end
+        revealRow(list,-4)
         local refresh = Parts.feedback(button,"choice",list)
         local function syncSelection()
             if multi then return end
@@ -4157,6 +4212,7 @@ function VoidLib:CreateWindow()
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
         if desk.accepts(FavHUDFrame,input) then
             desk.raise(FavHUDFrame)
+            settle(FavHUDFrame)
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -4411,6 +4467,7 @@ function VoidLib:CreateWindow()
     ContextMenuFrame.BorderSizePixel = 0
     ContextMenuFrame.ZIndex = 90
     ContextMenuFrame.Visible = false
+    pop(ContextMenuFrame,0.94,slide)
     ContextMenuFrame.Parent = ScreenGui
 
     local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ContextCorner.Parent = ContextMenuFrame
@@ -4813,10 +4870,12 @@ function VoidLib:CreateWindow()
             Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
+            local previous = Window.Active
             Window.Active = TabObj
             Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
+                if not selected then settle(t.Page) end
                 t.Page.Visible = selected
                 t.Btn.BackgroundTransparency = 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
@@ -4832,6 +4891,12 @@ function VoidLib:CreateWindow()
             end
             filter.Text = ""
             applyFilter()
+            if ready and previous and previous~=TabObj then
+                settle(TabPage)
+                local dx = table.find(Window.Tabs,previous)<table.find(Window.Tabs,TabObj) and 12 or -12
+                local rest = TabPage.Position
+                enter(TabPage,TabPage,"Position",rest+UDim2.fromOffset(dx,0),rest,slide)
+            end
         end
         TabObj.Select = selectTab
         Runtime:Connect(TabBtn.MouseButton1Click, selectTab)
@@ -6260,15 +6325,8 @@ function VoidLib:CreateWindow()
     function Runtime.ToggleMenu()
         if not ready then return end
         menu(not Main.Visible)
-        desk.bar.Visible = Main.Visible
     end
     Runtime:Connect(minimize.MouseButton1Click,function() menu(false) end)
-    Runtime:Connect(UIS.InputBegan,function(input,gp)
-        if not gp and not getgenv().IsBindingKey and input.KeyCode == Enum.KeyCode.RightShift then
-            Runtime.ToggleMenu()
-        end
-    end)
-
     local function resizeWindow()
         desk.stop()
         stopFavorites()
@@ -6298,6 +6356,7 @@ function VoidLib:CreateWindow()
         local bar = panel(ScreenGui,"TopBar",Themes.Sidebar,12)
         desk.bar = bar
         bar.Visible = false
+        pop(bar,0.93)
         bar.Active = true
         bar.ZIndex = 100
         bar.Size = UDim2.fromOffset(197,30)
@@ -6314,6 +6373,7 @@ function VoidLib:CreateWindow()
         tip.Size = UDim2.fromOffset(88,24)
         tip.BorderSizePixel = 0
         tip.Visible = false
+        pop(tip,0.94,Style.Motion)
         local rounding = Instance.new("UICorner")
         rounding.CornerRadius = UDim.new(0,6)
         rounding.Parent = tip
@@ -6351,7 +6411,7 @@ function VoidLib:CreateWindow()
             local function refresh()
                 local on = active and active()
                 Style.paint(button,"BackgroundColor3",on and "Selected" or "Hover")
-                button.BackgroundTransparency = (on or hover) and 0 or 1
+                TweenService:Create(button,Style.Motion,{BackgroundTransparency=(on or hover) and 0 or 1}):Play()
                 button.TextColor3 = (on or hover) and Themes.Text or Themes.TextDim
                 for _,part in ipairs(icon:GetChildren()) do
                     if part == lens then
@@ -6403,7 +6463,7 @@ function VoidLib:CreateWindow()
             local x = math.clamp(bar.Position.X.Offset-15,4,w-232)
             local y = math.min(bar.Position.Y.Offset+36,h-134)
             local left = Main.Position.X.Offset
-            local right = left+Main.Size.X.Offset*desktopScale.Scale
+            local right = left+Main.Size.X.Offset*(motion[Main] and motion[Main].goal or desktopScale.Scale)
             if Main.Visible and y+130>Main.Position.Y.Offset and x+228>left and x<right then
                 if left>=240 then x=left-236
                 elseif w-right>=240 then x=right+8 end
@@ -6412,6 +6472,7 @@ function VoidLib:CreateWindow()
         end
         playerCard.Active = true
         playerCard.Visible = false
+        pop(playerCard,0.95)
         edge(playerCard,"Border",0)
         local function caption(name,text,x,y,width,color)
             local item = label(playerCard,name,text,Style.Size.Detail,color)

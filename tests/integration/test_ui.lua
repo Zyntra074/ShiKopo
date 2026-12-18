@@ -1046,15 +1046,71 @@ local function runUI(setup)
     search:CaptureFocus()
     click(main.Minimize)
     assert(visible(bar) and not search:IsFocused() and not visible(main) and openDialogs()==0)
-    press("RightShift")
-    assert(visible(main) and not gui:FindFirstChild("MobileToggle",true))
+    assert(not gui:FindFirstChild("MobileToggle",true))
     for _=1,5 do
         press("RightShift")
-        assert(not visible(main) and not visible(bar))
+        assert(not visible(main) and visible(bar))
+        click(bar.Menu)
         press("RightShift")
         assert(visible(main) and visible(bar))
+        click(bar.Menu)
     end
-    print("[PASS] Filtro por grupo e controle, consulta literal, minimizar, restaurar, foco e atalhos")
+    click(bar.Menu)
+    print("[PASS] Filtro, foco, minimizar e restaurar pela barra, RightShift sem efeito")
+    -- Keep entrances in flight. The default mock completes tweens immediately.
+    do
+        local service=game:GetService("TweenService")
+        local create=service.Create
+        local pending={}
+        function service:Create(node,info,goal)
+            local tween=create(self,node,info,goal)
+            if goal.Scale or (goal.Position and node:IsA("ScrollingFrame")) then
+                function tween:Play()
+                    self.PlaybackState=Enum.PlaybackState.Playing
+                    pending[node]=self
+                end
+            end
+            return tween
+        end
+        local function interrupted(window,open,close)
+            local scale=assert(window:FindFirstChildOfClass("UIScale"))
+            local initial=scale.Scale
+            for _=1,2 do
+                open()
+                local tween=assert(pending[scale])
+                assert(window.Visible and scale.Scale<initial and tween.Properties.Scale==initial)
+                assert(tween.PlaybackState==Enum.PlaybackState.Playing)
+                close()
+                assert(not window.Visible and scale.Scale==initial)
+                assert(tween.PlaybackState==Enum.PlaybackState.Cancelled)
+            end
+        end
+        local function toggleMenu() click(bar.Menu) end
+        local function toggleFav() click(bar.Favorites) end
+        local function toggleMusic() click(bar.Music) end
+        toggleMenu()
+        interrupted(main,toggleMenu,toggleMenu)
+        interrupted(shortcuts,toggleFav,toggleFav)
+        interrupted(gui.MusicPlayer,toggleMusic,toggleMusic)
+        toggleMenu()
+        click(gear[1])
+        local dialog=matching(gui,function(o) return o.Name:match("^SubHub_") and visible(o) end)[1]
+        local function toggleDialog() click(gear[1]) end
+        trigger(dialog,"X")
+        interrupted(dialog,toggleDialog,function() trigger(dialog,"X") end)
+        local x=pages[1].Position.X.Offset
+        trigger(main,"Combate")
+        assert(pages[1].Position.X.Offset<x)
+        trigger(main,"User")
+        assert(pending[pages[1]].PlaybackState==Enum.PlaybackState.Cancelled)
+        assert(pages[1].Position.X.Offset==x and pages[2].Position.X.Offset>x)
+        service.Create=create
+        trigger(main,"Configs")
+        assert(pages[2].Position.X.Offset==x)
+        toggleMenu()
+        toggleMenu()
+        print("[PASS] Entradas interrompidas em Menu, Favoritos, Música, subjanela e abas nos dois sentidos")
+    end
     local function listeners()
         local counts={}
         for _,signal in ipairs({UserInputService.InputBegan,UserInputService.InputEnded,UserInputService.InputChanged,UserInputService.WindowFocusReleased}) do

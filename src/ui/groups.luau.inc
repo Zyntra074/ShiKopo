@@ -300,10 +300,12 @@
             Parts.stopInteraction()
             showDialog(nil)
             ContextMenuFrame.Visible = false
+            local previous = Window.Active
             Window.Active = TabObj
             Window.UpdateSettings()
             for _,t in ipairs(Window.Tabs) do
                 local selected = t == TabObj
+                if not selected then settle(t.Page) end
                 t.Page.Visible = selected
                 t.Btn.BackgroundTransparency = 1
                 t.Btn.TextColor3 = selected and Themes.Text or Themes.TextDim
@@ -319,6 +321,12 @@
             end
             filter.Text = ""
             applyFilter()
+            if ready and previous and previous~=TabObj then
+                settle(TabPage)
+                local dx = table.find(Window.Tabs,previous)<table.find(Window.Tabs,TabObj) and 12 or -12
+                local rest = TabPage.Position
+                enter(TabPage,TabPage,"Position",rest+UDim2.fromOffset(dx,0),rest,slide)
+            end
         end
         TabObj.Select = selectTab
         Runtime:Connect(TabBtn.MouseButton1Click, selectTab)

@@ -89,6 +89,13 @@
         Parts.feedback(button)
         local function render(on)
             Style.paint(box,"BackgroundColor3",on and "Accent" or "Track")
+            if on and not check.Visible then
+                check.Position = UDim2.fromOffset(6,6)
+                check.Size = UDim2.fromOffset(2,2)
+                TweenService:Create(check,Style.Motion,{
+                    Position=UDim2.fromOffset(4,4),Size=UDim2.fromOffset(6,6)
+                }):Play()
+            end
             check.Visible = on
         end
         render(value)
@@ -219,6 +226,7 @@
             arm.Position = UDim2.fromOffset(1+i*5,6)
             arm.Rotation = 40-i*80
         end
+        revealRow(list,-4)
         local refresh = Parts.feedback(button,"choice",list)
         local function syncSelection()
             if multi then return end

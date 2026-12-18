@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.16
+
+- Menu, Favoritos, Música e janelas de ajustes ganham uma entrada breve. As abas deslizam na direção da troca. Listas, dicas, seleção e menu de contexto também têm transições.
+- A barra superior permanece disponível ao minimizar. Right Shift deixa de alternar o menu.
+- Os testes interrompem entradas durante a animação e conferem a escala e a posição restauradas.
+
 ## 2.7.15
 
 - Grupos sem moldura, abas com indicador fino e botões neutros. Os três temas destacam a seleção e o foco.

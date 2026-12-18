@@ -1,15 +1,15 @@
-# ShiKopo 2.7.15
+# ShiKopo 2.7.16
 
 ## Interface para desktop
 
 O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O painel vertical abre à direita com duas colunas e rolagem compartilhada. Use Centralizar ou arraste o cabeçalho para reposicioná-lo. Na aba User, procure Alvo e TP Time no grupo Destino. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
-- **Abertura automática** mostra a aba em organização, a quantidade acumulada de botões e campos nas páginas e o progresso das etapas. O painel abre sozinho. Use Right Shift para alternar sua visibilidade.
+- **Abertura automática** mostra a aba em organização, a quantidade acumulada de botões e campos nas páginas e o progresso das etapas. O painel abre sozinho.
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
 - **Barra superior** mostra seis ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
-- **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. **Right Shift** oculta ou restaura o menu junto com a barra. Favoritos pode permanecer aberto.
+- **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. Clique em **Menu** para restaurar o painel. Favoritos pode permanecer aberto.
 - **Buscar** abre o menu e posiciona o cursor no filtro da aba atual. **Configs** abre diretamente as configurações.
 - **Centralizar** recupera as posições das janelas sem alterar o tamanho escolhido para Favoritos. Arraste pelo cabeçalho para reposicionar. As janelas flutuantes ficam acima do menu. Clique na parte visível de uma delas para trazê-la à frente.
 - **Três pontos** abrem os ajustes de cada controle. Uma caixa preenchida com o centro escuro indica uma opção ativa.
@@ -17,7 +17,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.15-ui/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.16-motion/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -43,7 +43,7 @@ O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregam
 4. Em **Configs → Desempenho**, selecione **Econômico** se a prioridade for reduzir o custo dos recursos visuais.
 5. Ao terminar, use **Descarregar HUB**. A versão corrigida também limpa seus recursos se sua interface principal for removida.
 
-**Right Shift** abre/fecha o menu. **P**, por padrão, solta o cursor. Não há atalho Ctrl+R para respawn nesta versão.
+**P**, por padrão, solta o cursor. Não há atalho Ctrl+R para respawn nesta versão.
 
 Esta revisão não altera qualidade gráfica, resolução ou configurações do jogo. A otimização reduz o trabalho do próprio script.
 

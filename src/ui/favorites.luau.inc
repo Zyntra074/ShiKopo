@@ -139,6 +139,7 @@
     Runtime:Connect(ResizeGrip.InputBegan, function(input)
         if desk.accepts(FavHUDFrame,input) then
             desk.raise(FavHUDFrame)
+            settle(FavHUDFrame)
             isResizing = true
             startMousePos = UserInputService:GetMouseLocation()
             startSize = FavHUDFrame.AbsoluteSize
@@ -393,6 +394,7 @@
     ContextMenuFrame.BorderSizePixel = 0
     ContextMenuFrame.ZIndex = 90
     ContextMenuFrame.Visible = false
+    pop(ContextMenuFrame,0.94,slide)
     ContextMenuFrame.Parent = ScreenGui
 
     local ContextCorner = Instance.new("UICorner"); ContextCorner.CornerRadius = UDim.new(0,Style.Radius.Panel); ContextCorner.Parent = ContextMenuFrame

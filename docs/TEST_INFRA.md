@@ -1,8 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.7.15
+# Infraestrutura de testes — ShiKopo 2.7.16
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.7.15-ui/](../reports/2.7.15-ui/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
+
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.7.16-motion/](../reports/2.7.16-motion/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 

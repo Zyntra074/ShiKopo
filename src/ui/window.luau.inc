@@ -24,8 +24,54 @@ function VoidLib:CreateWindow()
     end
 
     local desk = {top=56, order={}, moved={}}
+    -- Motion never owns visibility. Interrupting an entrance restores the
+    -- resting geometry before dragging, resizing or starting another tween.
+    local motion = {}
+    local opening = TweenInfo.new(0.20,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+    local slide = TweenInfo.new(0.16,Enum.EasingStyle.Cubic,Enum.EasingDirection.Out)
+    local function settle(frame)
+        local state = motion[frame]
+        if not state then return end
+        motion[frame] = nil
+        state.tween:Cancel()
+        state.target[state.key] = state.goal
+    end
+    local function enter(frame,target,key,start,goal,timing)
+        target[key] = start
+        local tween = TweenService:Create(target,timing,{[key]=goal})
+        motion[frame] = {tween=tween,target=target,key=key,goal=goal}
+        tween:Play()
+    end
+    local function pop(frame,ratio,timing)
+        local scale = frame:FindFirstChildOfClass("UIScale")
+        if not scale then
+            scale = Instance.new("UIScale")
+            scale.Scale = 1
+            scale.Parent = frame
+        end
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            settle(frame)
+            if frame.Visible then
+                enter(frame,scale,"Scale",scale.Scale*ratio,scale.Scale,timing or opening)
+            end
+        end)
+    end
+    local function revealRow(frame,dy)
+        local rest = frame.Position
+        Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
+            settle(frame)
+            if frame.Visible then
+                enter(frame,frame,"Position",rest+UDim2.fromOffset(0,dy),rest,slide)
+            end
+        end)
+    end
+    Runtime:AddCleanup(function()
+        for frame in pairs(motion) do settle(frame) end
+    end)
+
     local function contain(frame, x, y)
         local w,h = viewport()
+        settle(frame)
         local scale = frame:FindFirstChildOfClass("UIScale")
         local factor = scale and scale.Scale or 1
         local width,height = frame.Size.X.Offset*factor,frame.Size.Y.Offset*factor
@@ -118,6 +164,7 @@ function VoidLib:CreateWindow()
 
     local function MakeDraggable(handle, frame)
         frame = frame or handle
+        pop(frame,0.965)
         table.insert(desk.order,frame)
         frame.ZIndex = #desk.order
         frame.Active = true
@@ -137,6 +184,7 @@ function VoidLib:CreateWindow()
         end)
         Runtime:Connect(handle.InputBegan,function(input)
             if desk.drag or not desk.accepts(frame,input) then return end
+            settle(frame)
             desk.raise(frame)
             local w,h = viewport()
             local p = frame.Position
@@ -410,7 +458,7 @@ function VoidLib:CreateWindow()
                 task.wait(step)
             end
             stage.Text = "Interface pronta"
-            detail.Text = "Right Shift  ·  abrir ou fechar"
+            detail.Text = "Menu  ·  barra superior"
             percent.Text = "100%"
             move(fill,0.12,{Size=UDim2.new(1,0,1,0)})
             task.wait(exitHold)
@@ -526,6 +574,7 @@ function VoidLib:CreateWindow()
     empty.Position = UDim2.fromOffset(6,2)
     empty.Size = UDim2.new(1,-22,0,116)
     empty.Visible = false
+    revealRow(empty,5)
     empty.ZIndex = 5
     local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
     emptyTitle.Size = UDim2.new(1,-24,0,20)
@@ -570,6 +619,7 @@ function VoidLib:CreateWindow()
         local available = math.max(1,h-desk.top-8)
         local height = math.clamp(math.min(available,math.floor(h*0.84)),416,700)
         local scale = math.min(1,(w-16)/width,available/416)
+        settle(Main)
         desktopScale.Scale = scale
         Main.Size = UDim2.fromOffset(width,height)
         for _,tab in ipairs(Window.Tabs) do tab.Layout() end
@@ -598,10 +648,7 @@ function VoidLib:CreateWindow()
             Main.Visible = true
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
-            Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
-            local target = Pages.Position
-            Pages.Position = UDim2.fromOffset(3,78)
-            TweenService:Create(Pages,Style.Motion,{Position=target}):Play()
+            Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
         end)
     end
 
