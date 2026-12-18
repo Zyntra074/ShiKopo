@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0
+
+- Busca global pelo cabeçalho ou pela lupa. A navegação dá lugar a uma área preta com resultados interativos identificados pela categoria e página.
+- Busca por nomes atuais e antigos, termos combinados, variações de acentuação e pequenos erros de digitação. Categorias correspondentes exibem todos os seus controles.
+- O × da busca restaura a página anterior e preserva as alterações feitas nos resultados.
+
 ## 2.9.4
 
 - A barra superior mantém Menu, Favoritos e Buscar. Removidos Centralizar e os atalhos de Configs e Música.

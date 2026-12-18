@@ -244,7 +244,8 @@ local function runUI(setup)
         local ring=main.Filter.FocusRing
         assert(theme.Get()=="Iris" and not theme.Validate("invalid") and not ring.Enabled)
         main.Filter:CaptureFocus()
-        assert(ring.Enabled)
+        assert(ring.Enabled and visible(main.Results) and not visible(nav))
+        main.Filter:ReleaseFocus()
         local initial=nav.Configs.Indicator.BackgroundColor3
         local inactive=nav.Local.Index.Segment.BackgroundColor3
         nav.Local.MouseEnter:Fire()
@@ -262,7 +263,7 @@ local function runUI(setup)
         assert(action.BackgroundTransparency>0)
         action.MouseLeave:Fire()
         assert(action.BackgroundColor3==neutral and action.BackgroundTransparency==0.28)
-        assert(inactive==nav.Local.Index.Segment.BackgroundColor3 and main.Filter:IsFocused())
+        assert(inactive==nav.Local.Index.Segment.BackgroundColor3 and not main.Filter:IsFocused())
         nav.Local.MouseLeave:Fire()
         assert(nav.Local.BackgroundTransparency==1 and visible(pages[5]))
         main.Filter:ReleaseFocus()
@@ -770,6 +771,7 @@ local function runUI(setup)
         main.Filter.Text="sem correspondência"
         assert(main.Size.Y.Offset==700 and main.Position.X.Offset==1919-456-16)
         main.Filter.Text=""
+        click(main.ExitSearch)
     end
     print("[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio")
     assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==910)
@@ -837,7 +839,7 @@ local function runUI(setup)
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
     click(bar.Search)
-    assert(visible(main) and main.Filter:IsFocused())
+    assert(visible(main) and main.Filter:IsFocused() and visible(main.Results))
     main.Filter:ReleaseFocus()
     trigger(main,"Local")
     trigger(main,"Configs")
@@ -1222,23 +1224,56 @@ local function runUI(setup)
     tickUI()
     print("[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida")
     local search=main.Filter
+    local results=main.Results
+    search:CaptureFocus()
+    assert(visible(results) and not visible(main.Pages) and not visible(main.Tabs) and not visible(results.Empty))
+    assert(visible(main.Header.Title) and visible(main.Header.Profile))
     search.Text="  hITbox "
-    assert(visibleGroups()==1 and visible(pages[1].Hitbox))
-    assert(pages[1].Hitbox.Size.X.Scale==1 and pages[1].Hitbox.Position.Y.Offset==2)
+    assert(visible(results.Hitbox) and results.Hitbox.Origin.Text=="Combate")
     search.Text="excecao"
-    assert(visibleGroups()==2 and not visible(pages[1].Hitbox))
-    assert(pages[1].AutoShot.Size.X.Scale==0.5 and pages[1].AutoShot.Position.Y.Offset==2)
+    assert(visible(results.AutoShot) and visible(results["Aimbot Principal"]) and not results:FindFirstChild("Hitbox"))
     search.Text="VISÃO"
-    assert(visibleGroups()==1 and visible(pages[1]["Aimbot Principal"]))
+    assert(visible(results["Aimbot Principal"]))
+    for query,expected in pairs({tp={"TP","User"},aimbot={"Aimbot Principal","Combate"},["auto shot"]={"AutoShot","Combate"},
+        renascer={"Personagem","Local"},antiafk={"Anti-AFK","Local"},["visual radar"]={"Minimapa (Radar)","Visual"},
+        ["configS aparencia"]={"Aparência","Configs"},["velocidade shift"]={"Voo","User"}}) do
+        search.Text=query
+        local hit=assert(results:FindFirstChild(expected[1]),query)
+        assert(visible(hit) and hit.Origin.Text==expected[2],query)
+    end
+    search.Text="renascre"
+    assert(visible(results.Personagem) and results.Personagem.Origin.Text=="Local")
+    search.Text="gerenciamnto"
+    assert(visible(results.Gerenciamento))
+    search.Text="Gerenciamento"
+    local group=results.Gerenciamento
+    assert(find(group,"Salvar ajustes") and find(group,"Carregar ajustes"))
+    search.Text="salvar ajustes"
+    assert(visible(find(group,"Salvar ajustes")))
+    assert(#matching(group,function(o) return visible(o) and label(o)=="Carregar ajustes" end)==0)
     search.Text="[%"
-    assert(main.Pages.Empty.Visible and visibleGroups()==0)
-    trigger(main.Pages.Empty,"Limpar filtro")
-    assert(search:IsFocused() and search.Text=="" and visibleGroups()==3)
+    assert(visible(results.Empty))
+    trigger(results.Empty,"Limpar busca")
+    assert(search:IsFocused() and search.Text=="" and not results.Empty.Visible)
     search:ReleaseFocus()
-    search.Text="[%"
-
+    assert(visibleGroups()==3 and visible(pages[1]))
+    search.Text="tp"
+    click(results.TP.Eye)
+    tickUI()
+    assert(visible(gui.Drawer.Lists_TP))
+    search.Text="efeitos decorativos"
+    assert(not gui.Drawer.Visible and visible(deco.Frame))
+    local oldDecorations=deco.Get()
+    trigger(deco.Frame,"")
+    click(main.ExitSearch)
+    assert(deco.Get()~=oldDecorations and settings.Desempenho and not results:FindFirstChild("Desempenho"))
+    deco.Set(oldDecorations)
+    search.Text="tp"
+    click(main.ExitSearch)
+    assert(visible(pages[1]) and visible(main.Tabs) and pages[2].TP and not results.Visible)
     trigger(main,"Configs")
-    assert(search.Text=="" and not main.Pages.Empty.Visible and visibleGroups()==7)
+    assert(search.Text=="" and not results.Empty.Visible and visibleGroups()==7)
+    print("[PASS] Busca global nas cinco páginas, aliases, categorias, controles e restauração")
     local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
     click(gear[1])
     click(gear[2])
@@ -1247,8 +1282,8 @@ local function runUI(setup)
     end
     assert(openDialogs()==1)
     search.Text="inexistente"
-    assert(openDialogs()==0 and visible(main.Pages.Empty.Clear))
-    click(main.Pages.Empty.Clear)
+    assert(openDialogs()==0 and visible(main.Results.Empty.Clear))
+    click(main.Results.Empty.Clear)
     search:ReleaseFocus()
     click(gear[2])
     assert(openDialogs()==1)
@@ -1333,10 +1368,14 @@ local function runUI(setup)
         for _,name in ipairs(tabs) do
             trigger(main,name)
             checkSelection(name)
+            search.Text="a"
+            assert(visible(results) and visible(results.Gerenciamento))
+            search.Text="tp"
+            assert(visible(results.TP) and results.TP.Origin.Text=="User")
             search.Text=string.rep("Filtro inexistente ",16)
-            assert(visible(main.Pages.Empty.Clear))
-            click(main.Pages.Empty.Clear)
-            assert(not main.Pages.Empty.Visible and search.Text=="")
+            assert(visible(main.Results.Empty.Clear))
+            click(main.Results.Empty.Clear)
+            assert(not main.Results.Empty.Visible and search.Text=="")
             search:ReleaseFocus()
         end
         click(bar.Favorites)

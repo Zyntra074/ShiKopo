@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.9.4
+# Estado real do ShiKopo — 2.10.0
 
 Estrutura atualizada em 18/12/2026.
 
@@ -50,7 +50,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 O seletor de mouse compartilha a animação e o encaixe de Destinos. A área de 110 × 108 recebe a escolha de M1 ou M2 enquanto a captura de teclado continua ativa.
 
-A versão 2.9.4 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.10.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -62,7 +62,7 @@ Os sliders mantêm uma área de entrada de 24 px e um trilho de 4 px. O único a
 
 [window.luau.inc](../src/ui/window.luau.inc) abre o painel a 16 px da direita. A largura é de 456 px e a altura acompanha 84% da tela, limitada pelo espaço disponível e pelo máximo de 700 px. Quando não cabem 456 × 416 px mais as margens, UIScale reduz o painel. O cabeçalho e as abas permanecem visíveis ao rolar.
 
-Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group escolhe a coluna. A primeira é o padrão. TabObj.Layout recalcula posições e extensão vertical ao redimensionar, filtrar ou expandir conteúdo. Cada grupo mantém a coluna atribuída. Quando só uma coluna contém resultados, a página usa toda a largura. Em User, o olho de TP abre Destino com os seletores de jogador, equipe e posição.
+Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group escolhe a coluna. A primeira é o padrão. TabObj.Layout recalcula posições e extensão vertical ao redimensionar, filtrar ou expandir conteúdo. Cada grupo mantém a coluna atribuída. A busca usa uma coluna de resultados e move temporariamente os grupos originais para Results. A página de origem fica no cabeçalho do grupo. Ao sair, a busca restaura os controles e a rolagem de cada página. Em User, o olho de TP abre Destino com os seletores de jogador, equipe e posição.
 
 [drawer.luau.inc](../src/ui/drawer.luau.inc) compartilha uma área de 232 px entre quatro extensões. Cada grupo conserva os controles e as chaves de persistência. A extensão anterior recua em 140 ms e a próxima aparece em 210 ms. O painel cresce até a altura do menu e passa a rolar. Se necessário, a interface reduz a escala ou abre à direita.
 
@@ -80,15 +80,15 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.9.4-toolbar/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.10.0-search/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.9.4 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.10.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.9.4-toolbar/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.10.0-search/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

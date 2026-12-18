@@ -1,4 +1,4 @@
-# ShiKopo 2.9.4
+# ShiKopo 2.10.0
 
 ## Interface para desktop
 
@@ -8,9 +8,9 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
 - **Barra superior** mostra Menu, Favoritos e Buscar. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
-- **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
+- **Buscar no Hub** pesquisa nas cinco páginas. Digite “renascer” para encontrar uma opção, “Gerenciamento” para ver a categoria inteira ou “visual radar” para combinar página e nome. Os resultados mostram a página de origem e permitem usar os controles diretamente.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. Clique em **Menu** para restaurar o painel. Favoritos pode permanecer aberto.
-- **Buscar** abre o menu e posiciona o cursor no filtro da aba atual.
+- **Buscar** abre o campo no cabeçalho e oculta a navegação. O **×** ao lado da busca volta à página anterior. A busca aceita variações de acento, espaço e hífen. Quando uma palavra de 5 a 32 caracteres não retorna nada, a busca tenta corrigir um erro de digitação.
 - **Janelas** podem ser arrastadas pelo cabeçalho. As janelas flutuantes ficam acima do menu. Clique na parte visível de uma delas para trazê-la à frente.
 - **Três pontos** abrem os ajustes de cada controle. Uma caixa preenchida com o centro escuro indica uma opção ativa.
 - **Favoritos** abre o painel de acesso rápido, também disponível em Configs → Acessibilidade. Clique com o botão direito no nome de um interruptor e use a estrela. O fundo escuro indica a área de clique. O contador mostra os itens disponíveis. Arraste pelo nome para reordenar.
@@ -18,7 +18,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.9.4-toolbar/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.10.0-search/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

@@ -544,7 +544,7 @@ function VoidLib:CreateWindow()
     filter.BackgroundColor3 = Themes.Element
     filter.TextColor3 = Themes.Text
     filter.PlaceholderColor3 = Themes.TextDim
-    filter.PlaceholderText = "Filtrar nesta aba"
+    filter.PlaceholderText = "Buscar no Hub"
     filter.Text = ""
     filter.ClipsDescendants = true
     filter.TextTruncate = Enum.TextTruncate.AtEnd
@@ -581,17 +581,17 @@ function VoidLib:CreateWindow()
     empty.Visible = false
     revealRow(empty,5)
     empty.ZIndex = 5
-    local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
+    local emptyTitle = label(empty,"Title","Nenhum resultado",Style.Size.Control,Themes.Text)
     emptyTitle.Size = UDim2.new(1,-24,0,20)
     emptyTitle.Position = UDim2.fromOffset(12,15)
     emptyTitle.TextXAlignment = Enum.TextXAlignment.Center
-    local hint = label(empty,"Hint","Tente outro termo ou volte a ver todos os grupos desta aba.",Style.Size.Detail,Themes.TextDim)
+    local hint = label(empty,"Hint","Tente outro nome, categoria ou página.",Style.Size.Detail,Themes.TextDim)
     hint.Size = UDim2.new(1,-24,0,18)
     hint.Position = UDim2.fromOffset(12,38)
     hint.TextXAlignment = Enum.TextXAlignment.Center
     local clear = Instance.new("TextButton")
     clear.Name = "Clear"
-    clear.Text = "Limpar filtro"
+    clear.Text = "Limpar busca"
     clear.Font = Style.Font.Control
     clear.TextSize = Style.Size.Body
     clear.TextColor3 = Themes.White

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.9.4", Alive = true, Initializing = true,
+    Version = "2.10.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3809,7 +3809,7 @@ function VoidLib:CreateWindow()
     filter.BackgroundColor3 = Themes.Element
     filter.TextColor3 = Themes.Text
     filter.PlaceholderColor3 = Themes.TextDim
-    filter.PlaceholderText = "Filtrar nesta aba"
+    filter.PlaceholderText = "Buscar no Hub"
     filter.Text = ""
     filter.ClipsDescendants = true
     filter.TextTruncate = Enum.TextTruncate.AtEnd
@@ -3846,17 +3846,17 @@ function VoidLib:CreateWindow()
     empty.Visible = false
     revealRow(empty,5)
     empty.ZIndex = 5
-    local emptyTitle = label(empty,"Title","Nenhum grupo encontrado",Style.Size.Control,Themes.Text)
+    local emptyTitle = label(empty,"Title","Nenhum resultado",Style.Size.Control,Themes.Text)
     emptyTitle.Size = UDim2.new(1,-24,0,20)
     emptyTitle.Position = UDim2.fromOffset(12,15)
     emptyTitle.TextXAlignment = Enum.TextXAlignment.Center
-    local hint = label(empty,"Hint","Tente outro termo ou volte a ver todos os grupos desta aba.",Style.Size.Detail,Themes.TextDim)
+    local hint = label(empty,"Hint","Tente outro nome, categoria ou página.",Style.Size.Detail,Themes.TextDim)
     hint.Size = UDim2.new(1,-24,0,18)
     hint.Position = UDim2.fromOffset(12,38)
     hint.TextXAlignment = Enum.TextXAlignment.Center
     local clear = Instance.new("TextButton")
     clear.Name = "Clear"
-    clear.Text = "Limpar filtro"
+    clear.Text = "Limpar busca"
     clear.Font = Style.Font.Control
     clear.TextSize = Style.Size.Body
     clear.TextColor3 = Themes.White
@@ -5066,41 +5066,213 @@ THE SOFTWARE.
         return (value:lower():gsub(utf8.charpattern,accents))
     end
 
-    local function applyFilter()
-        local tab = Window.Active
-        if not tab then return end
-        local query = normalize(filter.Text):match("^%s*(.-)%s*$")
-        local found = 0
-        for _,group in ipairs(tab.Groups) do
-            local visible = query == "" or normalize(group.Name):find(query,1,true) ~= nil
-            if not visible then
-                local items = group:GetDescendants()
-                for _,dialog in ipairs(tab.Details[group]) do
-                    for _,child in ipairs(dialog:GetDescendants()) do table.insert(items,child) end
+    local Search = {}
+    do
+        local results = Instance.new("ScrollingFrame")
+        results.Name = "Results"
+        results.Position = UDim2.fromOffset(0,36)
+        results.Size = UDim2.new(1,0,1,-36)
+        results.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        results.BorderSizePixel = 0
+        results.ScrollBarThickness = 4
+        Style.paint(results,"ScrollBarImageColor3","Accent")
+        results.Visible = false
+        results.Parent = Main
+        empty.Parent = results
+        local exit = Instance.new("TextButton")
+        exit.Name = "ExitSearch"
+        exit.Text = "×"
+        exit.Size = UDim2.fromOffset(24,24)
+        exit.Position = UDim2.new(1,-64,0,6)
+        exit.Font = Style.Font.Control
+        exit.TextSize = 17
+        Style.paint(exit,"TextColor3","Text")
+        exit.BackgroundTransparency = 1
+        exit.Visible = false
+        exit.Parent = Main
+        local entries,hits = {},{}
+        local aliases = {
+            TP="teleporte teleport", Voo="voar fly", AutoShot="disparo automatico",
+            ["Anti-AFK"]="inatividade", ["Auto Click"]="clique automatico",
+            Desempenho="performance fps", ["Aparência"]="cores",
+            ["Minimapa (Radar)"]="mapa",
+        }
+        local function clean(text)
+            return (normalize(text):gsub("[^a-z0-9]+"," "):match("^%s*(.-)%s*$"))
+        end
+        local function words(root)
+            local parts = {}
+            for _,node in ipairs(root:GetDescendants()) do
+                if node:IsA("TextLabel") or node:IsA("TextButton") then
+                    table.insert(parts,node.Text)
+                    if originalLabels[node] then table.insert(parts,originalLabels[node]) end
                 end
-                for _,item in ipairs(items) do
-                    if (item:IsA("TextLabel") or item:IsA("TextButton")) and
-                        (normalize(item.Text):find(query,1,true) or
-                        (originalLabels[item] and normalize(originalLabels[item]):find(query,1,true))) then
-                        visible = true
-                        break
+            end
+            return clean(table.concat(parts," "))
+        end
+        function Search.register(tab,group,title,container,fit)
+            local page = label(group,"Origin",tab.Btn.Name,Style.Size.Detail,Themes.TextDim)
+            page.TextXAlignment = Enum.TextXAlignment.Right
+            page.Position = UDim2.new(1,-104,0,0)
+            page.Size = UDim2.fromOffset(94,Style.Gap.Header)
+            page.Visible = false
+            local entry = {group=group,tab=tab,page=page,container=container,fit=fit,
+                name=clean(title.Text),order=#entries+1,rows={},dialogs={}}
+            table.insert(entries,entry)
+            return entry
+        end
+        local function index(entry)
+            if entry.fields then return end
+            local group = entry.group
+            local fields = {entry.name,group.Name,aliases[group.Name] or ""}
+            for _,detail in ipairs(entry.tab.Details[group]) do
+                if not entry.dialogs[detail] then table.insert(fields,words(detail)) end
+            end
+            entry.category = clean(table.concat(fields," "))
+            entry.fields = clean(entry.page.Text.." "..entry.category)
+            for _,row in ipairs(entry.container:GetChildren()) do
+                if row:IsA("Frame") then
+                    local text = words(row)
+                    for dialog,parent in pairs(entry.dialogs) do
+                        if parent==row then text = text.." "..words(dialog) end
+                    end
+                    table.insert(entry.rows,{node=row,text=text})
+                end
+            end
+        end
+        local function matches(text,terms)
+            for _,term in ipairs(terms) do
+                if not text:find(term,1,true) then return false end
+            end
+            return true
+        end
+        -- One substitution, insertion, deletion or adjacent transposition.
+        local function closeWord(a,b)
+            if math.abs(#a-#b)>1 then return false end
+            if #a>#b then a,b=b,a end
+            local i=1
+            while i<=#a and a:byte(i)==b:byte(i) do i+=1 end
+            if #a<#b then return a:sub(i)==b:sub(i+1) end
+            return a:sub(i+1)==b:sub(i+1) or
+                (a:byte(i)==b:byte(i+1) and a:byte(i+1)==b:byte(i) and a:sub(i+2)==b:sub(i+2))
+        end
+        local function near(text,term)
+            for word in text:gmatch("%S+") do
+                if closeWord(word,term) then return true end
+            end
+            return false
+        end
+        function Search.layout()
+            local y = 8
+            for _,entry in ipairs(hits) do
+                local group = entry.group
+                group.Position = UDim2.fromOffset(10,y)
+                group.Size = UDim2.new(1,-22,0,group.Size.Y.Offset)
+                y += group.Size.Y.Offset+6
+            end
+            results.CanvasSize = UDim2.fromOffset(0,y)
+        end
+        local scroll = {}
+        local function restore()
+            local previous = hits
+            hits = {}
+            for _,entry in ipairs(previous) do
+                entry.page.Visible = false
+                entry.group.Parent = entry.tab.Page
+                for _,row in ipairs(entry.rows) do row.node.Visible = row.visible end
+                entry.fit()
+            end
+        end
+        function Search.close()
+            if not results.Visible then return end
+            Parts.stopInteraction()
+            Drawer.close()
+            showDialog(nil)
+            results.Visible,exit.Visible = false,false
+            empty.Visible = false
+            restore()
+            for tab,position in pairs(scroll) do
+                tab.Layout()
+                tab.Page.CanvasPosition = position
+            end
+            table.clear(scroll)
+            TabContainer.Visible,Pages.Visible,SnowContainer.Visible = true,true,true
+            filter.Size = UDim2.fromOffset(124,24)
+            if filter:IsFocused() then filter:ReleaseFocus() end
+            filter.Text = ""
+        end
+        local function update()
+            local raw = filter.Text
+            if not results.Visible and raw=="" and not filter:IsFocused() then return end
+            if not Main.Visible then return end
+            Parts.stopInteraction()
+            Drawer.close()
+            showDialog(nil)
+            ContextMenuFrame.Visible = false
+            if not results.Visible then
+                for _,tab in ipairs(Window.Tabs) do scroll[tab] = tab.Page.CanvasPosition end
+            end
+            TabContainer.Visible,Pages.Visible,SnowContainer.Visible = false,false,false
+            results.Visible,exit.Visible = true,true
+            filter.Size = UDim2.fromOffset(100,24)
+            restore()
+            local query = clean(raw)
+            local terms = {}
+            for term in query:gmatch("%S+") do table.insert(terms,term) end
+            local compact = query:gsub(" ","")
+            if query~="" then
+                for _,entry in ipairs(entries) do
+                    index(entry)
+                    local exact = entry.name:gsub(" ","")==compact or clean(entry.page.Text)==query
+                    local whole = exact or matches(entry.fields,terms) or entry.category:gsub(" ",""):find(compact,1,true)
+                    local found = false
+                    for _,row in ipairs(entry.rows) do
+                        row.visible = row.node.Visible
+                        row.show = row.visible and (whole or matches(entry.fields.." "..row.text,terms))
+                        found = found or row.show
+                    end
+                    if found or whole then
+                        entry.rank = exact and 1 or entry.name:find(query,1,true)==1 and 2 or whole and 3 or 4
+                        table.insert(hits,entry)
                     end
                 end
             end
-            if not visible and group.Visible then
-                Drawer.close(group)
-                for _,dialog in ipairs(tab.Details[group]) do
-                    if dialog.Parent==ScreenGui then dialog.Visible=false end
+            -- Preserve precise short queries such as TP and only relax an empty result.
+            if #hits==0 and #terms==1 and #query>=5 and #query<=32 then
+                for _,entry in ipairs(entries) do
+                    local whole = near(entry.fields,query)
+                    local found = false
+                    for _,row in ipairs(entry.rows) do
+                        row.show = row.visible and (whole or near(row.text,query))
+                        found = found or row.show
+                    end
+                    if found then
+                        entry.rank = whole and 5 or 6
+                        table.insert(hits,entry)
+                    end
                 end
             end
-            group.Visible = visible
-            if visible then found = found+1 end
+            table.sort(hits,function(a,b)
+                if a.rank==b.rank then return a.order<b.order end
+                return a.rank<b.rank
+            end)
+            for _,entry in ipairs(hits) do
+                entry.group.Parent = results
+                entry.page.Visible = true
+                for _,row in ipairs(entry.rows) do row.node.Visible = row.show end
+                entry.fit()
+            end
+            Search.layout()
+            results.CanvasPosition = Vector2.new(0,0)
+            empty.Visible = #hits==0 and raw:find("%S")~=nil
         end
-        tab.Layout()
-        empty.Visible = found == 0
-        tab.Page.CanvasPosition = Vector2.new(0,0)
+        function Search.owns(group) return group.Parent==results end
+        Runtime:Connect(exit.MouseButton1Click,Search.close)
+        Runtime:Connect(filter.Focused,function() if not results.Visible then update() end end)
+        Runtime:Connect(filter.FocusLost,function() if not filter.Text:find("%S") then Search.close() end end)
+        Runtime:Connect(filter:GetPropertyChangedSignal("Text"),update)
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),function() if not Main.Visible then Search.close() end end)
     end
-    Runtime:Connect(filter:GetPropertyChangedSignal("Text"), applyFilter)
 
     -- O tamanho real de UIListLayout pode mudar depois da criação dos itens.
     local function watchList(list, layout)
@@ -5338,7 +5510,7 @@ THE SOFTWARE.
             local gap = Style.Gap.Section
             local sides = {}
             for _,group in ipairs(TabObj.Groups) do
-                if group.Visible then sides[TabObj.Columns[group]] = true end
+                if group.Visible and not Search.owns(group) then sides[TabObj.Columns[group]] = true end
             end
             local split = sides[1] and sides[2]
             local left,rightInset = 2,10
@@ -5346,7 +5518,7 @@ THE SOFTWARE.
             local halfOffset = (margins+gap)/2
             local nextY = {2,2}
             for _,group in ipairs(TabObj.Groups) do
-                if group.Visible then
+                if group.Visible and not Search.owns(group) then
                     local column = split and TabObj.Columns[group] or 1
                     local right = column==2
                     group.Position = UDim2.new(right and 0.5 or 0,right and left+gap-halfOffset or left,0,nextY[column])
@@ -5381,8 +5553,8 @@ THE SOFTWARE.
                     TweenService:Create(t.Line,Style.Motion,{Size=UDim2.new(1,18,0,1)}):Play()
                 end
             end
-            filter.Text = ""
-            applyFilter()
+            Search.close()
+            TabObj.Layout()
             if ready and previous and previous~=TabObj then
                 settle(TabPage)
                 local dx = table.find(Window.Tabs,previous)<table.find(Window.Tabs,TabObj) and 12 or -12
@@ -5410,7 +5582,7 @@ THE SOFTWARE.
                 TabObj.Details[GroupFrame] = {}
                 TabObj.Columns[GroupFrame] = column or 1
                 table.insert(TabObj.Groups,GroupFrame)
-                if Window.Active == TabObj then applyFilter() else TabObj.Layout() end
+                TabObj.Layout()
             end
             local GC = Instance.new("UICorner"); GC.CornerRadius = UDim.new(0,Style.Radius.Panel); GC.Parent = GroupFrame
             
@@ -5435,7 +5607,7 @@ THE SOFTWARE.
             
             local function fitGroup()
                 local newHeight = GLayout.AbsoluteContentSize.Y
-                if owner then
+                if owner or Search.owns(GroupFrame) then
                     newHeight = 0
                     for _,row in ipairs(Container:GetChildren()) do
                         if row:IsA("Frame") and row.Visible then
@@ -5446,10 +5618,11 @@ THE SOFTWARE.
                 Container.Size = UDim2.new(1, -2*Style.Gap.Inset, 0, newHeight)
                 local width = GroupFrame.Size.X
                 GroupFrame.Size = UDim2.new(width.Scale,width.Offset,0,newHeight + Style.Gap.Header + Style.Gap.Inset)
-                if not owner then TabObj.Layout() end
+                if Search.owns(GroupFrame) then Search.layout() elseif not owner then TabObj.Layout() end
             end
             if not owner then Runtime:Connect(GLayout:GetPropertyChangedSignal("AbsoluteContentSize"),fitGroup) end
 
+            local entry = not owner and Search.register(TabObj,GroupFrame,GTitle,Container,fitGroup)
             local GroupObj = {ConfigPrefix=owner and owner.frame.Name or text}
             function GroupObj:Lists(heading)
                 return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle})
@@ -5461,6 +5634,7 @@ THE SOFTWARE.
                 EFrame.Size = UDim2.new(1, 0, 0, 30)
                 EFrame.BackgroundTransparency = 1
                 EFrame.Parent = Container
+                if entry then entry.last = EFrame end
                 if owner then
                     Runtime:Connect(EFrame:GetPropertyChangedSignal("Size"),fitGroup)
                     fitGroup()
@@ -5476,6 +5650,7 @@ THE SOFTWARE.
             local function CreateSubWindow(titleText)
                 local SubWindowFrame = Instance.new("Frame")
                 SubWindowFrame.Name = "SubHub_" .. titleText:gsub("%s+", "")
+                if entry then entry.dialogs[SubWindowFrame] = entry.last end
                 table.insert(dialogs, SubWindowFrame)
                 table.insert(TabObj.Details[GroupFrame], SubWindowFrame)
                 center(SubWindowFrame,414,352)
