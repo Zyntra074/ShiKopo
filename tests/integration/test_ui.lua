@@ -195,6 +195,20 @@ local function runUI(setup)
         assert(count==groups[i],"Categorias em "..name..": "..count)
         for j=1,i-1 do assert(not visible(pages[j]),"A página anterior continua visível") end
     end
+    local function checkJoin(shell,side)
+        local left=side==-1
+        for _,frame in ipairs({main,main.Header}) do
+            local corner=frame:FindFirstChildOfClass("UICorner")
+            assert(corner.TopLeftRadius.Offset==(left and 0 or 10))
+            assert(corner.TopRightRadius.Offset==(side==1 and 0 or 10))
+        end
+        if not shell then return end
+        local corner=shell:FindFirstChildOfClass("UICorner")
+        assert(corner.TopLeftRadius.Offset==(left and 10 or 0))
+        assert(corner.TopRightRadius.Offset==(left and 0 or 10))
+        assert(corner.BottomLeftRadius==corner.TopLeftRadius and corner.BottomRightRadius==corner.TopRightRadius)
+        assert(shell.Content.BackgroundTransparency==1 and shell.Content.Position.Y.Offset==6)
+    end
     print("[PASS] Cinco abas e 19 categorias")
     do
         trigger(main,"Combate")
@@ -212,6 +226,7 @@ local function runUI(setup)
         assert(visible(drawer["Lists_Aimbot Principal"]) and not visible(drawer.Lists_Hitbox))
         tickUI(0.2)
         assert(visible(drawer.Lists_Hitbox) and drawer.Size.Y.Offset<height)
+        checkJoin(drawer.Lists_Hitbox,-1)
         click(a)
         click(c)
         tickUI()
@@ -219,6 +234,7 @@ local function runUI(setup)
         click(b)
         trigger(main,"Configs")
         tickUI()
+        checkJoin(nil,nil)
         assert(not visible(drawer) and not pages[5]:FindFirstChild("Eye",true))
         print("[PASS] Altura, troca de extensão, clique rápido e troca de aba durante a animação")
     end
@@ -458,6 +474,9 @@ local function runUI(setup)
         local eyes=matching(page,function(o) return o.Name=="Eye" end)
         assert(#eyes==(i==1 and 3 or i==2 and 1 or 0))
         for _,eye in ipairs(eyes) do
+            local pupil=eye.EyeFill.Iris.Pupil
+            assert(pupil.BackgroundColor3.R==1 and pupil.BackgroundColor3.G==1 and pupil.BackgroundColor3.B==1)
+            assert(eye.Size.X.Offset==26 and eye.Size.Y.Offset==22)
             eye.MouseEnter:Fire()
             assert(eye.BackgroundTransparency<1)
             eye.MouseLeave:Fire()
@@ -936,6 +955,7 @@ local function runUI(setup)
         moveHandle(main.MainTopDragBar,-10000)
         click(pages[2].TP.Eye)
         local drawer=gui.Drawer
+        checkJoin(drawer.Lists_TP,1)
         assert(drawer.Position.X.Offset==main.Position.X.Offset+main.Size.X.Offset)
         moveHandle(main.MainTopDragBar,10000)
         assert(drawer.Position.X.Offset==main.Position.X.Offset+main.Size.X.Offset)
@@ -943,6 +963,8 @@ local function runUI(setup)
         inside(drawer)
         click(bar.Menu)
         assert(not drawer.Visible)
+        checkJoin(nil,nil)
+        print("[PASS] Cantos externos de 10 px e encaixe reversível à direita e à esquerda")
         click(bar.Menu)
         trigger(main,"Configs")
         print("[PASS] Extensão à direita acompanha arraste e fecha ao minimizar")

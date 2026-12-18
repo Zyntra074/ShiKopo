@@ -215,15 +215,13 @@
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
-        local pupil
-        for index,p in ipairs(icons[name] or icons.Local) do
+        for _,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
             part.Position = UDim2.fromOffset(p[1],p[2])
             part.Size = UDim2.fromOffset(p[3],p[4])
             part.Rotation = p[6] or 0
-            if name=="Visual" and index==5 then pupil=part end
         end
-        return icon,pupil
+        return icon
     end
 
     function Window:Tab(name)
@@ -347,7 +345,7 @@
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
             GroupFrame.Name = text
             if owner then
-                Drawer.attach(owner.frame,owner.title,GroupFrame,drawIcon)
+                Drawer.attach(owner.frame,owner.title,GroupFrame)
                 table.insert(TabObj.Details[owner.frame],GroupFrame)
             else
                 GroupFrame.Parent = TabPage

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.9.0", Alive = true, Initializing = true,
+    Version = "2.9.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -4755,6 +4755,23 @@ function VoidLib:CreateWindow()
         scale.Scale = 1
         scale.Parent = mask
         local current,wanted,tween,connection
+        local round = MainCorner.CornerRadius
+        local square = UDim.new(0,0)
+        local headerCorner = Header:FindFirstChildOfClass("UICorner")
+        local function join(side,shell)
+            -- Only the upper corner facing the drawer is covered on the HUD.
+            for _,corner in ipairs({MainCorner,headerCorner}) do
+                corner.TopLeftRadius = side==-1 and square or round
+                corner.TopRightRadius = side==1 and square or round
+            end
+            if shell then
+                local corner = shell:FindFirstChildOfClass("UICorner")
+                corner.TopLeftRadius = side==-1 and round or square
+                corner.BottomLeftRadius = corner.TopLeftRadius
+                corner.TopRightRadius = side==1 and round or square
+                corner.BottomRightRadius = corner.TopRightRadius
+            end
+        end
         local slideIn = TweenInfo.new(0.21,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
         local slideOut = TweenInfo.new(0.14,Enum.EasingStyle.Cubic,Enum.EasingDirection.In)
 
@@ -4766,7 +4783,7 @@ function VoidLib:CreateWindow()
             mask.Position = Main.Position + UDim2.fromOffset(x*k,0)
             local height = current.body.Size.Y.Offset+12
             mask.Size = UDim2.fromOffset(width,math.min(height,Main.Size.Y.Offset))
-            current.scroll.CanvasSize = UDim2.fromOffset(0,height)
+            current.scroll.CanvasSize = UDim2.fromOffset(0,height-12)
         end
         Runtime:Connect(Main:GetPropertyChangedSignal("Position"),layout)
         Runtime:Connect(Main:GetPropertyChangedSignal("Size"),layout)
@@ -4782,8 +4799,8 @@ function VoidLib:CreateWindow()
             local active = item==wanted
             Style.paint(item.eye,"BackgroundColor3",active and not item.hover and "Selected" or "Background")
             TweenService:Create(item.eye,Style.Motion,{BackgroundTransparency=item.hover and 0.18 or active and 0 or 1}):Play()
-            for _,part in ipairs(item.icon:GetChildren()) do
-                Style.paint(part,"BackgroundColor3",part==item.pupil and "White" or active and "Accent" or "TextDim")
+            for _,part in ipairs(item.lids) do
+                Style.paint(part,"BackgroundColor3",active and "Accent" or "TextDim")
             end
         end
         local function request(nextItem,immediate)
@@ -4793,11 +4810,11 @@ function VoidLib:CreateWindow()
             if wanted then paint(wanted) end
             stop()
             local function swap()
-                if current then current.scroll.Visible=false end
+                if current then current.shell.Visible=false end
                 current = wanted
                 mask.Visible = current~=nil
                 if not current then
-                    if desk.side then desk.side=nil; reflow() end
+                    if desk.side then join(nil); desk.side=nil; reflow() end
                     return
                 end
                 if not desk.side then
@@ -4808,17 +4825,18 @@ function VoidLib:CreateWindow()
                     desk.side = (left>=width*desktopScale.Scale or left>=right) and -1 or 1
                     reflow()
                 end
+                join(desk.side,current.shell)
                 layout()
-                current.scroll.Position = UDim2.new(-desk.side,0,0,0)
-                current.scroll.Visible = true
-                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+                current.shell.Position = UDim2.new(-desk.side,0,0,0)
+                current.shell.Visible = true
+                tween = TweenService:Create(current.shell,slideIn,{Position=UDim2.fromOffset(0,0)})
                 tween:Play()
             end
             if not current or immediate then swap(); return end
             if wanted==current then
-                tween = TweenService:Create(current.scroll,slideIn,{Position=UDim2.fromOffset(0,0)})
+                tween = TweenService:Create(current.shell,slideIn,{Position=UDim2.fromOffset(0,0)})
             else
-                local outgoing = TweenService:Create(current.scroll,slideOut,{Position=UDim2.new(-desk.side,0,0,0)})
+                local outgoing = TweenService:Create(current.shell,slideOut,{Position=UDim2.new(-desk.side,0,0,0)})
                 tween = outgoing
                 connection = Runtime:Once(outgoing.Completed,function(state)
                     if tween==outgoing and state==Enum.PlaybackState.Completed then swap() end
@@ -4835,18 +4853,69 @@ function VoidLib:CreateWindow()
             if not Main.Visible then Drawer.close() end
         end)
 
-        function Drawer.attach(owner,title,body,drawIcon)
+        --[[
+Bootstrap Icons eye-fill — https://icons.getbootstrap.com/icons/eye-fill/
+The MIT License (MIT)
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+        ]]
+        -- Bootstrap Icons eye-fill, adapted to local 18 x 12 spans.
+        local function drawEye(button)
+            local icon = panel(button,"EyeFill",Themes.Background)
+            icon.BackgroundTransparency = 1
+            icon.Position = UDim2.fromOffset(4,5)
+            icon.Size = UDim2.fromOffset(18,12)
+            local lids = {}
+            for row,span in ipairs({6,10,12,14,16,18}) do
+                local band = panel(icon,"Lid",Themes.TextDim,1)
+                band.Position = UDim2.fromOffset((18-span)/2,row-1)
+                band.Size = UDim2.fromOffset(span,14-row*2)
+                table.insert(lids,band)
+            end
+            local iris = panel(icon,"Iris",Themes.Background,4)
+            iris.ZIndex = 2
+            iris.Position = UDim2.fromOffset(5,2)
+            iris.Size = UDim2.fromOffset(8,8)
+            local pupil = panel(iris,"Pupil",Themes.White,2)
+            pupil.Position = UDim2.fromOffset(2,2)
+            pupil.Size = UDim2.fromOffset(4,4)
+            return lids
+        end
+
+        function Drawer.attach(owner,title,body)
+            -- UICorner belongs to the sliding shell. Keep scrolling inside its rim.
+            local shell = panel(mask,"Lists_"..owner.Name,Themes.Sidebar,0)
+            shell.Visible = false
+            shell.Size = UDim2.new(1,0,1,0)
             local scroll = Instance.new("ScrollingFrame")
-            scroll.Name = "Lists_"..owner.Name
-            scroll.Visible = false
-            scroll.Size = UDim2.new(1,0,1,0)
-            scroll.BackgroundColor3 = Themes.Sidebar
+            scroll.Name = "Content"
+            scroll.Position = UDim2.fromOffset(0,6)
+            scroll.Size = UDim2.new(1,0,1,-12)
+            scroll.BackgroundTransparency = 1
             scroll.BorderSizePixel = 0
             scroll.ScrollBarThickness = 3
             Style.paint(scroll,"ScrollBarImageColor3","Accent")
-            scroll.Parent = mask
+            scroll.Parent = shell
             body.Parent = scroll
-            body.Position = UDim2.fromOffset(6,6)
+            body.Position = UDim2.fromOffset(6,0)
             body.Size = UDim2.new(1,-12,0,Style.Gap.Header+Style.Gap.Inset)
             local eye = Instance.new("TextButton")
             eye.Name = "Eye"
@@ -4864,9 +4933,7 @@ function VoidLib:CreateWindow()
             end
             Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
             align()
-            local icon,pupil = drawIcon(eye,"Visual")
-            icon.Position = UDim2.fromOffset(4,2)
-            local item = {owner=owner,body=body,scroll=scroll,eye=eye,icon=icon,pupil=pupil}
+            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,lids=drawEye(eye)}
             paint(item)
             Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
                 if current==item then layout() end
@@ -5098,15 +5165,13 @@ function VoidLib:CreateWindow()
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
-        local pupil
-        for index,p in ipairs(icons[name] or icons.Local) do
+        for _,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
             part.Position = UDim2.fromOffset(p[1],p[2])
             part.Size = UDim2.fromOffset(p[3],p[4])
             part.Rotation = p[6] or 0
-            if name=="Visual" and index==5 then pupil=part end
         end
-        return icon,pupil
+        return icon
     end
 
     function Window:Tab(name)
@@ -5230,7 +5295,7 @@ function VoidLib:CreateWindow()
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
             GroupFrame.Name = text
             if owner then
-                Drawer.attach(owner.frame,owner.title,GroupFrame,drawIcon)
+                Drawer.attach(owner.frame,owner.title,GroupFrame)
                 table.insert(TabObj.Details[owner.frame],GroupFrame)
             else
                 GroupFrame.Parent = TabPage

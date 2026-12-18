@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.1
+
+- O olho das quatro extensões usa uma adaptação local de [Eye Fill](https://icons.getbootstrap.com/icons/eye-fill/) com pupila branca. A área de clique permanece em 26 × 22 px.
+- A extensão encaixa sem fresta no cabeçalho e arredonda apenas os dois cantos externos. Ao recolher, o HUD recupera o canto original.
+
 ## 2.9.0
 
 - O olho junto de TP, Aimbot, Hitbox e AutoShot abre uma extensão animada para as listas. O painel acompanha o arraste, cresce com as opções e respeita as bordas. Tema e perfil permanecem em Configs.

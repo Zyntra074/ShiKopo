@@ -1,4 +1,4 @@
-# ShiKopo 2.9.0
+# ShiKopo 2.9.1
 
 ## Interface para desktop
 
@@ -18,7 +18,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser removidos clicando no campo e pressionando Esc ou Backspace. O traço indica que a ação está sem tecla. Use Backspace se Esc também abrir o menu do Roblox. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.9.0-drawer/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.9.1-drawer/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
