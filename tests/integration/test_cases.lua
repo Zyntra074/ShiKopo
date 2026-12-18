@@ -510,7 +510,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.7.7" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.7.8" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

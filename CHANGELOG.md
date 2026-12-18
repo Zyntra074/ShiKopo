@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.8
+
+- O player continua em 100% durante a abertura e passa para 15% em 0,35 s quando o painel aparece.
+
 ## 2.7.7
 
 - Cada execução começa com o player em 100%. Ao aparecer o painel, o volume diminui para 65% em 0,35 s.

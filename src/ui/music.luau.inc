@@ -67,7 +67,7 @@ do
     end
 
     function Music:finishIntro()
-        self.volume = 65
+        self.volume = 15
         self.refresh()
         if self.sound then
             self.fade = TweenService:Create(self.sound,TweenInfo.new(0.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Volume=self.volume/100})
