@@ -112,7 +112,7 @@ local function runUI(setup)
     end
     press("RightShift")
     local bar=gui.TopBar
-    assert(not main.Visible and not bar.Visible)
+    assert(not main.Visible and not bar.Visible and not gui.PerformanceMeter.Visible)
     local card=assert(gui:FindFirstChild("Loading"))
     assert(not gui:FindFirstChild("WelcomeOverlay") and card.Brand.Ink and main.Header.Brand.Ink)
     local progress=card.Track.Progress
@@ -765,6 +765,45 @@ local function runUI(setup)
     end
     gui.AbsoluteSize=Vector2.new(1919,1079)
     topInset(368,1919)
+    do
+        local meter=gui.PerformanceMeter
+        assert(visible(meter) and meter.Position.X.Offset==374 and meter.Size.Y.Offset==26)
+        distinct(meter,bar)
+        local seconds,calls=nil,0
+        local player=game:GetService("Players").LocalPlayer
+        local original=player.GetNetworkPing
+        function player:GetNetworkPing()
+            calls+=1
+            if not seconds then error("offline") end
+            return seconds
+        end
+        local function sample(dt) game:GetService("RunService").RenderStepped:Fire(dt) end
+        local function color(node)
+            local c=node.TextColor3
+            return math.round(c.R*255)
+        end
+        sample(1)
+        assert(meter.Ping.Text=="PING —")
+        for _,case in ipairs({{29,0,255,94},{30,49,255,94},{59,50,255,255},{60,99,94,255},{61,100,94,255},{120,149,94,255},{144,150,94,255}}) do
+            local hz,ms=case[1],case[2]
+            seconds=ms/1000
+            local prev=calls
+            for i=1,math.ceil(hz/4)+1 do sample(1/hz) end
+            assert(calls==prev+1 and meter.FPS.Text=="FPS "..hz and meter.Ping.Text=="PING "..ms.." ms")
+            assert(color(meter.FPS)==case[3] and color(meter.Ping)==case[4])
+            assert(math.round(meter.FPS.TextColor3.G*255)==(hz<30 and 101 or hz<60 and 163 or 232))
+            assert(math.round(meter.Ping.TextColor3.G*255)==(ms<50 and 232 or ms<100 and 220 or ms<150 and 163 or 101))
+            sample(1)
+        end
+        seconds=0/0
+        sample(3)
+        assert(meter.FPS.Text=="FPS 0" and meter.Ping.Text=="PING —")
+        player.GetNetworkPing=original
+        click(bar.Menu)
+        assert(visible(meter) and not main.Visible)
+        click(bar.Menu)
+        print("[PASS] FPS e ping, limites de cores, leitura ausente e HUD minimizado")
+    end
     assert(main.Position.X.Offset==1919-456-16 and main.Size.Y.Offset==700)
     for _,name in ipairs(tabs) do
         trigger(main,name)
@@ -778,7 +817,11 @@ local function runUI(setup)
     gui.AbsoluteSize=Vector2.new(1280,720)
     topInset(368,1280)
     assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==591)
+    topInset(530,740)
+    assert(gui.PerformanceMeter.Position.Y.Offset>=58)
+    distinct(gui.PerformanceMeter,bar)
     topInset(620,1280)
+    distinct(gui.PerformanceMeter,bar)
     assert(bar.Position.X.Offset>=626 and bar.Position.Y.Offset==10)
     topInset(1200,1280)
     assert(bar.Position.Y.Offset>=58 and main.Position.Y.Offset>=bar.Position.Y.Offset+30)
@@ -1061,6 +1104,8 @@ local function runUI(setup)
         local x,y,w,h=rect(main)
         assert(x>=0 and y>=0 and x+w*scale<=size[1] and y+h*scale<=size[2])
         inside(bar)
+        inside(gui.PerformanceMeter)
+        distinct(gui.PerformanceMeter,bar)
         inside(music)
         assert(y>=bar.Position.Y.Offset+bar.Size.Y.Offset)
         for _,button in ipairs(bar:GetChildren()) do

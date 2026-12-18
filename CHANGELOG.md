@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.1
+
+- Contador compacto de FPS e ping com cores independentes, atualização durante o jogo e posicionamento conforme o espaço livre da barra superior.
+
 ## 2.10.0
 
 - Busca global pelo cabeçalho ou pela lupa. A navegação dá lugar a uma área preta com resultados interativos identificados pela categoria e página.

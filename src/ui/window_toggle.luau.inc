@@ -11,6 +11,50 @@
         menu(not Main.Visible)
     end
     Runtime:Connect(minimize.MouseButton1Click,function() menu(false) end)
+    -- Read rendered frame intervals, independently of the simulation and HUD profile.
+    local meter = panel(ScreenGui,"PerformanceMeter",Color3.fromRGB(20,24,40),13)
+    meter.Size = UDim2.fromOffset(178,26)
+    meter.BackgroundTransparency = 0.06
+    meter.ZIndex = 100
+    meter.Visible = false
+    do
+        local green = Color3.fromRGB(94,232,159)
+        local yellow = Color3.fromRGB(255,220,93)
+        local orange = Color3.fromRGB(255,163,77)
+        local red = Color3.fromRGB(255,101,111)
+        local idle = Color3.fromRGB(184,193,212)
+        local function field(name,text,x,width)
+            local item = label(meter,name,text,Style.Size.Detail,idle)
+            item.Position = UDim2.fromOffset(x,0)
+            item.Size = UDim2.fromOffset(width,26)
+            item.TextXAlignment = Enum.TextXAlignment.Center
+            return item
+        end
+        local fps = field("FPS","FPS —",6,68)
+        field("Dot","•",74,10)
+        local ping = field("Ping","PING —",84,90)
+        local elapsed,frames = 0,0
+        local function latency() return Players.LocalPlayer:GetNetworkPing() end
+        Runtime:Connect(RunService.RenderStepped,function(dt)
+            if not meter.Visible or not (dt>0 and dt<math.huge) then return end
+            elapsed += dt
+            frames += 1
+            if elapsed<0.25 then return end
+            local rate = math.round(frames/elapsed)
+            elapsed,frames = 0,0
+            fps.Text = "FPS "..rate
+            fps.TextColor3 = rate>=60 and green or rate>=30 and orange or red
+            local ok,seconds = pcall(latency)
+            if ok and type(seconds)=="number" and seconds>=0 and seconds<math.huge then
+                local ms = math.round(seconds*1000)
+                ping.Text = "PING "..(ms>9999 and "9999+" or tostring(ms)).." ms"
+                ping.TextColor3 = ms<50 and green or ms<100 and yellow or ms<150 and orange or red
+            else
+                ping.Text,ping.TextColor3 = "PING —",idle
+            end
+        end)
+    end
+
     local function resizeWindow()
         desk.stop()
         stopFavorites()
@@ -29,6 +73,18 @@
         end
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         desk.bar.Position = UDim2.fromOffset(math.floor(math.clamp((width-barWidth)/2,left,math.max(left,right-barWidth))),y)
+        local bx = desk.bar.Position.X.Offset
+        local mw = meter.Size.X.Offset
+        local x,top = left,y+2
+        if left+mw+8>bx then
+            if bx+barWidth+8+mw<=right then
+                x = bx+barWidth+8
+            else
+                x,top = 6,math.max(y+34,area and area.Max.Y+4 or 0)
+            end
+        end
+        meter.Position = UDim2.fromOffset(x,top)
+        desk.top = math.max(desk.top,top+meter.Size.Y.Offset+6)
         reflow()
         desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
@@ -39,6 +95,9 @@
     do
         local bar = panel(ScreenGui,"TopBar",Themes.Sidebar,12)
         desk.bar = bar
+        Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
+            meter.Visible = bar.Visible
+        end)
         bar.Visible = false
         pop(bar,0.93)
         bar.Active = true
