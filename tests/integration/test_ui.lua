@@ -21,8 +21,8 @@ local function runUI(setup)
                 obj.DidLoop=MockRoblox.createSignal()
                 function obj:Play()
                     assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
-                    assert(self.TimePosition==8)
-                    assert(self.Volume==1 and self.SoundId=="rbxassetid://126967842691483")
+                    assert(self.TimePosition==13)
+                    assert(self.Volume==0.1 and self.SoundId=="rbxassetid://126967842691483")
                     self.IsPlaying,self.IsLoaded=true,true
                 end
                 function obj:Pause() self.IsPlaying=false end
@@ -111,34 +111,46 @@ local function runUI(setup)
     assert(not gui:FindFirstChild("WelcomeOverlay") and card.Brand.Ink and main.Header.Brand.Ink)
     local progress=card.Track.Progress
     local last=0
-    for _,name in ipairs({"Combate","User","Visual","Local","Configs"}) do
-        assert(MockRoblox.music.IsPlaying and MockRoblox.music.Volume==1)
-        assert(card.Stage.Text=="Organizando "..name,card.Stage.Text)
-        assert(progress.Size.X.Scale>last and progress.Size.X.Scale<1)
-        last=progress.Size.X.Scale
-        tickUI(8/60)
+    local stages={"Combate","User","Visual","Local","Configs"}
+    local seen=0
+    local rising=MockRoblox.music.Volume
+    assert(rising==0.1 and MockRoblox.music.IsPlaying)
+    for frame=1,90 do
+        assert(not main.Visible)
+        if progress.Size.X.Scale~=last and progress.Size.X.Scale<1 then
+            seen+=1
+            assert(card.Stage.Text=="Organizando "..stages[seen],card.Stage.Text)
+            assert(progress.Size.X.Scale>last)
+            last=progress.Size.X.Scale
+        end
+        tickUI(1/60)
+        local level=MockRoblox.music.Volume
+        assert(level>rising and level<=0.65)
+        assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
+        if frame==45 then assert(math.abs(level-0.375)<0.00001) end
+        rising=level
     end
-    assert(MockRoblox.music.Volume==1)
-    assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1 and not main.Visible)
+    assert(rising==0.65 and seen==5)
+    assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1)
     for _=1,60 do
         if main.Visible then break end
         tickUI(1/60)
     end
     assert(not gui:FindFirstChild("Loading") and bar.Visible)
     local previous=MockRoblox.music.Volume
-    assert(previous==1 and r.Jobs.MusicFade)
+    assert(previous==0.65 and r.Jobs.MusicFade)
     for frame=1,210 do
         tickUI(1/60)
         local level=MockRoblox.music.Volume
-        assert(level<previous and level>=0.15)
+        assert(level<previous and level>=0.10)
         assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
         assert(math.abs(gui.MusicPlayer.Volume.Fill.Size.X.Scale-level)<0.00001)
-        if frame==105 then assert(math.abs(level-0.575)<0.00001) end
+        if frame==105 then assert(math.abs(level-0.375)<0.00001) end
         previous=level
     end
     assert(not r.Jobs.MusicFade)
-    assert(MockRoblox.music.Volume==0.15 and gui.MusicPlayer.Level.Text=="15%")
-    print("[PASS] Volume progressivo de 100% a 15% em 3,5 s com indicador sincronizado")
+    assert(MockRoblox.music.Volume==0.10 and gui.MusicPlayer.Level.Text=="10%")
+    print("[PASS] Volume de 10% a 65% em 1,5 s e retorno a 10% em 3,5 s com indicador sincronizado")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
@@ -638,11 +650,11 @@ local function runUI(setup)
     local audio=assert(MockRoblox.music)
     local music=gui.MusicPlayer
     assert(music.Track.Text=="mono larp 333")
-    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.15)
+    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.10)
     audio.TimePosition=0
     audio.DidLoop:Fire()
-    assert(audio.TimePosition==8)
-    audio.TimePosition=12
+    assert(audio.TimePosition==13)
+    audio.TimePosition=21
     click(music.Playback)
     assert(not audio.IsPlaying and music.Playback.Text=="Retomar")
     for _=1,22 do click(music.Down) end
@@ -650,10 +662,10 @@ local function runUI(setup)
     for _=1,22 do click(music.Up) end
     assert(audio.Volume==1 and music.Level.Text=="100%")
     click(music.Playback)
-    assert(audio.IsPlaying and audio.TimePosition==12)
+    assert(audio.IsPlaying and audio.TimePosition==21)
     click(bar.Music)
     assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
-    print("[PASS] Música em 00:08 antes do HUD e no loop, pausa, retomada, limites de volume e fechamento")
+    print("[PASS] Música em 00:13 antes do HUD e no loop, pausa, retomada, limites de volume e fechamento")
     print("[PASS] Barra compacta, seis rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))

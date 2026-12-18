@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.11", Alive = true, Initializing = true,
+    Version = "2.7.12", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -305,8 +305,9 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 local Music = {
     soundId = "rbxassetid://126967842691483",
     title = "mono larp 333",
-    startSeconds = 8,
-    volume = 100, status = "Sem áudio", paused = false,
+    startSeconds = 13,
+    introDuration = 1.5,
+    volume = 10, status = "Sem áudio", paused = false,
 }
 do
     function Music:start()
@@ -355,8 +356,8 @@ do
         self.refresh()
     end
 
-    function Music:finishIntro()
-        local duration,target = 3.5,15
+    function Music:fadeTo(target,duration)
+        Runtime:SetJob("MusicFade",false)
         if not self.sound then
             self.volume = target
             self.refresh()
@@ -384,6 +385,7 @@ do
 
     Music.refresh = function() end
     Music:start()
+    if Music.sound then Music:fadeTo(65,Music.introDuration) end
 end
 -- [0] MOUSE UNLOCKER CORE (Aggressive Modal Fix)
 local MouseUnlocker = (function()
@@ -3467,6 +3469,9 @@ function VoidLib:CreateWindow()
             logo.Rotation = -6
             move(logo,0.24,{Rotation=0})
             local count = 0
+            -- Budget the five stages and the final card transition together.
+            local exitHold,exitMotion = 0.22,0.12
+            local step = Music.sound and math.max(0.12,(Music.introDuration-exitHold-exitMotion)/#tabs) or 0.12
             for i,tab in ipairs(tabs) do
                 tab.Layout()
                 for _,item in ipairs(tab.Page:GetDescendants()) do
@@ -3478,17 +3483,17 @@ function VoidLib:CreateWindow()
                 detail.Text = string.format("%d de %d abas  ·  %d controles",i,#tabs,count)
                 local fraction = i/(#tabs+1)
                 percent.Text = math.floor(fraction*100).."%"
-                move(fill,0.11,{Size=UDim2.new(fraction,0,1,0)})
-                task.wait(0.12)
+                move(fill,step-0.01,{Size=UDim2.new(fraction,0,1,0)})
+                task.wait(step)
             end
             stage.Text = "Interface pronta"
             detail.Text = "Right Shift  ·  abrir ou fechar"
             percent.Text = "100%"
             move(fill,0.12,{Size=UDim2.new(1,0,1,0)})
-            task.wait(0.22)
-            place(-10,0.12)
-            move(border,0.12,{Transparency=1})
-            task.wait(0.12)
+            task.wait(exitHold)
+            place(-10,exitMotion)
+            move(border,exitMotion,{Transparency=1})
+            task.wait(exitMotion)
         end
         return {card=card,place=place,present=present}
     end
@@ -3669,7 +3674,7 @@ function VoidLib:CreateWindow()
             ready = true
             Main.Visible = true
             desk.bar.Visible = true
-            Music:finishIntro()
+            Music:fadeTo(10,3.5)
             Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
             local target = Pages.Position
             Pages.Position = UDim2.fromOffset(3,78)

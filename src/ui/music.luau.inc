@@ -1,8 +1,9 @@
 local Music = {
     soundId = "rbxassetid://126967842691483",
     title = "mono larp 333",
-    startSeconds = 8,
-    volume = 100, status = "Sem áudio", paused = false,
+    startSeconds = 13,
+    introDuration = 1.5,
+    volume = 10, status = "Sem áudio", paused = false,
 }
 do
     function Music:start()
@@ -51,8 +52,8 @@ do
         self.refresh()
     end
 
-    function Music:finishIntro()
-        local duration,target = 3.5,15
+    function Music:fadeTo(target,duration)
+        Runtime:SetJob("MusicFade",false)
         if not self.sound then
             self.volume = target
             self.refresh()
@@ -80,4 +81,5 @@ do
 
     Music.refresh = function() end
     Music:start()
+    if Music.sound then Music:fadeTo(65,Music.introDuration) end
 end

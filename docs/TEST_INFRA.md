@@ -1,8 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.7.11
+# Infraestrutura de testes — ShiKopo 2.7.12
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.7.11-inicio/](../reports/2.7.11-inicio/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.7.12-intro/](../reports/2.7.12-intro/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -53,7 +53,7 @@ O simulador define GuiButton.Selected como booleano. A suíte verifica o marcado
 
 A abertura é verificada a 60 Hz e 30 Hz simulados. Os testes cobrem a sequência das abas, o avanço até 100%, a abertura automática e o cancelamento ao encerrar durante a animação. Os tweens são aplicados instantaneamente no simulador.
 
-O simulador verifica o SoundId, o título da faixa, a posição de 8 segundos antes de Play e em DidLoop, o volume de abertura, a transição de 3,5 s até 15%, pausa, retomada e descarte. A integração também cobre a indisponibilidade do SoundService. O simulador não reproduz áudio real.
+O simulador verifica o SoundId, o título da faixa, a posição de 13 segundos antes de Play e em DidLoop, a subida de 10% a 65% em 1,5 s e o retorno a 10% em 3,5 s, pausa, retomada e descarte. A integração também cobre a indisponibilidade do SoundService. O simulador não reproduz áudio real.
 
 ## Integração
 
