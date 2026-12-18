@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.5
+
+- O cartão de abertura substitui a confirmação manual e exibe o avanço da organização das abas. O painel e a barra aparecem automaticamente ao final.
+- O stickerman ocupa o cartão e o cabeçalho. A arte em pixels vem incorporada ao script.
+- Uma única notificação de atalho aparece após a abertura. Encerrar o HUD cancela a transição.
+
 ## 2.7.4
 
 - As cinco listas de seleção múltipla aceitam cliques sucessivos sem fechar. Os nomes selecionados aparecem em rosa no topo.

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.4", Alive = true, Initializing = true,
+    Version = "2.7.5", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3151,6 +3151,7 @@ function VoidLib:CreateWindow()
     desktopScale.Parent = Main
     Main.BackgroundColor3 = Themes.Background
     Main.BorderSizePixel = 0
+    Main.Visible = false
     Main.Parent = ScreenGui
     
     local MainCorner = Instance.new("UICorner")
@@ -3209,81 +3210,214 @@ function VoidLib:CreateWindow()
         if not Runtime.Decorations then SnowContainer:ClearAllChildren() end
     end
 
-    Main.Visible = false
-    local welcomed = false
+    local ready = false
 
-    -- >>> WELCOME MODAL
-    local ModalOverlay = Instance.new("Frame")
-    ModalOverlay.Name = "WelcomeOverlay"
-    ModalOverlay.Size = UDim2.new(1, 0, 1, 0)
-    ModalOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    ModalOverlay.BackgroundTransparency = 0.3
-    ModalOverlay.ZIndex = 300
-    ModalOverlay.Parent = ScreenGui
-    
-    local ModalFrame = Instance.new("Frame")
-    center(ModalFrame,400,220)
-    ModalOverlay.Active = true
-    ModalFrame.BackgroundColor3 = Themes.Background
-    ModalFrame.BorderSizePixel = 0
-    ModalFrame.Parent = ModalOverlay
-    local MCorner = Instance.new("UICorner"); MCorner.CornerRadius = UDim.new(0, 12); MCorner.Parent = ModalFrame
-    local MStroke = Instance.new("UIStroke"); Style.paint(MStroke,"Color","Accent"); MStroke.Thickness = 1; MStroke.Parent = ModalFrame
+    -- Run-length rectangles sampled from the supplied stickerman on a 64 px grid.
+    -- Keep the silhouette offline and frame the head more tightly in the header.
+    local function brand(parent,size,compact)
+        local tile = panel(parent,"Brand",Color3.fromHex("#FAF8F7"),compact and 7 or 13)
+        tile.Size = UDim2.fromOffset(size,size)
+        local ink = {Color3.fromHex("#0B0B0D"),Color3.fromHex("#B12D38")}
+        local runs = {
+            33,5,1,1,1,
+            34,6,1,1,1,
+            26,7,1,1,1,
+            35,7,4,1,1,
+            27,8,2,1,1,
+            32,8,3,1,1,
+            37,8,3,1,1,
+            28,9,13,1,1,
+            29,10,12,1,1,
+            42,10,1,1,1,
+            28,11,2,1,1,
+            30,11,3,1,2,
+            33,11,10,1,1,
+            26,12,3,1,1,
+            29,12,2,1,2,
+            31,12,13,1,1,
+            21,13,1,1,1,
+            25,13,3,1,1,
+            28,13,1,1,2,
+            29,13,16,1,1,
+            22,14,24,1,1,
+            24,15,21,1,1,
+            46,15,1,2,1,
+            22,16,19,1,1,
+            41,16,1,1,2,
+            42,16,3,1,1,
+            16,17,18,1,1,
+            36,17,9,1,1,
+            15,18,2,1,1,
+            19,18,15,1,1,
+            36,18,10,1,1,
+            14,19,2,1,1,
+            21,19,9,1,1,
+            31,19,3,1,1,
+            36,19,1,1,1,
+            38,19,8,2,1,
+            19,20,10,1,1,
+            30,20,3,2,1,
+            18,21,11,1,1,
+            39,21,6,3,1,
+            17,22,9,1,1,
+            27,22,1,1,1,
+            29,22,3,1,1,
+            37,22,1,1,1,
+            17,23,3,1,1,
+            21,23,5,1,1,
+            29,23,1,2,1,
+            31,23,1,1,1,
+            16,24,2,1,1,
+            20,24,6,1,1,
+            39,24,2,1,1,
+            42,24,2,2,1,
+            15,25,2,1,1,
+            19,25,8,1,1,
+            28,25,1,1,1,
+            38,25,3,1,1,
+            19,26,3,1,1,
+            23,26,4,1,1,
+            38,26,2,1,1,
+            41,26,3,1,1,
+            19,27,2,1,1,
+            22,27,7,1,1,
+            37,27,2,1,1,
+            41,27,1,2,1,
+            19,28,1,1,1,
+            22,28,2,1,1,
+            25,28,6,1,1,
+            36,28,4,1,1,
+            18,29,1,1,1,
+            21,29,1,3,1,
+            24,29,8,1,1,
+            34,29,8,1,1,
+            24,30,3,1,1,
+            28,30,8,1,1,
+            39,30,4,1,1,
+            24,31,2,1,1,
+            28,31,2,1,1,
+            31,31,4,1,1,
+            39,31,5,2,1,
+            23,32,2,2,1,
+            27,32,1,1,1,
+            39,33,3,1,1,
+            43,33,2,1,1,
+            23,34,1,1,1,
+            40,34,2,1,1,
+            44,34,1,1,1,
+            41,35,1,4,1,
+            44,35,2,2,1,
+            45,37,2,1,1,
+            46,38,1,1,1,
+            41,39,2,4,1,
+            46,39,2,2,1,
+            47,41,2,2,1,
+            42,43,1,1,1,
+            48,43,2,6,1,
+            42,44,2,3,1,
+            41,47,3,1,1,
+            41,48,2,4,1,
+            47,49,3,2,1,
+            47,51,2,1,1,
+            41,52,1,4,1,
+            46,52,2,4,1,
+            40,56,2,2,1,
+            46,56,1,1,1,
+            45,57,2,3,1,
+            40,58,1,3,1,
+            39,61,2,2,1
+        }
+        local origin,extent = compact and 10 or 0,compact and 44 or 64
+        for i=1,#runs,5 do
+            local x,y,w,h = runs[i]-origin,runs[i+1],runs[i+2],runs[i+3]
+            if y<extent then
+                local pixel = panel(tile,"Ink",ink[runs[i+4]])
+                pixel.Position = UDim2.new(x/extent,0,y/extent,0)
+                pixel.Size = UDim2.new(w/extent,0,math.min(h,extent-y)/extent,0)
+            end
+        end
+        return tile
+    end
 
-    local MTitle = Instance.new("TextLabel")
-    MTitle.Text = "Bem-vindo ao ShiKopo"
-    MTitle.Font = Style.Font.Title
-    MTitle.TextSize = 20
-    Style.paint(MTitle,"TextColor3","Accent")
-    MTitle.Size = UDim2.new(1, 0, 0, 50)
-    MTitle.BackgroundTransparency = 1
-    MTitle.Parent = ModalFrame
-
-    local MDesc = Instance.new("TextLabel")
-    MDesc.Text = "Use Right Shift para mostrar ou ocultar o painel. Clique com o botão direito no nome de um controle para adicioná-lo aos favoritos."
-    MDesc.Font = Style.Font.Body
-    MDesc.TextSize = Style.Size.Control
-    MDesc.TextColor3 = Themes.Text
-    MDesc.Size = UDim2.new(1, -40, 0, 100)
-    MDesc.Position = UDim2.new(0, 20, 0, 50)
-    MDesc.BackgroundTransparency = 1
-    MDesc.TextWrapped = true
-    MDesc.Parent = ModalFrame
-
-    local MBtn = Instance.new("TextButton")
-    MBtn.Text = "ENTENDI"
-    MBtn.Font = Style.Font.Title
-    MBtn.TextSize = Style.Size.Control
-    MBtn.TextColor3 = Themes.Text
-    Style.paint(MBtn,"BackgroundColor3","Action")
-    MBtn.Size = UDim2.new(0, 120, 0, 35)
-    MBtn.Position = UDim2.new(0.5, -60, 1, -50)
-    MBtn.Parent = ModalFrame
-    local MBtnCorner = Instance.new("UICorner"); MBtnCorner.CornerRadius = UDim.new(0,Style.Radius.Control); MBtnCorner.Parent = MBtn
-
-    Runtime:Connect(MBtn.MouseButton1Click, function()
-        welcomed = true
-        ModalOverlay:Destroy()
-        Main.Visible = true
-        desk.bar.Visible = true
-    end)
+    local function loadingCard()
+        local card = panel(ScreenGui,"Loading",Themes.Sidebar,15)
+        card.ZIndex = 300
+        card.Size = UDim2.fromOffset(336,106)
+        local border = Instance.new("UIStroke")
+        border.Color = Themes.Border
+        border.Parent = card
+        local scale = Instance.new("UIScale")
+        scale.Parent = card
+        local logo = brand(card,64,false)
+        logo.Position = UDim2.fromOffset(14,13)
+        local function caption(name,text,x,y,width,size,color)
+            local item = label(card,name,text,size,color)
+            item.Position = UDim2.fromOffset(x,y)
+            item.Size = UDim2.fromOffset(width,20)
+            return item
+        end
+        caption("Title","ShiKopo",92,13,132,17,Themes.Text)
+        local percent = caption("Percent","0%",256,13,64,13,Themes.Accent)
+        percent.TextXAlignment = Enum.TextXAlignment.Right
+        local stage = caption("Stage","Preparando interface",92,37,228,12,Themes.Text)
+        stage.Font = Style.Font.Control
+        local detail = caption("Detail","v"..Runtime.Version,92,56,228,11,Themes.TextDim)
+        detail.Font = Style.Font.Body
+        local track = panel(card,"Track",Themes.Field,3)
+        track.Position = UDim2.fromOffset(15,87)
+        track.Size = UDim2.fromOffset(306,5)
+        local fill = panel(track,"Progress",Themes.Accent,3)
+        fill.Size = UDim2.new(0,0,1,0)
+        local function move(object,seconds,goal)
+            TweenService:Create(object,TweenInfo.new(seconds,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),goal):Play()
+        end
+        local function place(offset,duration)
+            local w,h = viewport()
+            local k = math.min(1,(w-16)/336,(h-32)/106)
+            scale.Scale = k
+            local pos = UDim2.new(0.5,-168*k,0.5,(-53+offset)*k)
+            if duration then move(card,duration,{Position=pos}) else card.Position=pos end
+        end
+        local function present(tabs)
+            place(14)
+            place(0,0.18)
+            logo.Rotation = -6
+            move(logo,0.24,{Rotation=0})
+            local count = 0
+            for i,tab in ipairs(tabs) do
+                tab.Layout()
+                for _,item in ipairs(tab.Page:GetDescendants()) do
+                    if item:IsA("TextButton") or item:IsA("ImageButton") or item:IsA("TextBox") then
+                        count += 1
+                    end
+                end
+                stage.Text = "Organizando "..tab.Btn.Name
+                detail.Text = string.format("%d de %d abas  ·  %d controles",i,#tabs,count)
+                local fraction = i/(#tabs+1)
+                percent.Text = math.floor(fraction*100).."%"
+                move(fill,0.11,{Size=UDim2.new(fraction,0,1,0)})
+                task.wait(0.12)
+            end
+            stage.Text = "Interface pronta"
+            detail.Text = "Right Shift  ·  abrir ou fechar"
+            percent.Text = "100%"
+            move(fill,0.12,{Size=UDim2.new(1,0,1,0)})
+            task.wait(0.22)
+            place(-10,0.12)
+            move(border,0.12,{Transparency=1})
+            task.wait(0.12)
+        end
+        return {card=card,place=place,present=present}
+    end
+    local loading = loadingCard()
 
     local Header = panel(Main,"Header",Themes.Sidebar,10)
     Header.Size = UDim2.new(1,0,0,36)
     local rule = panel(Header,"Divider",Themes.Border)
     rule.Size = UDim2.new(1,0,0,1)
     rule.Position = UDim2.new(0,0,1,-1)
-    local Brand = panel(Header,"Brand",Themes.Action,8)
-    Style.paint(Brand,"BackgroundColor3","Action")
+    local Brand = brand(Header,26,true)
     Brand.Position = UDim2.fromOffset(8,5)
-    Brand.Size = UDim2.fromOffset(26,26)
-    for i=0,1 do
-        local slash = panel(Brand,"Slash",i==0 and Themes.Text or Themes.Accent,2)
-        Style.paint(slash,"BackgroundColor3",i==0 and "Text" or "Accent")
-        slash.Position = UDim2.fromOffset(8+i*7,6)
-        slash.Size = UDim2.fromOffset(3,14)
-        slash.Rotation = 24
-    end
     local Title = label(Header,"Title","ShiKopo",Style.Size.Brand,Themes.Text)
     Title.Position = UDim2.fromOffset(40,3)
     Title.Size = UDim2.fromOffset(80,30)
@@ -3439,10 +3573,24 @@ function VoidLib:CreateWindow()
             if not desk.moved[desk.mini] then contain(desk.mini,math.floor((w-220)/2),desk.top) end
         end
         for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
-        if not welcomed then
-            center(ModalFrame,400,220)
-            MDesc.Size = UDim2.new(1,-40,1,-108)
-        end
+        if loading then loading.place(0) end
+    end
+
+    function Window.Reveal()
+        Runtime:Spawn(function()
+            -- A cosmetic failure must never leave the desktop locked.
+            Runtime:Try("abertura",loading.present,Window.Tabs)
+            if not Runtime.Alive then return end
+            loading.card:Destroy()
+            loading = nil
+            ready = true
+            Main.Visible = true
+            desk.bar.Visible = true
+            Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
+            local target = Pages.Position
+            Pages.Position = UDim2.fromOffset(3,78)
+            TweenService:Create(Pages,Style.Motion,{Position=target}):Play()
+        end)
     end
 
     function Window.Draggable(frame)
@@ -5972,14 +6120,14 @@ function VoidLib:CreateWindow()
     
     Main.ClipsDescendants = true
     local function menu(open)
-        if not welcomed then return end
+        if not ready then return end
         Main.Visible = open
         ContextMenuFrame.Visible = false
         showDialog(nil)
     end
 
     function Runtime.ToggleMenu()
-        if not welcomed then return end
+        if not ready then return end
         menu(not Main.Visible)
         desk.bar.Visible = Main.Visible
     end
@@ -6093,7 +6241,7 @@ function VoidLib:CreateWindow()
                 refresh()
             end)
             Runtime:Connect(button.MouseButton1Click,function()
-                if not welcomed then return end
+                if not ready then return end
                 tip.Visible = false
                 ContextMenuFrame.Visible = false
                 action()
@@ -6984,13 +7132,11 @@ do
     InfoGroup:Button("ShiKopo", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 
-Notify("ShiKopo " .. Runtime.Version .. " Carregado!")
-Notify("Use [Right Shift] para abrir/fechar o Menu!")
-
 Runtime.Modules={MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCore,TeamManager=TeamManager,AimbotCore=AimbotCore,
     KillAuraCore=KillAuraCore,HitboxExpand=HitboxExpand,AutoShotCore=AutoShotCore,AutoClickerCore=AutoClickerCore,
     ESPCore=ESPCore,HighAlertCore=HighAlertCore,MinimapCore=MinimapCore,FreeShiftLockCore=FreeShiftLockCore}
 Runtime.ConfigManager=ConfigManager
+Win.Reveal()
 Runtime.Initializing=false
 env.ShiKopoLoaded=true
 end -- Bootstrap

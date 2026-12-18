@@ -1,9 +1,10 @@
-# ShiKopo 2.7.4
+# ShiKopo 2.7.5
 
 ## Interface para desktop
 
 O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O painel vertical abre à direita com duas colunas e rolagem compartilhada. Use Centralizar ou arraste o cabeçalho para reposicioná-lo. Na aba User, procure Alvo e TP Time no grupo Destino. O arquivo de distribuição continua sendo [ShiKopo.lua](ShiKopo.lua).
 
+- **Abertura automática** mostra a aba em organização, a quantidade acumulada de botões e campos nas páginas e o progresso das etapas. O painel abre sozinho. Use Right Shift para alternar sua visibilidade.
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
 - **Barra superior** mostra cinco ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
@@ -15,7 +16,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.4-multiselect/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.5-loading/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

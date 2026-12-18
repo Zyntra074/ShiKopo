@@ -1,13 +1,13 @@
     Main.ClipsDescendants = true
     local function menu(open)
-        if not welcomed then return end
+        if not ready then return end
         Main.Visible = open
         ContextMenuFrame.Visible = false
         showDialog(nil)
     end
 
     function Runtime.ToggleMenu()
-        if not welcomed then return end
+        if not ready then return end
         menu(not Main.Visible)
         desk.bar.Visible = Main.Visible
     end
@@ -121,7 +121,7 @@
                 refresh()
             end)
             Runtime:Connect(button.MouseButton1Click,function()
-                if not welcomed then return end
+                if not ready then return end
                 tip.Visible = false
                 ContextMenuFrame.Visible = false
                 action()

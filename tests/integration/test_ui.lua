@@ -84,8 +84,20 @@ local function runUI(setup)
     press("RightShift")
     local bar=gui.TopBar
     assert(not main.Visible and not bar.Visible)
-    trigger(gui.WelcomeOverlay,"ENTENDI")
-    tickUI(1)
+    local card=assert(gui:FindFirstChild("Loading"))
+    assert(not gui:FindFirstChild("WelcomeOverlay") and card.Brand.Ink and main.Header.Brand.Ink)
+    local progress=card.Track.Progress
+    local last=0
+    for _,name in ipairs({"Combate","User","Visual","Local","Configs"}) do
+        assert(card.Stage.Text=="Organizando "..name,card.Stage.Text)
+        assert(progress.Size.X.Scale>last and progress.Size.X.Scale<1)
+        last=progress.Size.X.Scale
+        tickUI(8/60)
+    end
+    assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1 and not main.Visible)
+    tickUI(0.6)
+    assert(not gui:FindFirstChild("Loading") and bar.Visible)
+    print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
     local pages={}

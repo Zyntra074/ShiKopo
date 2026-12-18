@@ -497,18 +497,31 @@ test("Reconstruir favoritos não acumula listeners de entrada",function()
 end)
 
 
-test("ShiKopo aparece no menu, boas-vindas e notificações",function()
+test("Encerrar durante o carregamento cancela a abertura",function()
     local r=setup()
-    assert(r.Version=="2.7.4" and r.Gui.Name=="ShiKopoGui")
+    local main=r.Gui.Main
+    MockRoblox.advance(0.25)
+    assert(r.Gui.Loading and not main.Visible)
+    r:Destroy()
+    MockRoblox.advance(1.5)
+    assert(not main.Visible and not next(r.Tasks) and #MockRoblox.AsyncErrors==0)
+    assert(#game:GetService("StarterGui")._notifications==0)
+end)
+
+test("ShiKopo aparece no menu, carregamento e notificações",function()
+    local r=setup()
+    assert(r.Version=="2.7.5" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
-    local welcome,title=false,false
+    local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
-        if obj.Text=="Bem-vindo ao ShiKopo" then welcome=true end
+        assert(obj.Text~="ENTENDI")
         if obj==r.Gui.Main.Header.Title and obj.Text=="ShiKopo" then title=true end
         assert(not tostring(obj.Name):lower():find("dreez",1,true))
         assert(not tostring(obj.Text or ""):lower():find("dreez",1,true))
     end
-    assert(welcome and title)
+    assert(r.Gui.Loading.Brand.Ink and title)
+    MockRoblox.advance(1.4,30)
+    assert(r.Gui.Main.Visible and not r.Gui:FindFirstChild("Loading"))
     local notices=game:GetService("StarterGui")._notifications
     assert(#notices>0 and notices[1].Text:find(r.Version,1,true))
     for _,notice in ipairs(notices) do assert(notice.Title=="ShiKopo") end
