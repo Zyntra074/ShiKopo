@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1
+
+- Fly acompanha a inclinação da câmera mesmo ao pairar. W avança na direção da mira, S recua e A/D deslocam lateralmente.
+- O voo deixa de usar Espaço e Ctrl. A aceleração suaviza a velocidade sem atrasar a troca de direção. Soltar o movimento zera a velocidade alvo.
+- Testes de subida, mergulho, voo nivelado, ré e rotação em repouso.
+
 ## 2.8.0
 
 - Voo na aba User com atalho J configurável, suporte a Favoritos e controle exponencial de velocidade nos três pontos.

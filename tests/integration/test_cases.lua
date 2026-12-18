@@ -222,7 +222,7 @@ test("Respawn cancelado não usa destino apagado",function()
     MockRoblox.advance(2)
     assert(Players.LocalPlayer.Character.HumanoidRootPart.CFrame.X==100)
 end)
-test("Voo alterna por J, respeita foco, Shift, diagonais e velocidade salva",function()
+test("Voo por câmera, mergulho, ré, giro parado, J, foco, Shift, diagonais e velocidade salva",function()
     local r=setup()
     local uis=UserInputService
     local held={W=true}
@@ -241,13 +241,16 @@ test("Voo alterna por J, respeita foco, Shift, diagonais e velocidade salva",fun
     MockRoblox.input("J",true,true)
     assert(not r.Jobs.Flight)
     MockRoblox.input("J",true)
-    assert(r.Jobs.Flight and tick().X>64.99 and hum.PlatformStand)
-    assert(root.FlightFacing.CFrame.LookVector.X>0.999)
+    local climb=tick()
+    assert(r.Jobs.Flight and hum.PlatformStand and math.abs(climb.Magnitude-65)<0.01)
+    assert(climb.Y>45 and math.abs(climb.X-climb.Y)<0.001)
+    assert(root.FlightFacing.CFrame.LookVector:Dot(climb.Unit)>0.999)
     held.LeftShift=true
     assert(math.abs(tick().Magnitude-130)<0.01)
     held.D=true
     assert(math.abs(tick().Magnitude-130)<0.01)
-    held={Space=true,RightShift=true}
+    workspace.CurrentCamera.CFrame=CFrame.Angles(math.pi/2,0,0)
+    held={W=true,RightShift=true}
     set(r,"flightLevel",75)
     assert(math.abs(tick().Y-260)<0.01)
     assert(r.ConfigManager:Save())
@@ -256,17 +259,34 @@ test("Voo alterna por J, respeita foco, Shift, diagonais e velocidade salva",fun
     uis.WindowFocusReleased:Fire()
     assert(tick().Magnitude==0)
     uis.WindowFocused:Fire()
-    held={LeftControl=true}
-    assert(tick().Y < -129.99)
+    held={W=true}
+    assert(tick().Y>129.99)
+    workspace.CurrentCamera.CFrame=CFrame.Angles(-math.pi/2,0,0)
+    RunService.Stepped:Fire(0,1/60)
+    assert(root.FlightVelocity.VectorVelocity.Y < -129.99)
+    held={S=true}
+    assert(tick().Y>129.99 and root.FlightFacing.CFrame.LookVector.Y < -0.999)
+    held={A=true}
+    assert(tick().X < -129.99)
     held={}
+    workspace.CurrentCamera.CFrame=CFrame.Angles(0,0.7,0)
+    RunService.Stepped:Fire(0,1/60)
+    assert(root.FlightVelocity.VectorVelocity.Magnitude==0)
+    assert(root.FlightFacing.CFrame.LookVector:Dot(workspace.CurrentCamera.CFrame.LookVector)>0.999)
+    held={Space=true}
     assert(tick().Magnitude==0)
+    held={LeftControl=true}
+    assert(tick().Magnitude==0)
+    held={W=true}
+    assert(math.abs(tick().Y)<0.001)
     MockRoblox.input("J",true)
     assert(not r.Jobs.Flight and not hum.PlatformStand and not root:FindFirstChild("FlightVelocity"))
 end)
 test("Voo mantém resposta em 30 e 120 Hz e libera o personagem anterior",function()
     local r=setup()
     local lp=Players.LocalPlayer
-    function UserInputService:IsKeyDown(k) return k==Enum.KeyCode.Space end
+    workspace.CurrentCamera.CFrame=CFrame.Angles(math.pi/2,0,0)
+    function UserInputService:IsKeyDown(k) return k==Enum.KeyCode.W end
     local function sample(fps)
         set(r,"flightEnabled",true)
         for _=1,fps/10 do RunService.Stepped:Fire(0,1/fps) end
@@ -579,7 +599,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.8.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.8.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

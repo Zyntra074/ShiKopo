@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.8.0", Alive = true, Initializing = true,
+    Version = "2.8.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -542,7 +542,6 @@ end)()
 local Flight = (function()
     local core = {}
     local zero = Vector3.new(0,0,0)
-    local up = Vector3.new(0,1,0)
     local rig
     local speed = 65
     local focused = true
@@ -577,7 +576,7 @@ local Flight = (function()
         local drive = Instance.new("LinearVelocity")
         local turn = Instance.new("AlignOrientation")
         rig = {root=root,hum=hum,stand=hum.PlatformStand,anchor=anchor,drive=drive,turn=turn,
-            forward=Vector3.new(0,0,-1),velocity=zero}
+            currentSpeed=0}
         anchor.Name = "FlightAnchor"
         anchor.Parent = root
         drive.Name = "FlightVelocity"
@@ -606,7 +605,7 @@ local Flight = (function()
     end
     local function brake()
         if rig then
-            rig.velocity = zero
+            rig.currentSpeed = 0
             rig.drive.VectorVelocity = zero
         end
     end
@@ -623,20 +622,16 @@ local Flight = (function()
         if not rig then attach(root,hum) end
         local camera = workspace.CurrentCamera
         if not camera or not core.canReceiveInput() then brake() return end
-        local look = camera.CFrame.LookVector
-        local flat = Vector3.new(look.X,0,look.Z)
-        if flat.Magnitude>0.001 then rig.forward = flat.Unit end
-        rig.turn.CFrame = CFrame.lookAt(zero,rig.forward)
-        local direction = rig.forward*axis(keys.W,keys.S) + rig.forward:Cross(up)*axis(keys.D,keys.A)
-            + up*axis(keys.Space,keys.LeftControl)
+        -- Use the camera basis directly, including pitch at the vertical poles.
+        local view = camera.CFrame
+        rig.turn.CFrame = view
+        local direction = view.LookVector*axis(keys.W,keys.S) + view.RightVector*axis(keys.D,keys.A)
+        if direction.Magnitude==0 then brake() return end
         local boost = down(keys.LeftShift) or down(keys.RightShift)
-        local moving = direction.Magnitude>0
-        local target = moving and direction.Unit*(speed*(boost and 2 or 1)) or zero
-        -- Shorter braking at higher speeds keeps the stopping distance manageable.
-        local rate = moving and 14 or math.max(26,rig.velocity.Magnitude/3)
-        rig.velocity = rig.velocity:Lerp(target,1-math.exp(-rate*dt))
-        if not moving and rig.velocity.Magnitude<0.05 then rig.velocity = zero end
-        rig.drive.VectorVelocity = rig.velocity
+        local target = speed*(boost and 2 or 1)
+        -- Smooth speed only. A camera turn must not retain the previous heading.
+        rig.currentSpeed += (target-rig.currentSpeed)*(1-math.exp(-24*dt))
+        rig.drive.VectorVelocity = direction.Unit*rig.currentSpeed
     end
 
     function core.enable(active)
