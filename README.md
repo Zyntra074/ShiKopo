@@ -1,4 +1,4 @@
-# ShiKopo 2.7.5
+# ShiKopo 2.7.6
 
 ## Interface para desktop
 
@@ -6,7 +6,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 
 - **Abertura automática** mostra a aba em organização, a quantidade acumulada de botões e campos nas páginas e o progresso das etapas. O painel abre sozinho. Use Right Shift para alternar sua visibilidade.
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
-- **Barra superior** mostra cinco ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
+- **Barra superior** mostra seis ícones. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Filtrar nesta aba** encontra grupos pelo título ou pelos controles, inclusive os das engrenagens. Aceita termos sem acento. Trocar de aba limpa a pesquisa. Se a busca ficar vazia, use **Limpar filtro** para recuperar a lista.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. **Right Shift** oculta ou restaura o menu junto com a barra. Favoritos pode permanecer aberto.
@@ -16,7 +16,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.5-loading/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.6-music/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -27,6 +27,14 @@ O arquivo principal agora é **[ShiKopo.lua](ShiKopo.lua)**, anteriormente chama
 O hub agora se chama **ShiKopo**, incluindo menu, notificações e diagnóstico. As novas configurações e favoritos ficam em `ShiKopo/`. Quando há arquivos em `DreeZyHub/` e o destino ainda não existe, a inicialização copia `Config.json`, `Config.json.bak` e `Favorites.json` sem remover os originais. Os arquivos novos têm prioridade; o carregamento de configurações continua manual. Falhas na importação são registradas no diagnóstico.
 
 A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `ShiKopo/ShiKopo.lua`; código antigo não é importado automaticamente.
+
+## Música opcional
+
+A nota musical abre o player de [Lennsko - panzerknacker.wav](https://www.youtube.com/watch?v=BM2_5PA5D_8). O volume inicial é 30%. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução em loop.
+
+O repositório não distribui áudio. O player procura um ID numérico autorizado em ShiKopoMusicId no ambiente compartilhado e, na ausência dele, verifica ShiKopo/panzerknacker.mp3, .ogg ou .wav na área local do script. A leitura local depende de isfile, getcustomasset e suporte ao formato. Use somente áudio que tenha permissão para usar.
+
+A solicitação de reprodução antecede a interface. O início audível depende da disponibilidade e decodificação da faixa. Se faltar o arquivo, o cartão permite tentar novamente sem reiniciar o HUD.
 
 ## Usar a versão corrigida
 

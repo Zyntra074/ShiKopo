@@ -7,6 +7,31 @@ local function runUI(setup)
         for _,family in ipairs({Enum.KeyCode,Enum.UserInputType}) do
             for _,entry in pairs(family) do entry.EnumType=family end
         end
+        local service=Instance.new("Folder")
+        local getService=game.GetService
+        function game:GetService(name)
+            if name=="SoundService" then return service end
+            return getService(self,name)
+        end
+        local new=Instance.new
+        Instance.new=function(kind,...)
+            local obj=new(kind,...)
+            if kind=="Sound" then
+                MockRoblox.music=obj
+                function obj:Play()
+                    assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
+                    self.IsPlaying,self.IsLoaded=true,true
+                end
+                function obj:Pause() self.IsPlaying=false end
+                function obj:Resume() self.IsPlaying=true end
+            end
+            return obj
+        end
+        writefile("ShiKopo/panzerknacker.ogg","fixture")
+        getgenv().getcustomasset=function(path)
+            assert(path=="ShiKopo/panzerknacker.ogg")
+            return "mock://music"
+        end
         local team=Instance.new("Team")
         team.Name="Azul"
         team.Parent=game:GetService("Teams")
@@ -560,7 +585,7 @@ local function runUI(setup)
         check()
     end
     assert(visible(bar) and bar.ZIndex>main.ZIndex)
-    assert(gui.IgnoreGuiInset and bar.Size.X.Offset==166 and bar.Size.Y.Offset==30)
+    assert(gui.IgnoreGuiInset and bar.Size.X.Offset==197 and bar.Size.Y.Offset==30)
     local service=game:GetService("GuiService")
     local function topInset(x,maxX)
         service.TopbarInset={Min=Vector2.new(x,0),Max=Vector2.new(maxX,58),Height=58}
@@ -576,23 +601,39 @@ local function runUI(setup)
         main.Filter.Text=""
     end
     print("[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio")
-    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==876)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==861)
     gui.AbsoluteSize=Vector2.new(1280,720)
     topInset(368,1280)
-    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==557)
+    assert(bar.Position.Y.Offset==10 and bar.Position.X.Offset==541)
     topInset(620,1280)
     assert(bar.Position.X.Offset>=626 and bar.Position.Y.Offset==10)
     topInset(1200,1280)
     assert(bar.Position.Y.Offset>=58 and main.Position.Y.Offset>=bar.Position.Y.Offset+30)
     service.TopbarInset=nil
     tickUI()
-    for id,title in pairs({Menu="Menu",Favorites="Favoritos",Configs="Configs",Search="Buscar",Center="Centralizar"}) do
+    for id,title in pairs({Menu="Menu",Favorites="Favoritos",Configs="Configs",Search="Buscar",Music="Musica",Center="Centralizar"}) do
         bar[id].MouseEnter:Fire()
         assert(visible(bar.Tooltip) and bar.Tooltip.Text==title)
         bar[id].MouseLeave:Fire()
         assert(not visible(bar.Tooltip))
     end
-    print("[PASS] Barra compacta, cinco rótulos e três áreas livres no topo")
+    click(bar.Music)
+    local audio=assert(MockRoblox.music)
+    local music=gui.MusicPlayer
+    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.3)
+    audio.TimePosition=12
+    click(music.Playback)
+    assert(not audio.IsPlaying and music.Playback.Text=="Retomar")
+    for _=1,22 do click(music.Down) end
+    assert(audio.Volume==0 and music.Level.Text=="0%")
+    for _=1,22 do click(music.Up) end
+    assert(audio.Volume==1 and music.Level.Text=="100%")
+    click(music.Playback)
+    assert(audio.IsPlaying and audio.TimePosition==12)
+    click(bar.Music)
+    assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
+    print("[PASS] Música antes do HUD, pausa, retomada, limites de volume e fechamento")
+    print("[PASS] Barra compacta, seis rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
     click(bar.Search)
@@ -766,6 +807,7 @@ local function runUI(setup)
         local x,y,w,h=rect(main)
         assert(x>=0 and y>=0 and x+w*scale<=size[1] and y+h*scale<=size[2])
         inside(bar)
+        inside(music)
         assert(y>=bar.Position.Y.Offset+bar.Size.Y.Offset)
         for _,button in ipairs(bar:GetChildren()) do
             if wired(button) then
@@ -966,7 +1008,7 @@ local function runUI(setup)
     end
     print("[PASS] 100 trocas de aba e filtros longos, 20 reaberturas de Favoritos sem acumular eventos globais")
     trigger(settings,"Descarregar HUB")
-    assert(not r.Alive and not gui.Parent)
+    assert(not r.Alive and not gui.Parent and not audio.Parent)
     for _,obj in ipairs(expected) do
         assert(clicked[obj],"Sem cobertura: "..obj.Name.." "..label(obj))
     end

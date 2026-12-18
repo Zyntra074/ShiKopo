@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.7.5
+# Estado real do ShiKopo — 2.7.6
 
 Estrutura atualizada em 17/12/2026.
 
@@ -32,7 +32,9 @@ O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas s�
 
 ## Janelas e barra superior
 
-O gerenciador em Window.Reveal inicia a apresentação após a montagem dos controles. A barra mede uma etapa por aba organizada e uma etapa de conclusão. A contagem inclui botões e caixas de texto nas páginas. A silhueta fornecida foi amostrada em uma grade de 64 px e codificada em retângulos, com enquadramento mais fechado no cabeçalho.
+O módulo ui/music.luau.inc pede a reprodução antes da montagem do HUD e entrega o Sound ao Runtime. O cartão da barra atualiza o estado enquanto está visível. O áudio é opcional e externo ao repositório.
+
+A função Window.Reveal inicia a apresentação após a montagem dos controles. A barra mede uma etapa por aba organizada e uma etapa de conclusão. A contagem inclui botões e caixas de texto nas páginas. A silhueta fornecida foi amostrada em uma grade de 64 px e codificada em retângulos, com enquadramento mais fechado no cabeçalho.
 
 [window.luau.inc](../src/ui/window.luau.inc) reserva a camada de base para Main. A função desk.accepts verifica se outra janela visível acima cobre o ponto do clique. Durante o arraste, só a janela que iniciou a operação pode receber o foco pelo mouse. A posição da barra considera [GuiService.TopbarInset](https://create.roblox.com/docs/reference/engine/classes/GuiService#TopbarInset). Com espaço suficiente, a margem superior é de até 10 px. Se a faixa livre for pequena demais, a barra desce para evitar os controles nativos. Ao mudar a resolução, as janelas movidas são limitadas à nova área e as demais voltam à posição padrão. As posições duram pela sessão.
 
@@ -60,15 +62,15 @@ Em [groups.luau.inc](../src/ui/groups.luau.inc), o segundo argumento de Group es
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.7.5-loading/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.7.6-music/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.7.5 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.7.6 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.7.5-loading/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.7.6-music/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.5", Alive = true, Initializing = true,
+    Version = "2.7.6", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -302,6 +302,82 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 -- BUNDLED MODULES (LÓGICA PRESERVADA)
 -- ==========================================
 
+-- Single local soundtrack. Never fetch or upload audio.
+local Music = {volume=30, status="Sem áudio", paused=false}
+do
+    local function source()
+        local id = tostring(env.ShiKopoMusicId or "")
+        if id:match("^[1-9]%d*$") then return "rbxassetid://"..id end
+        if not isfile then return end
+        for _,ext in ipairs({"mp3","ogg","wav"}) do
+            local path = "ShiKopo/panzerknacker."..ext
+            if isfile(path) then
+                local asset = getcustomasset or env.getcustomasset
+                if type(asset)~="function" then return nil,"Áudio local indisponível" end
+                return asset(path)
+            end
+        end
+    end
+
+    function Music:start()
+        if self.busy or self.sound then return end
+        self.busy = true
+        local ok,uri,reason = pcall(source)
+        self.busy = false
+        if not Runtime.Alive then return end
+        if not ok or type(uri)~="string" or uri=="" then
+            self.status = ok and (reason or "Arquivo ausente") or "Falha ao ler arquivo"
+            return
+        end
+        local sound = Runtime:Own(Instance.new("Sound"))
+        local started = pcall(function()
+            sound.Name = "ShiKopoMusic"
+            sound.Looped = true
+            sound.Volume = self.volume/100
+            sound.SoundId = uri
+            sound.Parent = game:GetService("SoundService")
+            sound:Play()
+        end)
+        if not started then
+            Runtime:Release(sound)
+            self.status = "Áudio indisponível"
+            return
+        end
+        self.sound = sound
+        self.paused = false
+        self.status = "Carregando áudio"
+        Runtime:Delay(15,function()
+            if self.sound==sound and not sound.IsLoaded then
+                self.sound = nil
+                self.status = "Falha ao carregar"
+                Runtime:Release(sound)
+                self.refresh()
+            end
+        end)
+    end
+
+    function Music:toggle()
+        local sound = self.sound
+        if not sound then self:start()
+        elseif self.paused then
+            sound:Resume()
+            self.paused = false
+        else
+            sound:Pause()
+            self.paused = true
+        end
+        self.refresh()
+    end
+
+    function Music:adjust(delta)
+        self.volume = math.clamp(self.volume+delta,0,100)
+        if self.sound then self.sound.Volume = self.volume/100 end
+        self.refresh()
+    end
+
+    Music.refresh = function() end
+    Music:start()
+end
 -- [0] MOUSE UNLOCKER CORE (Aggressive Modal Fix)
 local MouseUnlocker = (function()
     local MouseUnlocker = {}
@@ -6157,6 +6233,7 @@ function VoidLib:CreateWindow()
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         desk.bar.Position = UDim2.fromOffset(math.floor(math.clamp((width-barWidth)/2,left,math.max(left,right-barWidth))),y)
         reflow()
+        desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
     end
@@ -6168,13 +6245,13 @@ function VoidLib:CreateWindow()
         bar.Visible = false
         bar.Active = true
         bar.ZIndex = 100
-        bar.Size = UDim2.fromOffset(166,30)
+        bar.Size = UDim2.fromOffset(197,30)
         local outline = Instance.new("UIStroke")
         outline.Color = Themes.Border
         outline.Parent = bar
         local divider = panel(bar,"Divider",Themes.Border)
         divider.Size = UDim2.fromOffset(1,14)
-        divider.Position = UDim2.fromOffset(130,8)
+        divider.Position = UDim2.fromOffset(161,8)
         local tip = label(bar,"Tooltip","",Style.Size.Caption,Themes.Text)
         tip.BackgroundColor3 = Themes.Sidebar
         tip.BackgroundTransparency = 0
@@ -6191,6 +6268,7 @@ function VoidLib:CreateWindow()
         icons.Menu = {{1,2,16,2},{1,8,16,2},{1,14,11,2}}
         icons.Favorites = {{3,1,12,3},{3,3,3,13},{12,3,3,13},{3,12,8,3,1,-35},{7,12,8,3,1,35}}
         icons.Search = {{1,1,13,13,7},{10,13,8,3,1,45}}
+        icons.Music = {{5,3,2,11},{14,1,2,11},{5,2,11,3,1,-10},{1,12,6,5,3},{10,10,6,5,3}}
         icons.Center = {{1,1,6,2},{1,1,2,6},{11,1,6,2},{15,1,2,6},{1,15,6,2},{1,11,2,6},{11,15,6,2},{15,11,2,6},{7,7,4,4}}
         local function tool(id,title,x,action,active)
             local button = Instance.new("TextButton")
@@ -6231,7 +6309,7 @@ function VoidLib:CreateWindow()
             Runtime:Connect(button.MouseEnter,function()
                 owner,hover = button,true
                 tip.Text = title
-                tip.Position = UDim2.fromOffset(math.clamp(x-30,0,78),34)
+                tip.Position = UDim2.fromOffset(math.clamp(x-30,0,109),34)
                 tip.Visible = true
                 refresh()
             end)
@@ -6262,7 +6340,86 @@ function VoidLib:CreateWindow()
                 if tab.Btn.Name == "Configs" then tab.Select() break end
             end
         end,function() return Main.Visible and Window.Active and Window.Active.Btn.Name=="Configs" end)
-        tool("Center","Centralizar",134,function()
+        local playerCard = panel(ScreenGui,"MusicPlayer",Themes.Sidebar,10)
+        playerCard.Size = UDim2.fromOffset(228,130)
+        playerCard.ZIndex = 99
+        function desk.positionMusic()
+            local w,h = viewport()
+            local x = math.clamp(bar.Position.X.Offset-15,4,w-232)
+            local y = math.min(bar.Position.Y.Offset+36,h-134)
+            local left = Main.Position.X.Offset
+            local right = left+Main.Size.X.Offset*desktopScale.Scale
+            if Main.Visible and y+130>Main.Position.Y.Offset and x+228>left and x<right then
+                if left>=240 then x=left-236
+                elseif w-right>=240 then x=right+8 end
+            end
+            playerCard.Position = UDim2.fromOffset(x,y)
+        end
+        playerCard.Active = true
+        playerCard.Visible = false
+        edge(playerCard,"Border",0)
+        local function caption(name,text,x,y,width,color)
+            local item = label(playerCard,name,text,Style.Size.Detail,color)
+            item.Size = UDim2.fromOffset(width,18)
+            item.Position = UDim2.fromOffset(x,y)
+            return item
+        end
+        caption("Title","Musica",12,8,60,Themes.Accent)
+        local state = caption("State","",74,8,142,Themes.TextDim)
+        state.TextXAlignment = Enum.TextXAlignment.Right
+        state.Font = Style.Font.Body
+        state.TextSize = Style.Size.Caption
+        caption("Track","Lennsko - panzerknacker.wav",12,30,204,Themes.Text)
+        local track = panel(playerCard,"Volume",Themes.Field,3)
+        track.Position = UDim2.fromOffset(12,61)
+        track.Size = UDim2.fromOffset(155,5)
+        local fill = panel(track,"Fill",Themes.Accent,3)
+        Style.paint(fill,"BackgroundColor3","Accent")
+        local volume = caption("Level","",169,54,47,Themes.Text)
+        volume.TextXAlignment = Enum.TextXAlignment.Right
+        local function control(id,title,x,width,action)
+            local b = Instance.new("TextButton")
+            b.Name,b.Text = id,title
+            b.Font,b.TextSize = Style.Font.Title,Style.Size.Detail
+            b.Size = UDim2.fromOffset(width,32)
+            b.Position = UDim2.fromOffset(x,85)
+            b.TextColor3 = Themes.White
+            b.BorderSizePixel = 0
+            Style.paint(b,"BackgroundColor3",id=="Playback" and "Action" or "Field")
+            b.Parent = playerCard
+            local radius = Instance.new("UICorner")
+            radius.CornerRadius = UDim.new(0,6)
+            radius.Parent = b
+            Parts.feedback(b,"action")
+            Runtime:Connect(b.MouseButton1Click,action)
+            return b
+        end
+        control("Down","−",12,40,function() Music:adjust(-5) end)
+        local play = control("Playback","",58,112,function() Music:toggle() end)
+        control("Up","+",176,40,function() Music:adjust(5) end)
+        Music.refresh = function()
+            local sound = Music.sound
+            state.Text = sound and Music.paused and "Pausada" or
+                sound and sound.IsPlaying and "Tocando" or Music.status
+            play.Text = not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
+            volume.Text = Music.volume.."%"
+            fill.Size = UDim2.new(Music.volume/100,0,1,0)
+        end
+        Music.refresh()
+        local updateMusic = tool("Music","Musica",128,function()
+            desk.positionMusic()
+            playerCard.Visible = not playerCard.Visible
+            Music.refresh()
+            Runtime:SetJob("MusicUI",playerCard.Visible,RunService.Heartbeat,0.25,Music.refresh)
+        end,function() return playerCard.Visible end)
+        Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
+            if not bar.Visible then
+                playerCard.Visible = false
+                Runtime:SetJob("MusicUI",false)
+                updateMusic()
+            end
+        end)
+        tool("Center","Centralizar",165,function()
             desk.moved = {}
             desk.centered = true
             resizeWindow()

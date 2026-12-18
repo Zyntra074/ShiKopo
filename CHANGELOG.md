@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.6
+
+- A nota musical abre um player independente com pausa, retomada e volume de 0% a 100%.
+- O áudio local ou autorizado inicia antes da tela de abertura quando disponível. O HUD continua funcionando sem a faixa.
+- Fechar o player mantém a música. Descarregar o HUD destrói o som.
+
 ## 2.7.5
 
 - O cartão de abertura substitui a confirmação manual e exibe o avanço da organização das abas. O painel e a barra aparecem automaticamente ao final.
