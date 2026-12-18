@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.7
+
+- Cada execução começa com o player em 100%. Ao aparecer o painel, o volume diminui para 65% em 0,35 s.
+- Os comandos manuais de volume interrompem a transição. O MP3 local tem prioridade sobre o ID opcional.
+
 ## 2.7.6
 
 - A nota musical abre um player independente com pausa, retomada e volume de 0% a 100%.

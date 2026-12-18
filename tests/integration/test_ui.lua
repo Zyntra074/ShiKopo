@@ -20,6 +20,7 @@ local function runUI(setup)
                 MockRoblox.music=obj
                 function obj:Play()
                     assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui"))
+                    assert(self.Volume==1 and self.SoundId=="mock://music")
                     self.IsPlaying,self.IsLoaded=true,true
                 end
                 function obj:Pause() self.IsPlaying=false end
@@ -27,9 +28,10 @@ local function runUI(setup)
             end
             return obj
         end
-        writefile("ShiKopo/panzerknacker.ogg","fixture")
+        getgenv().ShiKopoMusicId=12345
+        writefile("ShiKopo/panzerknacker.mp3","fixture")
         getgenv().getcustomasset=function(path)
-            assert(path=="ShiKopo/panzerknacker.ogg")
+            assert(path=="ShiKopo/panzerknacker.mp3")
             return "mock://music"
         end
         local team=Instance.new("Team")
@@ -114,14 +116,18 @@ local function runUI(setup)
     local progress=card.Track.Progress
     local last=0
     for _,name in ipairs({"Combate","User","Visual","Local","Configs"}) do
+        assert(MockRoblox.music.IsPlaying and MockRoblox.music.Volume==1)
         assert(card.Stage.Text=="Organizando "..name,card.Stage.Text)
         assert(progress.Size.X.Scale>last and progress.Size.X.Scale<1)
         last=progress.Size.X.Scale
         tickUI(8/60)
     end
+    assert(MockRoblox.music.Volume==1)
     assert(card.Percent.Text=="100%" and progress.Size.X.Scale==1 and not main.Visible)
     tickUI(0.6)
     assert(not gui:FindFirstChild("Loading") and bar.Visible)
+    assert(MockRoblox.music.Volume==0.65 and gui.MusicPlayer.Level.Text=="65%")
+    print("[PASS] MP3 local em 100% durante a abertura e 65% ao revelar o painel")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
@@ -620,7 +626,7 @@ local function runUI(setup)
     click(bar.Music)
     local audio=assert(MockRoblox.music)
     local music=gui.MusicPlayer
-    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.3)
+    assert(visible(music) and audio.IsPlaying and audio.Looped and audio.Volume==0.65)
     audio.TimePosition=12
     click(music.Playback)
     assert(not audio.IsPlaying and music.Playback.Text=="Retomar")

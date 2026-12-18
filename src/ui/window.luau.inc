@@ -594,6 +594,7 @@ function VoidLib:CreateWindow()
             ready = true
             Main.Visible = true
             desk.bar.Visible = true
+            Music:finishIntro()
             Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
             local target = Pages.Position
             Pages.Position = UDim2.fromOffset(3,78)

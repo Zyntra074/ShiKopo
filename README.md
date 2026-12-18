@@ -1,4 +1,4 @@
-# ShiKopo 2.7.6
+# ShiKopo 2.7.7
 
 ## Interface para desktop
 
@@ -16,7 +16,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
 - **Atalhos** mostram nomes abreviados e uma linha colorida durante a captura. Escape, troca de aba e perda de foco cancelam a captura. A tecla de soltar o cursor aceita apenas teclado.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.6-music/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.7.7-volume/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -30,9 +30,9 @@ A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `S
 
 ## Música opcional
 
-A nota musical abre o player de [Lennsko - panzerknacker.wav](https://www.youtube.com/watch?v=BM2_5PA5D_8). O volume inicial é 30%. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução em loop.
+A nota musical abre o player de [Lennsko - panzerknacker.wav](https://www.youtube.com/watch?v=BM2_5PA5D_8). A cada execução o volume da faixa começa em 100% e diminui para 65% em 0,35 s quando o HUD aparece. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução em loop.
 
-O repositório não distribui áudio. O player procura um ID numérico autorizado em ShiKopoMusicId no ambiente compartilhado e, na ausência dele, verifica ShiKopo/panzerknacker.mp3, .ogg ou .wav na área local do script. A leitura local depende de isfile, getcustomasset e suporte ao formato. Use somente áudio que tenha permissão para usar.
+O repositório não distribui áudio. O player procura ShiKopo/panzerknacker.mp3, .ogg ou .wav na área local do script. Se não encontrar um arquivo, tenta um ID numérico autorizado em ShiKopoMusicId no ambiente compartilhado. A leitura local depende de isfile, getcustomasset e suporte ao formato. Use somente áudio que tenha permissão para usar.
 
 A solicitação de reprodução antecede a interface. O início audível depende da disponibilidade e decodificação da faixa. Se faltar o arquivo, o cartão permite tentar novamente sem reiniciar o HUD.
 

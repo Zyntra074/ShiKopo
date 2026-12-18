@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.7.6", Alive = true, Initializing = true,
+    Version = "2.7.7", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -303,20 +303,21 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 -- ==========================================
 
 -- Single local soundtrack. Never fetch or upload audio.
-local Music = {volume=30, status="Sem áudio", paused=false}
+local Music = {volume=100, status="Sem áudio", paused=false}
 do
     local function source()
         local id = tostring(env.ShiKopoMusicId or "")
-        if id:match("^[1-9]%d*$") then return "rbxassetid://"..id end
-        if not isfile then return end
+        local fallback = id:match("^[1-9]%d*$") and "rbxassetid://"..id or nil
+        if not isfile then return fallback end
         for _,ext in ipairs({"mp3","ogg","wav"}) do
             local path = "ShiKopo/panzerknacker."..ext
             if isfile(path) then
                 local asset = getcustomasset or env.getcustomasset
-                if type(asset)~="function" then return nil,"Áudio local indisponível" end
+                if type(asset)~="function" then return fallback,"Áudio local indisponível" end
                 return asset(path)
             end
         end
+        return fallback
     end
 
     function Music:start()
@@ -369,7 +370,20 @@ do
         self.refresh()
     end
 
+    function Music:finishIntro()
+        self.volume = 65
+        self.refresh()
+        if self.sound then
+            self.fade = TweenService:Create(self.sound,TweenInfo.new(0.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Volume=self.volume/100})
+            self.fade:Play()
+        end
+    end
+
     function Music:adjust(delta)
+        if self.fade then
+            self.fade:Cancel()
+            self.fade = nil
+        end
         self.volume = math.clamp(self.volume+delta,0,100)
         if self.sound then self.sound.Volume = self.volume/100 end
         self.refresh()
@@ -3662,6 +3676,7 @@ function VoidLib:CreateWindow()
             ready = true
             Main.Visible = true
             desk.bar.Visible = true
+            Music:finishIntro()
             Notify("ShiKopo " .. Runtime.Version .. " pronto. Right Shift abre ou fecha o menu.")
             local target = Pages.Position
             Pages.Position = UDim2.fromOffset(3,78)
