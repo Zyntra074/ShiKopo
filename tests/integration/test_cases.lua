@@ -99,6 +99,38 @@ test("FPS com leitura tardia, rejeição de zero, limite positivo e cancelamento
     set(r,"fpsUnlock",false)
 end)
 
+test("Limite nil após zero usa tempo transcorrido e preserva a restauração",function()
+    local r=setup()
+    local env=getgenv()
+    local cap,writes=240,{}
+    env.getfpscap=function() if cap~=0 then return cap end end
+    env.setfpscap=function(value)
+        cap=value
+        table.insert(writes,value)
+    end
+    local toggle=r.ConfigManager.Controls.fpsUnlock
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(3.6,780)
+    assert(toggle.Get() and cap==0 and #writes==1 and not r.Jobs.FPSCheck,"Leitura nil reverteu o pedido")
+    set(r,"fpsUnlock",false)
+    assert(cap==240 and #writes==2)
+    local run=game:GetService("RunService")
+    local step=run.Step
+    -- One callback per actual frame, with falsely short render deltas.
+    function run:Step(dt) step(self,1/780) end
+    for _,rate in ipairs({60,240}) do
+        set(r,"fpsUnlock",true)
+        MockRoblox.advance(3.6,rate)
+        assert(not toggle.Get() and cap==240 and not r.Jobs.FPSCheck,"Delta de render inflou a média")
+    end
+    run.Step=step
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(3.6,300)
+    assert(toggle.Get() and cap==0)
+    r:Destroy()
+    assert(cap==240)
+end)
+
 test("Ocioso não executa jobs, raycasts, varreduras ou desenhos",function()
     local r=setup()
     MockRoblox.advance(3)
@@ -706,7 +738,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.11.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.11.2" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

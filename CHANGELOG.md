@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.2
+
+- Corrigida a reversão indevida do pedido de FPS quando a leitura posterior fica indisponível e a média medida supera 240.
+- A verificação de três segundos usa tempo transcorrido independente dos intervalos fornecidos pelo evento de renderização.
+
 ## 2.11.1
 
 - Desbloquear FPS tolera uma leitura atrasada e pode solicitar um teto explícito de 480 FPS quando o pedido sem limite falhar.

@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.11.1", Alive = true, Initializing = true,
+    Version = "2.11.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8222,7 +8222,7 @@ do
             Runtime:SetJob("FPSCheck",false)
             if original==nil then return true end
             local current = limit()
-            if applied==nil or current==nil or current==applied or current==requested then
+            if current==nil or current==applied or current==requested then
                 pcall(write,original)
                 if limit()~=original then
                     Notify("Não foi possível confirmar a restauração do limite de FPS.")
@@ -8265,29 +8265,30 @@ do
             local accepted = request(0)
             draw(true)
             Notify("Testando limite de FPS. Aguarde a medição.")
-            local frames,seconds = 0,0
+            local frames,started = 0,os.clock()
             local waiting = not elevated(applied)
-            Runtime:SetJob("FPSCheck",true,RunService.RenderStepped,0,function(dt)
-                if not (dt>0 and dt<math.huge) then return end
-                seconds += dt
+            Runtime:SetJob("FPSCheck",true,RunService.RenderStepped,0,function()
+                -- Count render callbacks against elapsed time, independently of render dt.
+                local seconds = os.clock()-started
                 if waiting then
                     -- Some clients report the previous setting until the next frames.
-                    if seconds<0.5 then return end
+                    if seconds+1e-6<0.5 then return end
                     applied = limit()
                     if not elevated(applied) and applied and before<480 then
                         accepted = request(480)
                     end
-                    seconds,waiting = 0,false
+                    started,waiting = os.clock(),false
                     return
                 end
                 frames += 1
-                if seconds<3 then return end
+                if seconds+1e-6<3 then return end
                 Runtime:SetJob("FPSCheck",false)
                 local rate = math.round(frames/seconds*10)/10
                 local current = limit()
                 local report = current==0 and "sem limite" or current and tostring(current) or "indisponível"
                 print(string.format("[ShiKopo FPS] leitura final=%s média=%.2f quadros=%d tempo=%.3f",report,rate,frames,seconds))
-                if not elevated(current) and not (accepted and rate>240 and before<=240 and current==before) then
+                local measured = accepted and before<=240 and rate>240 and (current==nil or current==before)
+                if not elevated(current) and not measured then
                     local restored = restore()
                     draw(false)
                     if restored then
