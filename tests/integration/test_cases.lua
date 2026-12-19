@@ -19,6 +19,48 @@ test("Inicializa cinco abas e todos os contratos",function()
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
+test("Inicialização normaliza limites herdados e o primeiro clique funciona",function()
+    for _,initial in ipairs({-2147483648,0,480,144,240,"nil"}) do
+        local cap,writes=initial,{}
+        local r=setup({BeforeBoot=function()
+            local env=getgenv()
+            env.getfpscap=function()
+                if cap~="nil" and cap~=0 then return cap end
+                if cap==0 and initial==0 then return 0 end
+            end
+            env.setfpscap=function(value)
+                table.insert(writes,value)
+                cap=value
+            end
+        end})
+        local toggle=r.ConfigManager.Controls.fpsUnlock
+        local expected=initial==144 and 144 or 240
+        assert(cap==expected and not toggle.Get(),"Limite herdado: "..tostring(initial))
+        assert(#writes==(initial==expected and 0 or 1))
+        assert(not r.Jobs.FPSCheck)
+        toggle.Frame.Switch.MouseButton1Click:Fire()
+        assert(toggle.Get() and cap==0)
+        MockRoblox.advance(3.6,300)
+        assert(toggle.Get() and cap==0)
+        game:GetService("Players").PlayerRemoving:Fire(game:GetService("Players").LocalPlayer)
+        assert(cap==expected)
+        r:Destroy()
+    end
+end)
+
+test("Leitura sempre ausente permite ligar e desligar com restauração positiva",function()
+    local cap=0
+    local r=setup({BeforeBoot=function()
+        getgenv().getfpscap=function() return nil end
+        getgenv().setfpscap=function(value) cap=value end
+    end})
+    assert(cap==240)
+    set(r,"fpsUnlock",true)
+    assert(cap==0)
+    set(r,"fpsUnlock",false)
+    assert(cap==240 and not r.ConfigManager.Controls.fpsUnlock.Get())
+end)
+
 test("Contador padrão, limite real, confirmação e restauração de FPS",function()
     local cap,writes=144,0
     local r=setup()
@@ -741,7 +783,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.11.3" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.11.4" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

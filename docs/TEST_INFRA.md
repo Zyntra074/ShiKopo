@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.11.3
+# Infraestrutura de testes — ShiKopo 2.11.4
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.11.3-performance/](../reports/2.11.3-performance/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.11.4-performance/](../reports/2.11.4-performance/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -46,6 +46,8 @@ Os 150 casos da tabela são complementados por dois testes de montagem e uma su�
 A suíte confere a troca de extensões durante a animação, a altura das listas, o arraste, o encaixe nas bordas e a remoção de atalhos após salvar e carregar. A simulação não reproduz a prioridade do menu nativo do Roblox sobre Esc.
 
 O teste de áudio simula o volume geral zerado, a volta do volume dentro do prazo e o início manual depois da espera de 15 segundos.
+
+O teste de inicialização cobre -2147483648, zero, 480, 144, 240, leitura ausente, primeiro clique e saída do jogador.
 
 A regressão de leitura nil confere o texto de sucesso, simula 780 eventos por segundo e verifica a restauração manual e no encerramento. Com apenas 60 ou 240 eventos por segundo e delta informado de 1/780 s, a opção deve desligar.
 

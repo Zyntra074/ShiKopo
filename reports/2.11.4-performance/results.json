@@ -1,0 +1,47 @@
+[
+  {
+    "name": "bundle",
+    "exit_code": 0,
+    "seconds": 0.109
+  },
+  {
+    "name": "build_regressions",
+    "exit_code": 0,
+    "seconds": 0.188
+  },
+  {
+    "name": "smoke",
+    "exit_code": 0,
+    "seconds": 0.297
+  },
+  {
+    "name": "challenger_m1",
+    "exit_code": 0,
+    "seconds": 0.64
+  },
+  {
+    "name": "challenger_probe",
+    "exit_code": 0,
+    "seconds": 0.079
+  },
+  {
+    "name": "challenger_deep",
+    "exit_code": 0,
+    "seconds": 0.093
+  },
+  {
+    "name": "syntax_regressions",
+    "exit_code": 0,
+    "seconds": 0.485
+  },
+  {
+    "name": "integration",
+    "exit_code": 0,
+    "seconds": 9.562
+  },
+  {
+    "name": "ui",
+    "exit_code": 0,
+    "seconds": 1.578
+  }
+]

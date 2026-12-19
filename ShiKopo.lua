@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.11.3", Alive = true, Initializing = true,
+    Version = "2.11.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8218,13 +8218,32 @@ do
             local ok,n = pcall(read)
             if ok and type(n)=="number" and n>=0 and n<math.huge then return n end
         end
+        -- An earlier session may leave the client uncapped, even with a fresh toggle.
+        local function baseline()
+            read,write = env.getfpscap or getfpscap,env.setfpscap or setfpscap
+            if type(read)~="function" or type(write)~="function" then return nil end
+            local current = limit()
+            if current and current>0 and current<=240 then return current end
+            local ok,result = pcall(write,240)
+            if not ok or result==false then return nil end
+            local verified = limit()
+            if verified and verified>0 and verified<=240 then return verified end
+            -- Some clients never expose the cap. Keep a positive restoration target.
+            if verified==nil then return 240 end
+        end
+        if not baseline() and type(write)=="function" and type(read)=="function" then
+            warn("[ShiKopo FPS] Não foi possível confirmar o limite inicial de 240 FPS.")
+        end
         local function restore()
             Runtime:SetJob("FPSCheck",false)
             if original==nil then return true end
             local current = limit()
             if current==nil or current==applied or current==requested then
-                pcall(write,original)
-                if limit()~=original then
+                local ok,result = pcall(write,original)
+                local verified = limit()
+                if verified==nil and ok and result~=false then
+                    warn("[ShiKopo FPS] Restauração solicitada para "..original.." FPS sem leitura de confirmação.")
+                elseif verified~=original then
                     Notify("Não foi possível confirmar a restauração do limite de FPS.")
                     return false
                 end
@@ -8233,6 +8252,9 @@ do
             return true
         end
         Runtime:AddCleanup(restore)
+        Runtime:Connect(Players.PlayerRemoving,function(leaving)
+            if leaving==player then restore() end
+        end)
         unlock.Set = function(enabled)
             if not enabled then
                 if not restore() then return false end
@@ -8240,14 +8262,11 @@ do
             end
             if unlock.Get() then return end
             if original~=nil and not restore() then return false end
-            read,write = env.getfpscap or getfpscap,env.setfpscap or setfpscap
-            local before = type(read)=="function" and limit()
-            if not before or type(write)~="function" then
-                Notify("Controle de FPS indisponível neste ambiente.")
-                return false
-            end
-            if before==0 then
-                Notify("O ambiente já informa FPS sem limite.")
+            local before = baseline()
+            if not before then
+                Notify(type(write)~="function" and "O ambiente não permite ajustar FPS." or
+                    type(read)~="function" and "O ambiente não permite consultar FPS." or
+                    "O ambiente não confirmou o limite inicial. Verifique as configurações do Roblox.")
                 return false
             end
             original = before

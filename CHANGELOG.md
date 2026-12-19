@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.4
+
+- Desbloquear FPS inicia desligado. O Hub tenta corrigir um limite inválido ou acima de 240 FPS herdado da sessão anterior e preserva limites positivos menores.
+- A saída do jogador local também solicita a restauração do limite anterior. Uma leitura ausente deixa de bloquear o primeiro clique quando a escrita de 240 é aceita.
+
 ## 2.11.3
 
 - A notificação de FPS e o console agora apresentam a mesma conclusão. Quando a média supera 240 FPS e a leitura do limite está ausente, a mensagem confirma a medição e omite o valor desconhecido.
