@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.4
+
+- A janela de ajustes de Ativar ESP (Box) passou de 414 para 320 px de largura, mantendo a altura e os espaçamentos.
+
 ## 2.12.3
 
 - A caixa da Outline mantém a proporção do ESP quando o avatar fica de perfil.

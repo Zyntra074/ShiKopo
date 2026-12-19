@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.12.3", Alive = true, Initializing = true,
+    Version = "2.12.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3495,6 +3495,10 @@ function VoidLib:CreateWindow()
     end
 
     local dialogs = {}
+    local dialogWidths = {}
+    local function layoutDialog(dialog)
+        center(dialog,dialogWidths[dialog] or 414,352)
+    end
     local function showDialog(selected)
         for _,dialog in ipairs(dialogs) do
             dialog.Visible = dialog == selected and not dialog.Visible
@@ -3934,7 +3938,7 @@ function VoidLib:CreateWindow()
             center(desk.mini,220,100)
             if not desk.moved[desk.mini] then contain(desk.mini,math.floor((w-220)/2),desk.top) end
         end
-        for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
+        for _,dialog in ipairs(dialogs) do layoutDialog(dialog) end
         if loading then loading.place(0) end
     end
 
@@ -5688,7 +5692,7 @@ THE SOFTWARE.
                 if entry then entry.dialogs[SubWindowFrame] = entry.last end
                 table.insert(dialogs, SubWindowFrame)
                 table.insert(TabObj.Details[GroupFrame], SubWindowFrame)
-                center(SubWindowFrame,414,352)
+                layoutDialog(SubWindowFrame)
                 SubWindowFrame.BackgroundColor3 = Themes.Background
                 SubWindowFrame.BorderSizePixel = 0
                 SubWindowFrame.Visible = false
@@ -5771,6 +5775,10 @@ THE SOFTWARE.
 
                 -- Construtor de Elementos do Sub-Hub
                 local SubGroupObj = {}
+                function SubGroupObj:SetWidth(width)
+                    dialogWidths[SubWindowFrame] = width
+                    layoutDialog(SubWindowFrame)
+                end
                 local function CreateSubElementFrame()
                     local SEFrame = Instance.new("Frame")
                     SEFrame.Size = UDim2.new(1, 0, 0, 32)
@@ -8341,6 +8349,7 @@ do
     local espToggle = ESPGroup:Toggle("Ativar ESP (Box)", ESPCore:IsEnabled(), function(v)
         ESPCore:SetEnabled(v)
     end, function(sub)
+        sub:SetWidth(320)
         local espNamesToggle = sub:ToggleSlider("Mostrar Nomes", 8, 24, (getgenv().ESPNameSize or 12), (getgenv().ESPNames or false), function(v)
             getgenv().ESPNames = v
         end, function(v)

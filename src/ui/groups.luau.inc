@@ -594,7 +594,7 @@
                 if entry then entry.dialogs[SubWindowFrame] = entry.last end
                 table.insert(dialogs, SubWindowFrame)
                 table.insert(TabObj.Details[GroupFrame], SubWindowFrame)
-                center(SubWindowFrame,414,352)
+                layoutDialog(SubWindowFrame)
                 SubWindowFrame.BackgroundColor3 = Themes.Background
                 SubWindowFrame.BorderSizePixel = 0
                 SubWindowFrame.Visible = false
@@ -677,6 +677,10 @@
 
                 -- Construtor de Elementos do Sub-Hub
                 local SubGroupObj = {}
+                function SubGroupObj:SetWidth(width)
+                    dialogWidths[SubWindowFrame] = width
+                    layoutDialog(SubWindowFrame)
+                end
                 local function CreateSubElementFrame()
                     local SEFrame = Instance.new("Frame")
                     SEFrame.Size = UDim2.new(1, 0, 0, 32)

@@ -199,6 +199,10 @@ function VoidLib:CreateWindow()
     end
 
     local dialogs = {}
+    local dialogWidths = {}
+    local function layoutDialog(dialog)
+        center(dialog,dialogWidths[dialog] or 414,352)
+    end
     local function showDialog(selected)
         for _,dialog in ipairs(dialogs) do
             dialog.Visible = dialog == selected and not dialog.Visible
@@ -638,7 +642,7 @@ function VoidLib:CreateWindow()
             center(desk.mini,220,100)
             if not desk.moved[desk.mini] then contain(desk.mini,math.floor((w-220)/2),desk.top) end
         end
-        for _,dialog in ipairs(dialogs) do center(dialog,414,352) end
+        for _,dialog in ipairs(dialogs) do layoutDialog(dialog) end
         if loading then loading.place(0) end
     end
 

@@ -1130,6 +1130,8 @@ local function runUI(setup)
     end
     local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{776,600},{775,600},{640,480},{635,431},{568,320}}
     local dialogs=matching(gui,function(o) return o.Name:match("^SubHub_") end)
+    local espDialog=assert(matching(gui,function(o) return o.Name:match("^SubHub_") and o.Name:find("AtivarESP(Box)",1,true) end)[1])
+    assert(espDialog.Size.X.Offset==320 and espDialog.Size.Y.Offset==352,espDialog.Name.." "..espDialog.Size.X.Offset.."x"..espDialog.Size.Y.Offset)
     for _,size in ipairs(sizes) do
         gui.AbsoluteSize=Vector2.new(size[1],size[2])
         tickUI()
@@ -1193,7 +1195,10 @@ local function runUI(setup)
         distinct(main.MainTopDragBar,main.Filter)
         distinct(main.Filter,main.Minimize)
         distinct(main.Filter,main.Pages)
-        for _,dialog in ipairs(dialogs) do inside(dialog) end
+        for _,dialog in ipairs(dialogs) do
+            inside(dialog)
+            assert(dialog.Size.X.Offset==(dialog==espDialog and 320 or 414),dialog.Name)
+        end
         for _,slider in ipairs(sliders) do
             inside(slider)
             inside(slider.Thumb)
