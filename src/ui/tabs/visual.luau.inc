@@ -20,6 +20,7 @@ do
             local colorKey = field.."Color"
             local color = sub:Color(toggle,function(value) env[colorKey]=value end)
             ConfigManager:Register(key.."Color",color)
+            ConfigManager:Register(key.."RGB",color.RGB)
         end
         coloredToggle("Box","espBox","ESPBox")
         coloredToggle("Mostrar Nomes","espNames","ESPNames")

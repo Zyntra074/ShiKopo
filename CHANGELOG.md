@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.1
+
+- A paleta ganhou o botão RGB com aviso ao passar o mouse. Cada componente recupera sua cor fixa ao desligar o ciclo.
+
 ## 2.13.0
 
 - ESP ganhou um controle separado para Box. O nome permanece no tamanho 12.

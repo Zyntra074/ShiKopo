@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.13.0
+# Estado real do ShiKopo — 2.13.1
 
 Estrutura atualizada em 18/12/2026.
 
@@ -22,7 +22,7 @@ O estado acessível fica em getgenv().ShiKopoRuntime enquanto ativo. ShiKopoLoad
 
 MouseUnlocker, RespawnCore, Flight, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, HighAlertCore, MinimapCore e FreeShiftLockCore.
 
-A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 63 controles persistidos, além de atalhos e tecla de cursor.
+A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 66 controles persistidos, além de atalhos e tecla de cursor.
 
 ## Voo
 
@@ -62,7 +62,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 O seletor de mouse compartilha a animação e o encaixe de Destinos. A área de 110 × 108 recebe a escolha de M1 ou M2 enquanto a captura de teclado continua ativa.
 
-A versão 2.13.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.13.1 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -92,15 +92,15 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.13.0-colors/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.13.1-rgb/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.13.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.13.1 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.13.0-colors/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.13.1-rgb/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

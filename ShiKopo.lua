@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.13.0", Alive = true, Initializing = true,
+    Version = "2.13.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -5942,7 +5942,7 @@ THE SOFTWARE.
                         node.Parent = parent
                         return node
                     end
-                    local panel = part("Frame",SubWindowFrame,"ColorPicker",0,0,172,180,90)
+                    local panel = part("Frame",SubWindowFrame,"ColorPicker",0,0,172,210,90)
                     panel.Visible = false
                     panel.Active = true
                     pop(panel,0.96,slide)
@@ -5992,16 +5992,39 @@ THE SOFTWARE.
                     Style.paint(hex,"BackgroundColor3","Field")
                     Style.paint(hex,"TextColor3","Text")
                     Instance.new("UICorner",hex).CornerRadius = UDim.new(0,4)
+                    local rgb = part("TextButton",panel,"RGB",12,175,148,24,91)
+                    rgb.Text = "RGB"
+                    rgb.Font,rgb.TextSize = Style.Font.Control,12
+                    rgb.AutoButtonColor = false
+                    Instance.new("UICorner",rgb).CornerRadius = UDim.new(0,4)
+                    local hint = part("TextLabel",panel,"RGBHint",8,123,156,48,96)
+                    hint.Text = "RGB alterna as cores. Desative para editar a cor fixa."
+                    hint.TextWrapped = true
+                    hint.Font,hint.TextSize = Style.Font.Control,11
+                    Style.paint(hint,"TextColor3","Text")
+                    Style.paint(hint,"BackgroundColor3","Field")
+                    Instance.new("UICorner",hint).CornerRadius = UDim.new(0,4)
+                    hint.Visible = false
+                    Runtime:Connect(rgb.MouseEnter,function() hint.Visible=true end)
+                    Runtime:Connect(rgb.MouseLeave,function() hint.Visible=false end)
+                    Runtime:Connect(rgb.MouseButton1Click,function()
+                        if active then active.RGB.Set(not active.RGB.Get()) end
+                    end)
                     local function refresh()
                         gradient.Color = ColorSequence.new(white,Color3.fromHSV(h,1,1))
                         plane.BackgroundColor3 = white
                         dot.Position = UDim2.new(s,-3,1-v,-3)
                         ring.Color = v>0.7 and s<0.4 and black or white
                         marker.Position = UDim2.new(h,-2,0,-3)
-                        hex.Text = "#"..active.Get()
+                        hex.Text = "#"..active.Frame.BackgroundColor3:ToHex():upper()
                     end
                     local function sync(control)
                         if active~=control then return end
+                        local cycling = control.RGB.Get()
+                        hex.TextEditable = not cycling
+                        hex.TextTransparency = cycling and 0.3 or 0
+                        Style.paint(rgb,"BackgroundColor3",cycling and "Selected" or "Field")
+                        Style.paint(rgb,"TextColor3",cycling and "Accent" or "Text")
                         local hueValue,sat,value = control.Frame.BackgroundColor3:ToHSV()
                         if sat>0 then h=hueValue end
                         s,v = sat,value
@@ -6009,19 +6032,20 @@ THE SOFTWARE.
                     end
                     local function close()
                         active=nil
+                        hint.Visible=false
                         panel.Visible=false
                         Parts.stopInteraction()
                     end
                     Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),close)
                     Runtime:Connect(hex.FocusLost,function()
-                        if active and not active.Set(hex.Text) then refresh() end
+                        if active and (active.RGB.Get() or not active.Set(hex.Text)) then refresh() end
                     end)
                     local function bind(rail,height,update)
                         local hit = part("TextButton",rail,"Hit",0,(rail.Size.Y.Offset-height)/2,148,height,94)
                         hit.Text = ""
                         hit.BackgroundTransparency = 1
                         Parts.drag(hit,function(x,y)
-                            if not active then return end
+                            if not active or active.RGB.Get() then return end
                             update(x,y)
                             active.apply(Color3.fromHSV(h,s,v))
                             refresh()
@@ -6029,7 +6053,23 @@ THE SOFTWARE.
                     end
                     bind(plane,98,function(x,y) s,v=x,1-y end)
                     bind(hue,19,function(x) h=x end)
-                    return {sync=sync,open=function(control)
+                    local cycling = {}
+                    local function animate()
+                        local phase = (os.clock()/6)%1
+                        local color = Color3.fromHSV(phase,1,1)
+                        for control in pairs(cycling) do control.paint(color) end
+                        if active and cycling[active] then
+                            h,s,v=phase,1,1
+                            refresh()
+                        end
+                    end
+                    local function cycle(control,enabled)
+                        cycling[control] = enabled or nil
+                        Runtime:SetJob("PaletteRGB",next(cycling)~=nil,game:GetService("RunService").RenderStepped,1/30,animate)
+                        if enabled then animate() else control.paint(Color3.fromHex(control.Get())) end
+                        sync(control)
+                    end
+                    return {sync=sync,cycle=cycle,open=function(control)
                         if active==control then close() return end
                         active,h=control,0
                         sync(control)
@@ -6054,11 +6094,20 @@ THE SOFTWARE.
                     Instance.new("UICorner",chip).CornerRadius = UDim.new(0,4)
                     Style.paint(Instance.new("UIStroke",chip),"Color","Border")
                     local control = {Frame=chip}
-                    function control.Get() return chip.BackgroundColor3:ToHex():upper() end
+                    local fixed,enabled = "FFFFFF",false
+                    control.RGB = {Frame=chip,Get=function() return enabled end,Set=function(value)
+                        enabled=value==true
+                        picker.cycle(control,enabled)
+                    end}
+                    function control.Get() return fixed end
                     function control.Validate(value)
                         return type(value)=="string" and value:match("^%s*#?%x%x%x%x%x%x%s*$")~=nil
                     end
                     function control.apply(color)
+                        fixed=color:ToHex():upper()
+                        if not enabled then control.paint(color) end
+                    end
+                    function control.paint(color)
                         chip.BackgroundColor3=color
                         callback(color)
                     end
@@ -8429,6 +8478,7 @@ do
             local colorKey = field.."Color"
             local color = sub:Color(toggle,function(value) env[colorKey]=value end)
             ConfigManager:Register(key.."Color",color)
+            ConfigManager:Register(key.."RGB",color.RGB)
         end
         coloredToggle("Box","espBox","ESPBox")
         coloredToggle("Mostrar Nomes","espNames","ESPNames")
