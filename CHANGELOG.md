@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.2
+
+- O contador de FPS e ping acompanha a altura da barra superior. Ao arrastá-lo horizontalmente, atravesse a barra com o cursor para trocar de lado.
+
 ## 2.10.1
 
 - Contador compacto de FPS e ping com cores independentes, atualização durante o jogo e posicionamento conforme o espaço livre da barra superior.

@@ -55,7 +55,43 @@
         end)
     end
 
+    -- The cursor must clear the opposite edge before changing lanes.
+    local gap = 8
+    local lane = {preferred=-1,distance=0}
+    local meterScale = Instance.new("UIScale")
+    meterScale.Parent = meter
+    meter.Active = true
+    local function placeMeter(x)
+        local lo,hi = lane.left,lane.right-lane.width
+        if lane.side==-1 then hi=lane.start-gap-lane.width else lo=lane.finish+gap end
+        meter.Position = UDim2.fromOffset(math.clamp(x,lo,hi),lane.y)
+    end
+    local function releaseMeter() lane.grab=nil end
+    Runtime:Connect(meter.InputBegan,function(input)
+        if meter.Visible and input.UserInputType==Enum.UserInputType.MouseButton1 then
+            lane.grab = input.Position.X-meter.Position.X.Offset
+        end
+    end)
+    Runtime:Connect(UIS.InputChanged,function(input)
+        if not lane.grab or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+        local cursor = input.Position.X
+        if cursor>=lane.finish and lane.canRight then
+            lane.side = 1
+        elseif cursor<=lane.start and lane.canLeft then
+            lane.side = -1
+        end
+        placeMeter(cursor-lane.grab)
+        lane.preferred = lane.side
+        lane.distance = lane.side==-1 and lane.start-gap-lane.width-meter.Position.X.Offset
+            or meter.Position.X.Offset-lane.finish-gap
+    end)
+    Runtime:Connect(UIS.InputEnded,function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 then releaseMeter() end
+    end)
+    Runtime:Connect(UIS.WindowFocusReleased,releaseMeter)
+
     local function resizeWindow()
+        releaseMeter()
         desk.stop()
         stopFavorites()
         -- Desktop coordinates start at the screen edge. Keep clear of native buttons.
@@ -71,20 +107,31 @@
                 y = area.Min.Y+math.min(10,math.floor((area.Height-desk.bar.Size.Y.Offset)/2))
             end
         end
-        desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
-        desk.bar.Position = UDim2.fromOffset(math.floor(math.clamp((width-barWidth)/2,left,math.max(left,right-barWidth))),y)
-        local bx = desk.bar.Position.X.Offset
         local mw = meter.Size.X.Offset
-        local x,top = left,y+2
-        if left+mw+8>bx then
-            if bx+barWidth+8+mw<=right then
-                x = bx+barWidth+8
-            else
-                x,top = 6,math.max(y+34,area and area.Max.Y+4 or 0)
-            end
+        local function barX()
+            return math.floor(math.clamp((width-barWidth)/2,left,right-barWidth))
         end
-        meter.Position = UDim2.fromOffset(x,top)
-        desk.top = math.max(desk.top,top+meter.Size.Y.Offset+6)
+        local bx = barX()
+        -- Move the pair together when the native strip leaves neither side free.
+        if math.max(bx-left,right-bx-barWidth)<mw+gap and area and area.Height>0 then
+            left,right,y = 6,width-6,area.Max.Y+4
+            bx = barX()
+        end
+        lane.width = math.min(mw,right-left-barWidth-gap)
+        meterScale.Scale = lane.width/mw
+        if math.max(bx-left,right-bx-barWidth)<lane.width+gap then
+            bx = lane.preferred==-1 and left+lane.width+gap or right-barWidth-lane.width-gap
+        end
+        desk.bar.Position = UDim2.fromOffset(bx,y)
+        lane.left,lane.right = left,right
+        lane.start,lane.finish = bx,bx+barWidth
+        lane.y = y+(desk.bar.Size.Y.Offset-meter.Size.Y.Offset*meterScale.Scale)/2
+        lane.canLeft = bx-left>=lane.width+gap
+        lane.canRight = right-lane.finish>=lane.width+gap
+        lane.side = lane.preferred
+        if not lane.canLeft then lane.side=1 elseif not lane.canRight then lane.side=-1 end
+        placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
+        desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         reflow()
         desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
@@ -96,6 +143,7 @@
         local bar = panel(ScreenGui,"TopBar",Themes.Sidebar,12)
         desk.bar = bar
         Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
+            releaseMeter()
             meter.Visible = bar.Visible
         end)
         bar.Visible = false
