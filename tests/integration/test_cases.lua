@@ -76,12 +76,20 @@ test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn"
     assert(overlay.Inventory.Slot9.Position.X.Offset+overlay.Inventory.Slot9.Size.X.Offset<=160)
     assert(overlay.Inventory.Position.Y.Offset>=overlay.Box.Position.Y.Offset+overlay.Box.Size.Y.Offset)
     bag:Destroy()
-    local initialWidth=overlay.Box.Size.X.Offset
+    local function checkBox()
+        local box=overlay.Box
+        assert(math.abs(box.Size.X.Offset-box.Size.Y.Offset*0.6)<=0.50001,"Outline aspect ratio")
+        assert(math.abs(box.Position.X.Offset+box.Size.X.Offset/2-80)<=0.5,"Outline center")
+    end
+    checkBox()
     source.Humanoid.Health=80
     set(r,"espNames",{Enabled=true,Value=12})
     MockRoblox.advance(1)
     assert(overlay.NameTag.TextSize==12 and overlay.HealthBar.Remaining.Size.Y.Scale==0.8)
-    assert(overlay.Box.Size.X.Offset~=initialWidth and not overlay.Inventory.Slot9.Visible)
+    assert(not overlay.Inventory.Slot9.Visible)
+    checkBox()
+    MockRoblox.advance(3.3,60) -- 5 s at 18 degrees/s, side view
+    checkBox()
     set(r,"espNames",{Enabled=false,Value=12})
     set(r,"espHealth",false)
     set(r,"espTracers",false)
@@ -943,7 +951,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.12.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.12.3" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

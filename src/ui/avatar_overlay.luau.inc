@@ -106,18 +106,21 @@
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             layer.Visible = humanoid~=nil and humanoid.Health>0
             if not layer.Visible then return end
-            local left,top,right,bottom = 160,220,0,0
+            local top,bottom = 220,0
             for _,corner in ipairs(corners) do
-                local x,y = project(corner)
-                left,top = math.min(left,x),math.min(top,y)
-                right,bottom = math.max(right,x),math.max(bottom,y)
+                local _,y = project(corner)
+                top,bottom = math.min(top,y),math.max(bottom,y)
             end
             local tint = TeamManager.GetPlayerColor(player)
-            left,right = math.max(2,math.floor(left)),math.min(158,math.ceil(right))
             top,bottom = math.max(2,math.floor(top)),math.min(218,math.ceil(bottom))
+            -- Match the ESP aspect ratio even when the rig turns sideways.
+            local rootX,rootY = project(Vector3.new(0,0,0))
+            local width = math.round((bottom-top)*0.6)
+            local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
+            local right = left+width
             stroke.Color = tint
             box.Position = UDim2.fromOffset(left,top)
-            box.Size = UDim2.fromOffset(right-left,bottom-top)
+            box.Size = UDim2.fromOffset(width,bottom-top)
             tag.Visible = env.ESPNames==true
             if tag.Visible then
                 tag.TextSize = fontSize()
@@ -135,9 +138,7 @@
             end
             tracer.Visible = env.ESPTracers==true
             if tracer.Visible then
-                -- The cloned rig pivots around its root at the world origin.
-                local x,y = project(Vector3.new(0,0,0))
-                local dx,dy = x-80,y-220
+                local dx,dy = rootX-80,rootY-220
                 tracer.BackgroundColor3 = tint
                 tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
                 tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)

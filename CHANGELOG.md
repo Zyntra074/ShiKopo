@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.3
+
+- A caixa da Outline mantém a proporção do ESP quando o avatar fica de perfil.
+
 ## 2.12.2
 
 - A Outline acompanha a caixa, a cor de equipe, o nome e tamanho, a vida, o traçador e o inventário do ESP. Desligar o ESP remove as marcações e mantém o avatar 3D.
