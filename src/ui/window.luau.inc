@@ -132,6 +132,11 @@ function VoidLib:CreateWindow()
             local other = desk.order[i]
             if other==frame then return true end
             if other.Visible then
+                local picker = other:FindFirstChild("ColorPicker")
+                if picker and picker.Visible then
+                    local a,b = picker.AbsolutePosition,picker.AbsoluteSize
+                    if p.X>=a.X and p.X<a.X+b.X and p.Y>=a.Y and p.Y<a.Y+b.Y then return false end
+                end
                 local a,b = other.AbsolutePosition,other.AbsoluteSize
                 if p.X>=a.X and p.X<a.X+b.X and p.Y>=a.Y and p.Y<a.Y+b.Y then
                     return false

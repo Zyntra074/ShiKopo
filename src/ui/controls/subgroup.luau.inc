@@ -125,88 +125,148 @@
                     return SToggleObj
                 end
 
-                function SubGroupObj:ToggleSlider(stext, smin, smax, sdefaultVal, sdefaultState, scallbackToggle, scallbackSlider)
-                    local STFrame = CreateSubElementFrame()
-                    
-                    local STLab = Instance.new("TextLabel")
-                    STLab.Text = stext
-                    STLab.Size = UDim2.new(0, 95, 1, 0)
-                    STLab.Position = UDim2.new(0, 10, 0, 0)
-                    STLab.BackgroundTransparency = 1
-                    STLab.TextWrapped = true
-                    STLab.Font = Style.Font.Control
-                    STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = Style.Size.Body
-                    STLab.TextXAlignment = Enum.TextXAlignment.Left
-                    STLab.ZIndex = 83
-                    STLab.Parent = STFrame
-
-                    local BarTrack = Instance.new("TextButton")
-                    BarTrack.Text = ""
-                    BarTrack.AutoButtonColor = false
-                    BarTrack.Size = UDim2.new(1, -174, 0, 24)
-                    BarTrack.Position = UDim2.new(0, 112, 0.5, -12)
-                    BarTrack.BackgroundColor3 = Themes.Track
-                    BarTrack.BorderSizePixel = 0
-                    BarTrack.ZIndex = 83
-                    BarTrack.Parent = STFrame
-                    local BTC = Instance.new("UICorner"); BTC.CornerRadius = UDim.new(1, 0); BTC.Parent = BarTrack
-
-                    local initialVal = math.clamp(sdefaultVal or smin, smin, smax)
-                    local currentSliderVal=initialVal
-                    local initialProgress = (initialVal - smin) / (smax - smin)
-
-                    local FillBar = Instance.new("Frame")
-                    FillBar.Size = UDim2.new(initialProgress, 0, 1, 0)
-                    Style.paint(FillBar,"BackgroundColor3","Accent")
-                    FillBar.BorderSizePixel = 0
-                    FillBar.ZIndex = 84
-                    Parts.slider(BarTrack,FillBar)
-                    local FBC = Instance.new("UICorner"); FBC.CornerRadius = UDim.new(1, 0); FBC.Parent = FillBar
-
-                    -- Lógica de arrasto do círculo na linha
-                    Parts.drag(BarTrack,function(alpha)
-                        local val = math.floor(smin + alpha * (smax - smin) + 0.5)
-                        val = math.clamp(val, smin, smax)
-                        
-                        currentSliderVal=val
-                        local progress = (val - smin) / (smax - smin)
-                        FillBar.Size = UDim2.new(progress, 0, 1, 0)
-                        Runtime:Try("interface", scallbackSlider, val)
-                    end)
-
-                    -- Toggle Switch no canto direito
-                    local STBtn = Instance.new("TextButton")
-                    STBtn.Size = UDim2.new(0, 40, 0, 24)
-                    STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.Text = ""
-                    STBtn.ZIndex = 83
-                    STBtn.Parent = STFrame
-
-                    local drawSwitch = Parts.switch(STBtn,sdefaultState)
-
-                    local senabled = sdefaultState
-                    local SToggleSliderObj = {
-                        Frame = STFrame,
-                        Get = function() return {Enabled=senabled,Value=currentSliderVal} end,
-                        Validate=function(value)
-                            return type(value)=="boolean" or (type(value)=="table" and type(value.Enabled)=="boolean" and type(value.Value)=="number" and value.Value>=smin and value.Value<=smax)
-                        end,
-                        Set = function(val)
-                            if type(val)=="table" then
-                                currentSliderVal=math.clamp(val.Value,smin,smax)
-                                local progress=(currentSliderVal-smin)/(smax-smin)
-                                FillBar.Size=UDim2.new(progress,0,1,0)
-                                Runtime:Try("tamanho do nome",scallbackSlider,currentSliderVal)
-                                val=val.Enabled
-                            end
-                            senabled = val
-                            drawSwitch(senabled)
-                            Runtime:Try("interface", scallbackToggle, senabled)
+                local picker
+                local function createPicker()
+                    local active,h,s,v
+                    local function part(class,parent,name,x,y,w,height,z)
+                        local node = Instance.new(class)
+                        node.Name = name
+                        node.BorderSizePixel = 0
+                        node.Position = UDim2.fromOffset(x,y)
+                        node.Size = UDim2.fromOffset(w,height)
+                        node.ZIndex = z
+                        node.Parent = parent
+                        return node
+                    end
+                    local panel = part("Frame",SubWindowFrame,"ColorPicker",0,0,172,180,90)
+                    panel.Visible = false
+                    panel.Active = true
+                    pop(panel,0.96,slide)
+                    Style.paint(panel,"BackgroundColor3","Sidebar")
+                    Instance.new("UICorner",panel).CornerRadius = UDim.new(0,6)
+                    Style.paint(Instance.new("UIStroke",panel),"Color","Border")
+                    local function place()
+                        if not panel.Visible then return end
+                        local x = SubWindowFrame.Position.X.Offset
+                        local width = SubWindowFrame.Size.X.Offset
+                        local space = viewport()-width
+                        local side = x>=172 and -172 or width
+                        if space<172 then
+                            side = 0
+                        elseif x<172 and space-x<172 then
+                            contain(SubWindowFrame,space-172,SubWindowFrame.Position.Y.Offset)
                         end
-                    }
-                    Runtime:Connect(STBtn.MouseButton1Click, function() SToggleSliderObj.Set(not senabled) end)
-                    return SToggleSliderObj
+                        panel.Position = UDim2.fromOffset(side,0)
+                    end
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Position"),place)
+                    Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"),place)
+                    local white,black = Color3.new(1,1,1),Color3.new(0,0,0)
+                    local plane = part("Frame",panel,"Saturation",12,12,148,98,91)
+                    local gradient = Instance.new("UIGradient",plane)
+                    local shadow = part("Frame",plane,"Value",0,0,148,98,92)
+                    shadow.BackgroundColor3 = black
+                    local fade = Instance.new("UIGradient",shadow)
+                    fade.Rotation = 90
+                    fade.Transparency = NumberSequence.new(1,0)
+                    local hue = part("Frame",panel,"Hue",12,120,148,7,91)
+                    hue.BackgroundColor3 = white
+                    local keys = {}
+                    for i=0,6 do
+                        table.insert(keys,ColorSequenceKeypoint.new(i/6,Color3.fromHSV(i/6,1,1)))
+                    end
+                    Instance.new("UIGradient",hue).Color = ColorSequence.new(keys)
+                    local dot = part("Frame",plane,"Cursor",0,0,7,7,93)
+                    dot.BackgroundTransparency = 1
+                    Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
+                    local ring = Instance.new("UIStroke",dot)
+                    local marker = part("Frame",hue,"Cursor",0,0,4,13,93)
+                    marker.BackgroundColor3 = white
+                    Instance.new("UIStroke",marker).Transparency = 0.4
+                    local hex = part("TextBox",panel,"Hex",12,139,148,28,91)
+                    hex.ClearTextOnFocus = false
+                    hex.Font,hex.TextSize = Style.Font.Control,13
+                    Style.paint(hex,"BackgroundColor3","Field")
+                    Style.paint(hex,"TextColor3","Text")
+                    Instance.new("UICorner",hex).CornerRadius = UDim.new(0,4)
+                    local function refresh()
+                        gradient.Color = ColorSequence.new(white,Color3.fromHSV(h,1,1))
+                        plane.BackgroundColor3 = white
+                        dot.Position = UDim2.new(s,-3,1-v,-3)
+                        ring.Color = v>0.7 and s<0.4 and black or white
+                        marker.Position = UDim2.new(h,-2,0,-3)
+                        hex.Text = "#"..active.Get()
+                    end
+                    local function sync(control)
+                        if active~=control then return end
+                        local hueValue,sat,value = control.Frame.BackgroundColor3:ToHSV()
+                        if sat>0 then h=hueValue end
+                        s,v = sat,value
+                        refresh()
+                    end
+                    local function close()
+                        active=nil
+                        panel.Visible=false
+                        Parts.stopInteraction()
+                    end
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),close)
+                    Runtime:Connect(hex.FocusLost,function()
+                        if active and not active.Set(hex.Text) then refresh() end
+                    end)
+                    local function bind(rail,height,update)
+                        local hit = part("TextButton",rail,"Hit",0,(rail.Size.Y.Offset-height)/2,148,height,94)
+                        hit.Text = ""
+                        hit.BackgroundTransparency = 1
+                        Parts.drag(hit,function(x,y)
+                            if not active then return end
+                            update(x,y)
+                            active.apply(Color3.fromHSV(h,s,v))
+                            refresh()
+                        end,rail)
+                    end
+                    bind(plane,98,function(x,y) s,v=x,1-y end)
+                    bind(hue,19,function(x) h=x end)
+                    return {sync=sync,open=function(control)
+                        if active==control then close() return end
+                        active,h=control,0
+                        sync(control)
+                        panel.Visible=true
+                        place()
+                    end}
+                end
+
+                function SubGroupObj:Color(toggle,callback)
+                    picker = picker or createPicker()
+                    local row = toggle.Frame
+                    local label = row:FindFirstChildOfClass("TextLabel")
+                    label.Size = UDim2.new(1,-94,1,0)
+                    local chip = Instance.new("TextButton")
+                    chip.Name = "Color"
+                    chip.Text = ""
+                    chip.Size = UDim2.fromOffset(18,18)
+                    chip.Position = UDim2.new(1,-76,0.5,-9)
+                    chip.ZIndex = 84
+                    chip.AutoButtonColor = false
+                    chip.Parent = row
+                    Instance.new("UICorner",chip).CornerRadius = UDim.new(0,4)
+                    Style.paint(Instance.new("UIStroke",chip),"Color","Border")
+                    local control = {Frame=chip}
+                    function control.Get() return chip.BackgroundColor3:ToHex():upper() end
+                    function control.Validate(value)
+                        return type(value)=="string" and value:match("^%s*#?%x%x%x%x%x%x%s*$")~=nil
+                    end
+                    function control.apply(color)
+                        chip.BackgroundColor3=color
+                        callback(color)
+                    end
+                    function control.Set(value)
+                        if not control.Validate(value) then return false end
+                        control.apply(Color3.fromHex(value:match("%x%x%x%x%x%x")))
+                        picker.sync(control)
+                        return true
+                    end
+                    control.Set("FFFFFF")
+                    Runtime:Connect(chip.MouseButton1Click,function() picker.open(control) end)
+                    return control
                 end
 
                 function SubGroupObj:Input(stext, sdefaultVal, sminVal, smaxVal, scallback, sunitText)

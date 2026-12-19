@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.12.4", Alive = true, Initializing = true,
+    Version = "2.13.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -1490,10 +1490,6 @@ local ESPCore = (function()
         else Runtime:Release(drawing,"Remove") end
     end
 
-    local function GetTeamColor(player)
-        return TeamManager.GetPlayerColor(player)
-    end
-
     local function CreateDrawings(playerName)
         if playerDrawings[playerName] then return playerDrawings[playerName] end
         local invSlots = {}
@@ -1566,15 +1562,19 @@ local ESPCore = (function()
                             local boxHeight = math.abs(headPos.Y - legPos.Y)
                             local boxWidth = boxHeight * 0.6
                             local boxPos = Vector2.new(rootPos.X - boxWidth/2, headPos.Y)
-                            local color = GetTeamColor(player)
-                            
-                            drawings.Box.Visible = true; drawings.Box.Color = color; drawings.Box.Size = Vector2.new(boxWidth, boxHeight); drawings.Box.Position = boxPos
+                            local env = getgenv()
+                            drawings.Box.Visible = env.ESPBox==true
+                            if drawings.Box.Visible then
+                                drawings.Box.Color = env.ESPBoxColor
+                                drawings.Box.Size = Vector2.new(boxWidth, boxHeight)
+                                drawings.Box.Position = boxPos
+                            end
                             if getgenv().ESPNames then
-                                local nameFontSize = math.clamp(tonumber(getgenv().ESPNameSize) or 12, 6, 26)
+                                local nameFontSize = 12
                                 drawings.NameTag.Visible = true
                                 drawings.NameTag.Text = player.Name
                                 drawings.NameTag.Size = nameFontSize
-                                drawings.NameTag.Color = color
+                                drawings.NameTag.Color = env.ESPNamesColor
                                 drawings.NameTag.Position = Vector2.new(rootPos.X, headPos.Y - (nameFontSize + 3))
                             else
                                 drawings.NameTag.Visible = false
@@ -1688,7 +1688,7 @@ local ESPCore = (function()
 
                             if getgenv().ESPTracers then
                                 drawings.Tracer.Visible = true
-                                drawings.Tracer.Color = color
+                                drawings.Tracer.Color = env.ESPTracersColor
                                 drawings.Tracer.From = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y) -- Bottom Center
                                 drawings.Tracer.To = Vector2.new(rootPos.X, rootPos.Y) -- To RootPart
                             else
@@ -3046,7 +3046,7 @@ local captions = {
     ["Aimbot Principal"]="Aimbot", ["Ativar Aimbot"]="Ativar", ["Ativar AutoShot"]="Ativar",
     ["Ativar Anti-AFK"]="Ativar", ["Selecionar/Ativar Auto Click"]="Ativar",
     ["Shift Lock Livre (Corpo Desbloqueado)"]="Shift Lock",
-    ["Ativar ESP (Box)"]="Mostrar caixas", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
+    ["Ativar ESP (Box)"]="ESP", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
     ["High Alert (Bordas)"]="Mostrar nas bordas", ["Minimapa (Radar)"]="Minimapa",
     ["Respawn Onde Morreu"]="Renascer no local", ["TP Time"]="Equipe",
     ["Tp player"]="TP de jogador", ["TP Click"]="TP por clique",
@@ -3160,7 +3160,6 @@ function ConfigManager:Validate(key,value)
     local readOk,current=pcall(control.Get)
     if not readOk then return false end
     local expected=type(current)
-    if key=="espNames" and type(value)=="boolean" then return true end -- save legado
     return type(value)==expected
 end
 function ConfigManager:Save()
@@ -3221,6 +3220,10 @@ function ConfigManager:Load()
     local values=data.SchemaVersion==2 and data.Controls or data
     local bindings=data.SchemaVersion==2 and data.Keys or {}
     if type(values)~="table" or type(bindings)~="table" then self.LastError="Estrutura de configuração inválida"; return false end
+    -- Old name settings included a size slider. Preserve the switch only.
+    if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
+        values.espNames=values.espNames.Enabled
+    end
     local unlock=data.UnlockKey or data.unlockKey
     if unlock then
         local key=Runtime:Binding(unlock)
@@ -3428,6 +3431,11 @@ function VoidLib:CreateWindow()
             local other = desk.order[i]
             if other==frame then return true end
             if other.Visible then
+                local picker = other:FindFirstChild("ColorPicker")
+                if picker and picker.Visible then
+                    local a,b = picker.AbsolutePosition,picker.AbsoluteSize
+                    if p.X>=a.X and p.X<a.X+b.X and p.Y>=a.Y and p.Y<a.Y+b.Y then return false end
+                end
                 local a,b = other.AbsolutePosition,other.AbsoluteSize
                 if p.X>=a.X and p.X<a.X+b.X and p.Y>=a.Y and p.Y<a.Y+b.Y then
                     return false
@@ -4167,7 +4175,7 @@ function VoidLib:CreateWindow()
 
     -- A single mouse can move only one slider. Stop if its page or window closes.
     local activeSlider
-    local function moveSlider(x)
+    local function moveSlider(x,y)
         local drag = activeSlider
         if not drag then return end
         local node = drag.rail
@@ -4178,11 +4186,13 @@ function VoidLib:CreateWindow()
         if not node then activeSlider=nil return end
         local width = drag.rail.AbsoluteSize.X
         if width>0 then
-            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1))
+            local height = drag.rail.AbsoluteSize.Y
+            local vertical = height>0 and math.clamp((y-drag.rail.AbsolutePosition.Y)/height,0,1) or 0
+            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1),vertical)
         end
     end
     Runtime:Connect(UIS.InputChanged,function(input)
-        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X) end
+        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X,input.Position.Y) end
     end)
     Runtime:Connect(UIS.InputEnded,function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
@@ -4194,11 +4204,11 @@ function VoidLib:CreateWindow()
     end
     Runtime:Connect(UIS.WindowFocusReleased,Parts.stopInteraction)
     Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
-    function Parts.drag(button,update)
+    function Parts.drag(button,update,rail)
         Runtime:Connect(button.InputBegan,function(input)
             if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
-            activeSlider = {rail=button.Rail,update=update}
-            moveSlider(input.Position.X)
+            activeSlider = {rail=rail or button.Rail,update=update}
+            moveSlider(input.Position.X,input.Position.Y)
         end)
     end
 
@@ -5775,6 +5785,9 @@ THE SOFTWARE.
 
                 -- Construtor de Elementos do Sub-Hub
                 local SubGroupObj = {}
+                function SubGroupObj:SetTitle(title)
+                    SubTitle.Text = title
+                end
                 function SubGroupObj:SetWidth(width)
                     dialogWidths[SubWindowFrame] = width
                     layoutDialog(SubWindowFrame)
@@ -5916,88 +5929,148 @@ THE SOFTWARE.
                     return SToggleObj
                 end
 
-                function SubGroupObj:ToggleSlider(stext, smin, smax, sdefaultVal, sdefaultState, scallbackToggle, scallbackSlider)
-                    local STFrame = CreateSubElementFrame()
-                    
-                    local STLab = Instance.new("TextLabel")
-                    STLab.Text = stext
-                    STLab.Size = UDim2.new(0, 95, 1, 0)
-                    STLab.Position = UDim2.new(0, 10, 0, 0)
-                    STLab.BackgroundTransparency = 1
-                    STLab.TextWrapped = true
-                    STLab.Font = Style.Font.Control
-                    STLab.TextColor3 = Themes.Text
-                    STLab.TextSize = Style.Size.Body
-                    STLab.TextXAlignment = Enum.TextXAlignment.Left
-                    STLab.ZIndex = 83
-                    STLab.Parent = STFrame
-
-                    local BarTrack = Instance.new("TextButton")
-                    BarTrack.Text = ""
-                    BarTrack.AutoButtonColor = false
-                    BarTrack.Size = UDim2.new(1, -174, 0, 24)
-                    BarTrack.Position = UDim2.new(0, 112, 0.5, -12)
-                    BarTrack.BackgroundColor3 = Themes.Track
-                    BarTrack.BorderSizePixel = 0
-                    BarTrack.ZIndex = 83
-                    BarTrack.Parent = STFrame
-                    local BTC = Instance.new("UICorner"); BTC.CornerRadius = UDim.new(1, 0); BTC.Parent = BarTrack
-
-                    local initialVal = math.clamp(sdefaultVal or smin, smin, smax)
-                    local currentSliderVal=initialVal
-                    local initialProgress = (initialVal - smin) / (smax - smin)
-
-                    local FillBar = Instance.new("Frame")
-                    FillBar.Size = UDim2.new(initialProgress, 0, 1, 0)
-                    Style.paint(FillBar,"BackgroundColor3","Accent")
-                    FillBar.BorderSizePixel = 0
-                    FillBar.ZIndex = 84
-                    Parts.slider(BarTrack,FillBar)
-                    local FBC = Instance.new("UICorner"); FBC.CornerRadius = UDim.new(1, 0); FBC.Parent = FillBar
-
-                    -- Lógica de arrasto do círculo na linha
-                    Parts.drag(BarTrack,function(alpha)
-                        local val = math.floor(smin + alpha * (smax - smin) + 0.5)
-                        val = math.clamp(val, smin, smax)
-                        
-                        currentSliderVal=val
-                        local progress = (val - smin) / (smax - smin)
-                        FillBar.Size = UDim2.new(progress, 0, 1, 0)
-                        Runtime:Try("interface", scallbackSlider, val)
-                    end)
-
-                    -- Toggle Switch no canto direito
-                    local STBtn = Instance.new("TextButton")
-                    STBtn.Size = UDim2.new(0, 40, 0, 24)
-                    STBtn.Position = UDim2.new(1, -50, 0.5, -12)
-                    STBtn.Text = ""
-                    STBtn.ZIndex = 83
-                    STBtn.Parent = STFrame
-
-                    local drawSwitch = Parts.switch(STBtn,sdefaultState)
-
-                    local senabled = sdefaultState
-                    local SToggleSliderObj = {
-                        Frame = STFrame,
-                        Get = function() return {Enabled=senabled,Value=currentSliderVal} end,
-                        Validate=function(value)
-                            return type(value)=="boolean" or (type(value)=="table" and type(value.Enabled)=="boolean" and type(value.Value)=="number" and value.Value>=smin and value.Value<=smax)
-                        end,
-                        Set = function(val)
-                            if type(val)=="table" then
-                                currentSliderVal=math.clamp(val.Value,smin,smax)
-                                local progress=(currentSliderVal-smin)/(smax-smin)
-                                FillBar.Size=UDim2.new(progress,0,1,0)
-                                Runtime:Try("tamanho do nome",scallbackSlider,currentSliderVal)
-                                val=val.Enabled
-                            end
-                            senabled = val
-                            drawSwitch(senabled)
-                            Runtime:Try("interface", scallbackToggle, senabled)
+                local picker
+                local function createPicker()
+                    local active,h,s,v
+                    local function part(class,parent,name,x,y,w,height,z)
+                        local node = Instance.new(class)
+                        node.Name = name
+                        node.BorderSizePixel = 0
+                        node.Position = UDim2.fromOffset(x,y)
+                        node.Size = UDim2.fromOffset(w,height)
+                        node.ZIndex = z
+                        node.Parent = parent
+                        return node
+                    end
+                    local panel = part("Frame",SubWindowFrame,"ColorPicker",0,0,172,180,90)
+                    panel.Visible = false
+                    panel.Active = true
+                    pop(panel,0.96,slide)
+                    Style.paint(panel,"BackgroundColor3","Sidebar")
+                    Instance.new("UICorner",panel).CornerRadius = UDim.new(0,6)
+                    Style.paint(Instance.new("UIStroke",panel),"Color","Border")
+                    local function place()
+                        if not panel.Visible then return end
+                        local x = SubWindowFrame.Position.X.Offset
+                        local width = SubWindowFrame.Size.X.Offset
+                        local space = viewport()-width
+                        local side = x>=172 and -172 or width
+                        if space<172 then
+                            side = 0
+                        elseif x<172 and space-x<172 then
+                            contain(SubWindowFrame,space-172,SubWindowFrame.Position.Y.Offset)
                         end
-                    }
-                    Runtime:Connect(STBtn.MouseButton1Click, function() SToggleSliderObj.Set(not senabled) end)
-                    return SToggleSliderObj
+                        panel.Position = UDim2.fromOffset(side,0)
+                    end
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Position"),place)
+                    Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"),place)
+                    local white,black = Color3.new(1,1,1),Color3.new(0,0,0)
+                    local plane = part("Frame",panel,"Saturation",12,12,148,98,91)
+                    local gradient = Instance.new("UIGradient",plane)
+                    local shadow = part("Frame",plane,"Value",0,0,148,98,92)
+                    shadow.BackgroundColor3 = black
+                    local fade = Instance.new("UIGradient",shadow)
+                    fade.Rotation = 90
+                    fade.Transparency = NumberSequence.new(1,0)
+                    local hue = part("Frame",panel,"Hue",12,120,148,7,91)
+                    hue.BackgroundColor3 = white
+                    local keys = {}
+                    for i=0,6 do
+                        table.insert(keys,ColorSequenceKeypoint.new(i/6,Color3.fromHSV(i/6,1,1)))
+                    end
+                    Instance.new("UIGradient",hue).Color = ColorSequence.new(keys)
+                    local dot = part("Frame",plane,"Cursor",0,0,7,7,93)
+                    dot.BackgroundTransparency = 1
+                    Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
+                    local ring = Instance.new("UIStroke",dot)
+                    local marker = part("Frame",hue,"Cursor",0,0,4,13,93)
+                    marker.BackgroundColor3 = white
+                    Instance.new("UIStroke",marker).Transparency = 0.4
+                    local hex = part("TextBox",panel,"Hex",12,139,148,28,91)
+                    hex.ClearTextOnFocus = false
+                    hex.Font,hex.TextSize = Style.Font.Control,13
+                    Style.paint(hex,"BackgroundColor3","Field")
+                    Style.paint(hex,"TextColor3","Text")
+                    Instance.new("UICorner",hex).CornerRadius = UDim.new(0,4)
+                    local function refresh()
+                        gradient.Color = ColorSequence.new(white,Color3.fromHSV(h,1,1))
+                        plane.BackgroundColor3 = white
+                        dot.Position = UDim2.new(s,-3,1-v,-3)
+                        ring.Color = v>0.7 and s<0.4 and black or white
+                        marker.Position = UDim2.new(h,-2,0,-3)
+                        hex.Text = "#"..active.Get()
+                    end
+                    local function sync(control)
+                        if active~=control then return end
+                        local hueValue,sat,value = control.Frame.BackgroundColor3:ToHSV()
+                        if sat>0 then h=hueValue end
+                        s,v = sat,value
+                        refresh()
+                    end
+                    local function close()
+                        active=nil
+                        panel.Visible=false
+                        Parts.stopInteraction()
+                    end
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),close)
+                    Runtime:Connect(hex.FocusLost,function()
+                        if active and not active.Set(hex.Text) then refresh() end
+                    end)
+                    local function bind(rail,height,update)
+                        local hit = part("TextButton",rail,"Hit",0,(rail.Size.Y.Offset-height)/2,148,height,94)
+                        hit.Text = ""
+                        hit.BackgroundTransparency = 1
+                        Parts.drag(hit,function(x,y)
+                            if not active then return end
+                            update(x,y)
+                            active.apply(Color3.fromHSV(h,s,v))
+                            refresh()
+                        end,rail)
+                    end
+                    bind(plane,98,function(x,y) s,v=x,1-y end)
+                    bind(hue,19,function(x) h=x end)
+                    return {sync=sync,open=function(control)
+                        if active==control then close() return end
+                        active,h=control,0
+                        sync(control)
+                        panel.Visible=true
+                        place()
+                    end}
+                end
+
+                function SubGroupObj:Color(toggle,callback)
+                    picker = picker or createPicker()
+                    local row = toggle.Frame
+                    local label = row:FindFirstChildOfClass("TextLabel")
+                    label.Size = UDim2.new(1,-94,1,0)
+                    local chip = Instance.new("TextButton")
+                    chip.Name = "Color"
+                    chip.Text = ""
+                    chip.Size = UDim2.fromOffset(18,18)
+                    chip.Position = UDim2.new(1,-76,0.5,-9)
+                    chip.ZIndex = 84
+                    chip.AutoButtonColor = false
+                    chip.Parent = row
+                    Instance.new("UICorner",chip).CornerRadius = UDim.new(0,4)
+                    Style.paint(Instance.new("UIStroke",chip),"Color","Border")
+                    local control = {Frame=chip}
+                    function control.Get() return chip.BackgroundColor3:ToHex():upper() end
+                    function control.Validate(value)
+                        return type(value)=="string" and value:match("^%s*#?%x%x%x%x%x%x%s*$")~=nil
+                    end
+                    function control.apply(color)
+                        chip.BackgroundColor3=color
+                        callback(color)
+                    end
+                    function control.Set(value)
+                        if not control.Validate(value) then return false end
+                        control.apply(Color3.fromHex(value:match("%x%x%x%x%x%x")))
+                        picker.sync(control)
+                        return true
+                    end
+                    control.Set("FFFFFF")
+                    Runtime:Connect(chip.MouseButton1Click,function() picker.open(control) end)
+                    return control
                 end
 
                 function SubGroupObj:Input(stext, sdefaultVal, sminVal, smaxVal, scallback, sunitText)
@@ -7136,12 +7209,10 @@ THE SOFTWARE.
                     (i%2-0.5)*size.X,(math.floor(i/2)%2-0.5)*size.Y,(math.floor(i/4)-0.5)*size.Z))
             end
         end
-        local function fontSize()
-            return math.clamp(tonumber(env.ESPNameSize) or 12,6,26)
-        end
+        local fontSize = 12
         function overlay.depth(base)
             if not ESPCore:IsEnabled() then return base end
-            local reserve = math.max(env.ESPNames and fontSize()+6 or 0,env.ESPInventory and 25 or 0)
+            local reserve = math.max(env.ESPNames and fontSize+6 or 0,env.ESPInventory and 25 or 0)
             -- Fit the bounding sphere inside the remaining vertical field at all pitches.
             local required = radius*math.sqrt(1+(focal/(110-reserve))^2)
             return math.max(required,env.ESPHealth and base*1.08 or base)
@@ -7164,20 +7235,20 @@ THE SOFTWARE.
                 local _,y = project(corner)
                 top,bottom = math.min(top,y),math.max(bottom,y)
             end
-            local tint = TeamManager.GetPlayerColor(player)
+            box.Visible = env.ESPBox==true
             top,bottom = math.max(2,math.floor(top)),math.min(218,math.ceil(bottom))
             -- Match the ESP aspect ratio even when the rig turns sideways.
             local rootX,rootY = project(Vector3.new(0,0,0))
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            stroke.Color = tint
+            stroke.Color = env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)
             tag.Visible = env.ESPNames==true
             if tag.Visible then
-                tag.TextSize = fontSize()
-                tag.TextColor3 = tint
+                tag.TextSize = fontSize
+                tag.TextColor3 = env.ESPNamesColor
                 tag.Size = UDim2.fromOffset(156,tag.TextSize+3)
                 tag.Position = UDim2.fromOffset(2,math.max(0,top-tag.TextSize-5))
             end
@@ -7192,7 +7263,7 @@ THE SOFTWARE.
             tracer.Visible = env.ESPTracers==true
             if tracer.Visible then
                 local dx,dy = rootX-80,rootY-220
-                tracer.BackgroundColor3 = tint
+                tracer.BackgroundColor3 = env.ESPTracersColor
                 tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
                 tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)
                 tracer.Rotation = math.deg(math.atan2(dy,dx))
@@ -8349,23 +8420,25 @@ do
     local espToggle = ESPGroup:Toggle("Ativar ESP (Box)", ESPCore:IsEnabled(), function(v)
         ESPCore:SetEnabled(v)
     end, function(sub)
+        sub:SetTitle("ESP")
         sub:SetWidth(320)
-        local espNamesToggle = sub:ToggleSlider("Mostrar Nomes", 8, 24, (getgenv().ESPNameSize or 12), (getgenv().ESPNames or false), function(v)
-            getgenv().ESPNames = v
-        end, function(v)
-            getgenv().ESPNameSize = v
-        end)
-        ConfigManager:Register("espNames", espNamesToggle)
+        local env = getgenv()
+        local function coloredToggle(label,key,field)
+            local toggle = sub:Toggle(label,env[field]==true,function(v) env[field]=v end)
+            ConfigManager:Register(key,toggle)
+            local colorKey = field.."Color"
+            local color = sub:Color(toggle,function(value) env[colorKey]=value end)
+            ConfigManager:Register(key.."Color",color)
+        end
+        coloredToggle("Box","espBox","ESPBox")
+        coloredToggle("Mostrar Nomes","espNames","ESPNames")
 
         local espHealthToggle = sub:Toggle("Barra de Vida", (getgenv().ESPHealth or false), function(v)
             getgenv().ESPHealth = v
         end)
         ConfigManager:Register("espHealth", espHealthToggle)
 
-        local espTracersToggle = sub:Toggle("Linhas (Tracers)", (getgenv().ESPTracers or false), function(v)
-            getgenv().ESPTracers = v
-        end)
-        ConfigManager:Register("espTracers", espTracersToggle)
+        coloredToggle("Linhas (Tracers)","espTracers","ESPTracers")
 
         local espInventoryToggle = sub:Toggle("Mostrar Inventário (Barra)", (getgenv().ESPInventory or false), function(v)
             getgenv().ESPInventory = v

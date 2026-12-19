@@ -467,7 +467,19 @@ Color3.__tostring = function(a)
     return string.format("%g, %g, %g", a.R, a.G, a.B)
 end
 
+function Color3:ToHSV()
+    local r,g,b=self.R,self.G,self.B
+    local v=math.max(r,g,b)
+    local d=v-math.min(r,g,b)
+    if d==0 then return 0,0,v end
+    local h
+    if v==r then h=(g-b)/d elseif v==g then h=2+(b-r)/d else h=4+(r-g)/d end
+    return (h/6)%1,d/v,v
+end
 _genv.Color3 = Color3
+_genv.ColorSequenceKeypoint = {new=function(t,c) return {Time=t,Value=c} end}
+_genv.ColorSequence = {new=function(a,b) return {Keypoints=b and {a,b} or a} end}
+_genv.NumberSequence = {new=function(a,b) return {Keypoints={a,b}} end}
 
 -- CFrame
 local CFrame = {}

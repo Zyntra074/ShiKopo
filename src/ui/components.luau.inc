@@ -178,7 +178,7 @@
 
     -- A single mouse can move only one slider. Stop if its page or window closes.
     local activeSlider
-    local function moveSlider(x)
+    local function moveSlider(x,y)
         local drag = activeSlider
         if not drag then return end
         local node = drag.rail
@@ -189,11 +189,13 @@
         if not node then activeSlider=nil return end
         local width = drag.rail.AbsoluteSize.X
         if width>0 then
-            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1))
+            local height = drag.rail.AbsoluteSize.Y
+            local vertical = height>0 and math.clamp((y-drag.rail.AbsolutePosition.Y)/height,0,1) or 0
+            drag.update(math.clamp((x-drag.rail.AbsolutePosition.X)/width,0,1),vertical)
         end
     end
     Runtime:Connect(UIS.InputChanged,function(input)
-        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X) end
+        if activeSlider and input.UserInputType==Enum.UserInputType.MouseMovement then moveSlider(input.Position.X,input.Position.Y) end
     end)
     Runtime:Connect(UIS.InputEnded,function(input)
         if input.UserInputType==Enum.UserInputType.MouseButton1 then activeSlider=nil end
@@ -205,11 +207,11 @@
     end
     Runtime:Connect(UIS.WindowFocusReleased,Parts.stopInteraction)
     Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),Parts.stopInteraction)
-    function Parts.drag(button,update)
+    function Parts.drag(button,update,rail)
         Runtime:Connect(button.InputBegan,function(input)
             if input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
-            activeSlider = {rail=button.Rail,update=update}
-            moveSlider(input.Position.X)
+            activeSlider = {rail=rail or button.Rail,update=update}
+            moveSlider(input.Position.X,input.Position.Y)
         end)
     end
 

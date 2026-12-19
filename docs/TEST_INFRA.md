@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.12.4
+# Infraestrutura de testes — ShiKopo 2.13.0
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.12.4-dialog/](../reports/2.12.4-dialog/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.13.0-colors/](../reports/2.13.0-colors/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -35,7 +35,7 @@ run_all.py grava logs e results.json em .test-results, ou na pasta passada por -
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 59 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 70 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
 Os 150 casos da tabela são complementados por dois testes de montagem e uma suíte de interface. O verificador nativo compila cinco arquivos Lua.
 
@@ -49,7 +49,7 @@ O teste de áudio simula o volume geral zerado, a volta do volume dentro do praz
 
 O teste de inicialização cobre -2147483648, zero, 480, 144, 240, leitura ausente, primeiro clique e saída do jogador.
 
-A integração da Outline com o ESP verifica a centralização e a largura de 60% da altura durante o giro até o perfil, troca de tamanho do nome, vida parcial e após respawn, traçador, prioridade do item equipado e limite de nove itens.
+A integração da Outline com o ESP verifica a centralização e a largura de 60% da altura durante o giro até o perfil, nomes fixos em 12 e cores independentes, vida parcial e após respawn, traçador, prioridade do item equipado e limite de nove itens.
 
 O teste Outline verifica a rotação a 60 e 120 FPS, reinício da espera ao mover o mouse, retorno suave após quatro segundos e passagem vertical pelo cabeçalho. Também fornece dimensões simuladas para o modelo e verifica distância da câmera, cópia, troca de acessórios, respawn, passagem nos dois eixos, redução e falta de espaço. A renderização de roupas, malhas e iluminação precisa de inspeção no cliente Roblox.
 

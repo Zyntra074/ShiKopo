@@ -11,23 +11,25 @@ do
     local espToggle = ESPGroup:Toggle("Ativar ESP (Box)", ESPCore:IsEnabled(), function(v)
         ESPCore:SetEnabled(v)
     end, function(sub)
+        sub:SetTitle("ESP")
         sub:SetWidth(320)
-        local espNamesToggle = sub:ToggleSlider("Mostrar Nomes", 8, 24, (getgenv().ESPNameSize or 12), (getgenv().ESPNames or false), function(v)
-            getgenv().ESPNames = v
-        end, function(v)
-            getgenv().ESPNameSize = v
-        end)
-        ConfigManager:Register("espNames", espNamesToggle)
+        local env = getgenv()
+        local function coloredToggle(label,key,field)
+            local toggle = sub:Toggle(label,env[field]==true,function(v) env[field]=v end)
+            ConfigManager:Register(key,toggle)
+            local colorKey = field.."Color"
+            local color = sub:Color(toggle,function(value) env[colorKey]=value end)
+            ConfigManager:Register(key.."Color",color)
+        end
+        coloredToggle("Box","espBox","ESPBox")
+        coloredToggle("Mostrar Nomes","espNames","ESPNames")
 
         local espHealthToggle = sub:Toggle("Barra de Vida", (getgenv().ESPHealth or false), function(v)
             getgenv().ESPHealth = v
         end)
         ConfigManager:Register("espHealth", espHealthToggle)
 
-        local espTracersToggle = sub:Toggle("Linhas (Tracers)", (getgenv().ESPTracers or false), function(v)
-            getgenv().ESPTracers = v
-        end)
-        ConfigManager:Register("espTracers", espTracersToggle)
+        coloredToggle("Linhas (Tracers)","espTracers","ESPTracers")
 
         local espInventoryToggle = sub:Toggle("Mostrar Inventário (Barra)", (getgenv().ESPInventory or false), function(v)
             getgenv().ESPInventory = v

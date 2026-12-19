@@ -373,7 +373,7 @@ local function runUI(setup)
     end
     local function testSlider(c,k)
         local bar=assert(matching(c.Frame,function(o) return #o.InputBegan._listeners>0 end)[1],k)
-        local function value() return k=="espNames" and c.Get().Value or c.Get() end
+        local function value() return c.Get() end
         table.insert(sliders,bar)
         bar.AbsolutePosition=Vector2.new(30,0)
         bar.AbsoluteSize=Vector2.new(180,24)
@@ -407,7 +407,7 @@ local function runUI(setup)
         UserInputService.WindowFocusReleased:Fire()
         UserInputService.InputChanged:Fire(mouse("MouseMovement",204))
         assert(value()==low,"Arraste continuou sem foco em "..k)
-        c.Set(k=="espNames" and {Enabled=c.Get().Enabled,Value=final} or final)
+        c.Set(final)
     end
     local function testControl(c,k)
         local row=c.Frame
@@ -421,9 +421,8 @@ local function runUI(setup)
             assert(c.Get()==false)
             click(buttons[1])
             assert(c.Get()==true)
-        elseif type(original)=="boolean" or k=="espNames" then
+        elseif type(original)=="boolean" then
             local function value()
-                if k=="espNames" then return c.Get().Enabled end
                 return c.Get()
             end
             local state=value()
@@ -440,7 +439,33 @@ local function runUI(setup)
             assert(value()~=state,k)
             click(toggle)
             assert(value()==state and toggle.CheckBox.Check.Visible==state,k)
-            if k=="espNames" then testSlider(c,k) end
+        elseif k:match("^esp.*Color$") then
+            local picker=gui:FindFirstChild("ColorPicker",true)
+            assert(c.Get()=="FFFFFF")
+            click(row)
+            assert(visible(picker) and picker.Hex.Text=="#FFFFFF")
+            local hue,plane=picker.Hue,picker.Saturation
+            hue.AbsolutePosition=Vector2.new(10,20)
+            hue.AbsoluteSize=Vector2.new(150,7)
+            plane.AbsolutePosition=Vector2.new(10,30)
+            plane.AbsoluteSize=Vector2.new(150,100)
+            hue.Hit.InputBegan:Fire(mouse("MouseButton1",60,22))
+            UserInputService.InputEnded:Fire(mouse("MouseButton1",60,22))
+            plane.Hit.InputBegan:Fire(mouse("MouseButton1",160,30))
+            assert(c.Get()=="00FF00" and picker.Hex.Text=="#00FF00")
+            UserInputService.InputChanged:Fire(mouse("MouseMovement",160,145))
+            assert(c.Get()=="000000")
+            UserInputService.InputEnded:Fire(mouse("MouseButton1",160,145))
+            for _,hex in ipairs({"546e7a","#000000","FFFFFF"}) do
+                picker.Hex.Text=hex
+                picker.Hex.FocusLost:Fire(true)
+                assert(c.Get()==hex:gsub("#",""):upper())
+            end
+            picker.Hex.Text="#XYZ"
+            picker.Hex.FocusLost:Fire(false)
+            assert(picker.Hex.Text=="#FFFFFF" and c.Get()=="FFFFFF")
+            click(row)
+            assert(not visible(picker))
         elseif k=="autoClickTarget" then
             local buttons=matching(row,wired)
             assert(#buttons==40,#buttons)
@@ -508,6 +533,18 @@ local function runUI(setup)
             assert(getgenv().CurrentlyDraggingObj==sub and sub.ZIndex>main.ZIndex,sub.Name)
             UserInputService.InputEnded:Fire(down)
             exercise(sub)
+            if sub:FindFirstChild("ColorPicker") then
+                assert(sub.Header:FindFirstChildOfClass("TextLabel").Text=="ESP")
+                local picker=sub.ColorPicker
+                click(controls.espBoxColor.Frame)
+                picker.Hex.Text="#0077CC"
+                picker.Hex.FocusLost:Fire(true)
+                click(controls.espNamesColor.Frame)
+                assert(visible(picker) and picker.Hex.Text=="#FFFFFF")
+                click(controls.espBoxColor.Frame)
+                assert(picker.Hex.Text=="#0077CC")
+                controls.espBoxColor.Set("FFFFFF")
+            end
             trigger(sub,"X")
             tickUI()
             assert(not sub.Visible,sub.Name)

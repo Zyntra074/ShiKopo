@@ -677,6 +677,9 @@
 
                 -- Construtor de Elementos do Sub-Hub
                 local SubGroupObj = {}
+                function SubGroupObj:SetTitle(title)
+                    SubTitle.Text = title
+                end
                 function SubGroupObj:SetWidth(width)
                     dialogWidths[SubWindowFrame] = width
                     layoutDialog(SubWindowFrame)

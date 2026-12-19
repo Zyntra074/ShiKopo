@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.13.0
+
+- ESP ganhou um controle separado para Box. O nome permanece no tamanho 12.
+- Box, nomes e linhas usam cores independentes, brancas por padrão. A paleta lateral aceita arraste e códigos hexadecimais. Os ajustes salvos também aparecem na Outline.
+
 ## 2.12.4
 
 - A janela de ajustes de Ativar ESP (Box) passou de 414 para 320 px de largura, mantendo a altura e os espaçamentos.

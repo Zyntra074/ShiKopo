@@ -83,12 +83,10 @@
                     (i%2-0.5)*size.X,(math.floor(i/2)%2-0.5)*size.Y,(math.floor(i/4)-0.5)*size.Z))
             end
         end
-        local function fontSize()
-            return math.clamp(tonumber(env.ESPNameSize) or 12,6,26)
-        end
+        local fontSize = 12
         function overlay.depth(base)
             if not ESPCore:IsEnabled() then return base end
-            local reserve = math.max(env.ESPNames and fontSize()+6 or 0,env.ESPInventory and 25 or 0)
+            local reserve = math.max(env.ESPNames and fontSize+6 or 0,env.ESPInventory and 25 or 0)
             -- Fit the bounding sphere inside the remaining vertical field at all pitches.
             local required = radius*math.sqrt(1+(focal/(110-reserve))^2)
             return math.max(required,env.ESPHealth and base*1.08 or base)
@@ -111,20 +109,20 @@
                 local _,y = project(corner)
                 top,bottom = math.min(top,y),math.max(bottom,y)
             end
-            local tint = TeamManager.GetPlayerColor(player)
+            box.Visible = env.ESPBox==true
             top,bottom = math.max(2,math.floor(top)),math.min(218,math.ceil(bottom))
             -- Match the ESP aspect ratio even when the rig turns sideways.
             local rootX,rootY = project(Vector3.new(0,0,0))
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            stroke.Color = tint
+            stroke.Color = env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)
             tag.Visible = env.ESPNames==true
             if tag.Visible then
-                tag.TextSize = fontSize()
-                tag.TextColor3 = tint
+                tag.TextSize = fontSize
+                tag.TextColor3 = env.ESPNamesColor
                 tag.Size = UDim2.fromOffset(156,tag.TextSize+3)
                 tag.Position = UDim2.fromOffset(2,math.max(0,top-tag.TextSize-5))
             end
@@ -139,7 +137,7 @@
             tracer.Visible = env.ESPTracers==true
             if tracer.Visible then
                 local dx,dy = rootX-80,rootY-220
-                tracer.BackgroundColor3 = tint
+                tracer.BackgroundColor3 = env.ESPTracersColor
                 tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
                 tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)
                 tracer.Rotation = math.deg(math.atan2(dy,dx))

@@ -59,10 +59,6 @@ local ESPCore = (function()
         else Runtime:Release(drawing,"Remove") end
     end
 
-    local function GetTeamColor(player)
-        return TeamManager.GetPlayerColor(player)
-    end
-
     local function CreateDrawings(playerName)
         if playerDrawings[playerName] then return playerDrawings[playerName] end
         local invSlots = {}
@@ -135,15 +131,19 @@ local ESPCore = (function()
                             local boxHeight = math.abs(headPos.Y - legPos.Y)
                             local boxWidth = boxHeight * 0.6
                             local boxPos = Vector2.new(rootPos.X - boxWidth/2, headPos.Y)
-                            local color = GetTeamColor(player)
-                            
-                            drawings.Box.Visible = true; drawings.Box.Color = color; drawings.Box.Size = Vector2.new(boxWidth, boxHeight); drawings.Box.Position = boxPos
+                            local env = getgenv()
+                            drawings.Box.Visible = env.ESPBox==true
+                            if drawings.Box.Visible then
+                                drawings.Box.Color = env.ESPBoxColor
+                                drawings.Box.Size = Vector2.new(boxWidth, boxHeight)
+                                drawings.Box.Position = boxPos
+                            end
                             if getgenv().ESPNames then
-                                local nameFontSize = math.clamp(tonumber(getgenv().ESPNameSize) or 12, 6, 26)
+                                local nameFontSize = 12
                                 drawings.NameTag.Visible = true
                                 drawings.NameTag.Text = player.Name
                                 drawings.NameTag.Size = nameFontSize
-                                drawings.NameTag.Color = color
+                                drawings.NameTag.Color = env.ESPNamesColor
                                 drawings.NameTag.Position = Vector2.new(rootPos.X, headPos.Y - (nameFontSize + 3))
                             else
                                 drawings.NameTag.Visible = false
@@ -257,7 +257,7 @@ local ESPCore = (function()
 
                             if getgenv().ESPTracers then
                                 drawings.Tracer.Visible = true
-                                drawings.Tracer.Color = color
+                                drawings.Tracer.Color = env.ESPTracersColor
                                 drawings.Tracer.From = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y) -- Bottom Center
                                 drawings.Tracer.To = Vector2.new(rootPos.X, rootPos.Y) -- To RootPart
                             else

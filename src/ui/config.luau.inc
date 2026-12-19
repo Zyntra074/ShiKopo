@@ -50,7 +50,7 @@ local captions = {
     ["Aimbot Principal"]="Aimbot", ["Ativar Aimbot"]="Ativar", ["Ativar AutoShot"]="Ativar",
     ["Ativar Anti-AFK"]="Ativar", ["Selecionar/Ativar Auto Click"]="Ativar",
     ["Shift Lock Livre (Corpo Desbloqueado)"]="Shift Lock",
-    ["Ativar ESP (Box)"]="Mostrar caixas", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
+    ["Ativar ESP (Box)"]="ESP", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
     ["High Alert (Bordas)"]="Mostrar nas bordas", ["Minimapa (Radar)"]="Minimapa",
     ["Respawn Onde Morreu"]="Renascer no local", ["TP Time"]="Equipe",
     ["Tp player"]="TP de jogador", ["TP Click"]="TP por clique",
@@ -164,7 +164,6 @@ function ConfigManager:Validate(key,value)
     local readOk,current=pcall(control.Get)
     if not readOk then return false end
     local expected=type(current)
-    if key=="espNames" and type(value)=="boolean" then return true end -- save legado
     return type(value)==expected
 end
 function ConfigManager:Save()
@@ -225,6 +224,10 @@ function ConfigManager:Load()
     local values=data.SchemaVersion==2 and data.Controls or data
     local bindings=data.SchemaVersion==2 and data.Keys or {}
     if type(values)~="table" or type(bindings)~="table" then self.LastError="Estrutura de configuração inválida"; return false end
+    -- Old name settings included a size slider. Preserve the switch only.
+    if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
+        values.espNames=values.espNames.Enabled
+    end
     local unlock=data.UnlockKey or data.unlockKey
     if unlock then
         local key=Runtime:Binding(unlock)
