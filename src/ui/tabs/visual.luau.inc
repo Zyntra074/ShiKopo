@@ -3,6 +3,11 @@ do
     local Visual = Win:Tab("Visual")
 
     local ESPGroup = Visual:Group("ESP Jogadores")
+    local outline = ESPGroup:Toggle("Outline",false,function(enabled)
+        Win:PreviewAvatar(enabled)
+    end)
+    ConfigManager:Register("avatarPreviewEnabled",outline)
+
     local espToggle = ESPGroup:Toggle("Ativar ESP (Box)", ESPCore:IsEnabled(), function(v)
         ESPCore:SetEnabled(v)
     end, function(sub)

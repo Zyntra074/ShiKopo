@@ -15,10 +15,96 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==58)
+    assert(count(r.ConfigManager.Controls)==59)
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
+test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn",function()
+    local bounds=Vector3.new(4,6,2)
+    local r=setup({BeforeBoot=function()
+        local new=Instance.new
+        Instance.new=function(kind,...)
+            local obj=new(kind,...)
+            if kind=="Model" then
+                function obj:PivotTo(cf) self.pivot=cf end
+                function obj:GetBoundingBox()
+                    assert(self.PrimaryPart and self.pivot)
+                    return CFrame.new(0,0,0),bounds
+                end
+            end
+            return obj
+        end
+    end})
+    local gui=r.Gui
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    MockRoblox.advance(2)
+    local main,card=gui.Main,gui.AvatarPreview
+    main.AbsolutePosition=Vector2.new(450,70)
+    main.AbsoluteSize=Vector2.new(380,620)
+    local user=game:GetService("Players").LocalPlayer
+    local source=user.Character
+    source.Archivable=false
+    local tool=Instance.new("Tool",source)
+    local view=card.Outline.Avatar
+    assert(not card.Visible and not r.ConfigManager.Controls.avatarPreviewEnabled.Get())
+    set(r,"avatarPreviewEnabled",true)
+    local rig=assert(view.Scene:FindFirstChildOfClass("Model"),card.Outline.Status.Text)
+    assert(card.Visible and not card.Outline.Status.Visible and rig~=source)
+    assert(tool.Parent==source and not rig:FindFirstChildOfClass("Tool") and not source.Archivable)
+    assert(rig.Head.Anchored and rig.Head.LocalTransparencyModifier==0 and not r.ConfigManager.Controls.espEnabled.Get())
+    local depth=-view.CurrentCamera.CFrame.Position.Z
+    assert(depth>1+3/math.tan(math.rad(13)))
+    assert(card.Position.X.Offset==258)
+    local function mouse(kind,x,y) return {UserInputType=Enum.UserInputType[kind],Position=Vector3.new(x,y,0)} end
+    card.InputBegan:Fire(mouse("MouseButton1",300,90))
+    local function move(x,y)
+        UserInputService.InputChanged:Fire(mouse("MouseMovement",x,y))
+        return card.Position.X.Offset
+    end
+    assert(move(829,240)==258)
+    assert(move(831,240)==838)
+    assert(move(452,240)==838)
+    assert(move(449,240)==258)
+    UserInputService.WindowFocusReleased:Fire()
+    assert(move(1050,220)==258)
+    main.AbsolutePosition=Vector2.new(0,340)
+    main.AbsoluteSize=Vector2.new(1280,80)
+    MockRoblox.advance(0.1)
+    local px,py=card.Position.X.Offset,card.Position.Y.Offset
+    assert(py+264<=340)
+    card.InputBegan:Fire(mouse("MouseButton1",px+90,py+120))
+    move(px+90,419)
+    assert(card.Position.Y.Offset+264<=340)
+    move(px+90,425)
+    assert(card.Position.Y.Offset>=428)
+    move(px+90,339)
+    assert(card.Position.Y.Offset+264<=340)
+    UserInputService.InputEnded:Fire(mouse("MouseButton1",px+90,339))
+    main.AbsolutePosition=Vector2.new(150,0)
+    main.AbsoluteSize=Vector2.new(1130,720)
+    MockRoblox.advance(0.1)
+    assert(card.Visible and card:FindFirstChildOfClass("UIScale").Scale==0.7)
+    local other=Instance.new("Frame",gui)
+    other.AbsolutePosition=Vector2.new(0,0)
+    other.AbsoluteSize=Vector2.new(1280,720)
+    MockRoblox.advance(0.1)
+    assert(not card.Visible)
+    other.Visible=false
+    MockRoblox.advance(0.1)
+    assert(card.Visible)
+    bounds=Vector3.new(10,6,2)
+    Instance.new("Accessory",source)
+    MockRoblox.advance(0.3)
+    assert(not rig.Parent and #view.Scene:GetChildren()==1 and -view.CurrentCamera.CFrame.Position.Z>depth)
+    user.CharacterRemoving:Fire(source)
+    assert(#view.Scene:GetChildren()==0)
+    user.Character=MockRoblox.createMockCharacter("NewAvatar",Vector3.new(0,3,0))
+    user.CharacterAdded:Fire(user.Character)
+    assert(view.Scene:FindFirstChild("NewAvatar"))
+    set(r,"avatarPreviewEnabled",false)
+    assert(not card.Visible and #view.Scene:GetChildren()==0 and not card.Outline.Avatar.Scene:FindFirstChildOfClass("Model"))
+end)
+
 test("Inicialização normaliza limites herdados e o primeiro clique funciona",function()
     for _,initial in ipairs({-2147483648,0,480,144,240,"nil"}) do
         local cap,writes=initial,{}
@@ -783,7 +869,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.11.4" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.12.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -1,4 +1,4 @@
-# ShiKopo 2.11.4
+# ShiKopo 2.12.0
 
 ## Interface para desktop
 
@@ -8,6 +8,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
 - **Configs → Desempenho → Interface simples de desempenho** mostra o contador por padrão. Desmarque para ocultá-lo.
 - **Desbloquear FPS** começa desligado. Na abertura, o Hub preserva limites positivos até 240 FPS. Para um limite herdado acima disso, zero ou leitura inválida, solicita 240 FPS quando as funções de controle estão disponíveis. Requer leitura e escrita do limite no ambiente atual. O Hub solicita a remoção do limite. Se o valor não mudar após meio segundo, tenta um teto de 480 FPS quando o anterior é menor. Durante três segundos, o Hub conta eventos de renderização pelo tempo transcorrido. Se a consulta do limite ficar indisponível após um pedido aceito, uma média superior a 240 FPS pode manter a opção ligada. A mensagem “240 FPS superados” indica a média da janela de três segundos. O contador do topo atualiza a cada 250 ms e pode mostrar outro valor. O console inclui o limite apenas quando a consulta retorna um número. Um limite maior não garante uma taxa maior. Desligar ou descarregar o Hub tenta restaurar o limite anterior. Use Salvar ajustes e Carregar ajustes para guardar e reaplicar as preferências.
+- **Visual → ESP Jogadores → Outline** abre uma prévia 3D do seu avatar, independente do interruptor de ESP. Arraste pela janela. Para trocar de lado, leve o cursor além da borda oposta do painel que bloqueia a passagem. A prévia diminui ou se oculta quando falta espaço e volta automaticamente. A pose é estática e a cópia é atualizada ao renascer ou trocar acessórios.
 - **FPS e ping** aparecem no topo mesmo com o menu minimizado. Arraste com o botão esquerdo para mover apenas na horizontal. O contador para a 8 px da barra e salta quando o cursor cruza a borda oposta. O contador mostra a média de FPS em intervalos de aproximadamente 250 ms e a latência de rede em milissegundos. Um traço indica leitura indisponível.
 - **Barra superior** mostra Menu, Favoritos e Buscar. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
@@ -21,7 +22,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.11.4-performance/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.12.0-outline/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -105,7 +106,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 58 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 59 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, tamanho de nomes e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Em JSON principal ilegível, tenta o backup. Não há garantia de escrita atômica em APIs de executor.
 

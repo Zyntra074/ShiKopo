@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0
+
+- Outline em Visual exibe o avatar local em uma janela 3D independente. A janela evita os painéis do Hub e muda de lado ao atravessar o obstáculo com o cursor.
+- O enquadramento se adapta ao modelo e é atualizado no respawn e na troca de acessórios.
+
 ## 2.11.4
 
 - Desbloquear FPS inicia desligado. O Hub tenta corrigir um limite inválido ou acima de 240 FPS herdado da sessão anterior e preserva limites positivos menores.

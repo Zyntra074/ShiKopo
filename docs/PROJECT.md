@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.11.4
+# Estado real do ShiKopo — 2.12.0
 
 Estrutura atualizada em 18/12/2026.
 
@@ -22,7 +22,7 @@ O estado acessível fica em getgenv().ShiKopoRuntime enquanto ativo. ShiKopoLoad
 
 MouseUnlocker, RespawnCore, Flight, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, HighAlertCore, MinimapCore e FreeShiftLockCore.
 
-A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 58 controles persistidos, além de atalhos e tecla de cursor.
+A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 59 controles persistidos, além de atalhos e tecla de cursor.
 
 ## Voo
 
@@ -35,6 +35,8 @@ Em [config.luau.inc](../src/ui/config.luau.inc), Style define os papéis de text
 O seletor uiTheme usa o mesmo esquema de configurações. Os ícones das abas são segmentos locais em uma área de 18 × 18.
 
 ## Janelas e barra superior
+
+A prévia em src/ui/avatar_preview.luau.inc usa ViewportFrame e WorldModel com câmera frontal de 26 graus. Um clone local sem scripts nem ferramentas preserva os acessórios. A câmera usa as dimensões da caixa do modelo e a proporção 160 × 220. O posicionamento considera janelas visíveis do ScreenGui do Hub, reserva o topo e escolhe entre 100%, 85% e 70%. O próximo frame só recalcula a posição se a geometria mudar. A prévia não rastreia interfaces de outros scripts ou do jogo.
 
 As opções performanceMeter e fpsUnlock ficam em Configs → Desempenho. A segunda usa getfpscap e setfpscap quando disponíveis. Ao iniciar, preserva limites positivos até 240 FPS e solicita 240 para valores ausentes, inválidos ou acima do teto. Também tenta restaurar o limite ao receber PlayerRemoving do jogador local. Após solicitar zero, o Hub aguarda 0,5 s se a leitura não confirmar a mudança. Se necessário, tenta 480 quando o limite anterior é menor. A leitura precisa indicar zero ou um limite acima de 240 e maior que o original. Se o limite inicial for de até 240 e a chamada não falhar, uma média acima de 240 também é aceita quando a leitura fica indisponível ou repete o valor anterior. FPSCheck conta eventos RenderStepped durante três segundos medidos por os.clock(), inclusive com o contador oculto. A contagem não comprova apresentação física no monitor. O aviso e o console compartilham a mesma conclusão e omitem o limite quando a consulta retorna nil. A restauração preserva alterações de limite feitas por terceiros.
 
@@ -58,7 +60,7 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 O seletor de mouse compartilha a animação e o encaixe de Destinos. A área de 110 × 108 recebe a escolha de M1 ou M2 enquanto a captura de teclado continua ativa.
 
-A versão 2.11.4 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.12.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -88,15 +90,15 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa cópia local explícita, sujeita ao suporte do executor |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.11.4-performance/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.12.0-outline/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
-| Publicação em GitHub | Revisão 2.11.4 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
+| Publicação em GitHub | Revisão 2.12.0 e suíte de testes publicadas em Zyntra074/ShiKopo, main |
 
 ## Manutenção
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.11.4-performance/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.12.0-outline/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

@@ -22,6 +22,7 @@ ui/drawer.luau.inc
 ui/groups.luau.inc
 ui/controls/subgroup.luau.inc
 ui/controls/group.luau.inc
+ui/avatar_preview.luau.inc
 ui/window_toggle.luau.inc
 ui/mount.luau.inc
 ui/tabs/combat.luau.inc
