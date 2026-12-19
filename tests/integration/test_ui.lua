@@ -171,7 +171,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,2,3,4,6}
+    local groups={3,3,3,4,6}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -209,7 +209,7 @@ local function runUI(setup)
         assert(corner.BottomLeftRadius==corner.TopLeftRadius and corner.BottomRightRadius==corner.TopRightRadius)
         assert(shell.Content.BackgroundTransparency==1 and shell.Content.Position.Y.Offset==6)
     end
-    print("[PASS] Cinco abas e 18 categorias")
+    print("[PASS] Cinco abas e 19 categorias")
     do
         trigger(main,"Combate")
         local a,b,c=pages[1]["Aimbot Principal"].Eye,pages[1].Hitbox.Eye,pages[1].AutoShot.Eye

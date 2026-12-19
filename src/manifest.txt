@@ -4,6 +4,7 @@ ui/music.luau.inc
 modules/player/mouse_unlocker.luau.inc
 modules/player/respawn.luau.inc
 modules/player/flight.luau.inc
+modules/player/anti_fling.luau.inc
 modules/shared/teams.luau.inc
 modules/combat/aimbot.luau.inc
 modules/combat/kill_aura.luau.inc

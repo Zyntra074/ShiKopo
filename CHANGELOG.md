@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.14.0
+
+- Adicionado Anti-Fling local em User → Proteção, desligado por padrão. O histórico de movimento é descartado ao trocar de personagem.
+
 ## 2.13.4
 
 - Reconectar continua quando a opção automática está indisponível e informa falhas imediatas do teleporte.

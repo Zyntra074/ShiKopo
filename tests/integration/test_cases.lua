@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==66)
+    assert(count(r.ConfigManager.Controls)==67)
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -572,6 +572,40 @@ test("Respawn cancelado não usa destino apagado",function()
     MockRoblox.advance(2)
     assert(Players.LocalPlayer.Character.HumanoidRootPart.CFrame.X==100)
 end)
+test("Anti-Fling local preserva quedas, assentos e troca de personagem",function()
+    local r=setup()
+    local lp=game:GetService("Players").LocalPlayer
+    local root=lp.Character.HumanoidRootPart
+    local function step(x,y,spin)
+        root.AssemblyLinearVelocity=Vector3.new(x,y,0)
+        root.AssemblyAngularVelocity=Vector3.new(0,spin,0)
+        RunService.Heartbeat:Fire(1/60)
+        return root.AssemblyLinearVelocity
+    end
+    assert(not r.Jobs.AntiFling and not r.ConfigManager.Controls.antiFlingEnabled.Get())
+    set(r,"antiFlingEnabled",true)
+    step(16,0,0)
+    assert(step(190,30,40).X==16 and root.AssemblyAngularVelocity.Magnitude==0)
+    assert(step(16,-160,0).Y==-160)
+    assert(step(16,0,0).Y==0)
+    assert(step(450,0,0).X==16)
+    local drive=Instance.new("LinearVelocity",root)
+    drive.Name="FlightVelocity"
+    assert(step(520,0,45).X==520)
+    drive:Destroy()
+    step(16,0,0)
+    for i=1,60 do assert(step(0,-i*4,0).Y==-i*4) end
+    step(0,0,0)
+    lp.Character.Humanoid.Sit=true
+    assert(step(500,0,70).X==500)
+    lp.Character.Humanoid.Sit=false
+    step(8,0,0)
+    lp.Character=MockRoblox.createMockCharacter("Novo")
+    root=lp.Character.HumanoidRootPart
+    assert(step(12,0,0).X==12 and step(460,0,60).X==12)
+    set(r,"antiFlingEnabled",false)
+    assert(not r.Jobs.AntiFling and step(460,0,60).X==460)
+end)
 test("Voo por câmera, mergulho, ré, giro parado, J, foco, Shift, diagonais e velocidade salva",function()
     local r=setup()
     local uis=UserInputService
@@ -988,7 +1022,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.13.4" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.14.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

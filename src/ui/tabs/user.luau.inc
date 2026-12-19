@@ -20,6 +20,9 @@ do
         end
     end)
 
+    local protection = User:Group("Proteção",2)
+    ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
+
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
 
