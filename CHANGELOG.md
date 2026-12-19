@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.3
+
+- A notificação de FPS e o console agora apresentam a mesma conclusão. Quando a média supera 240 FPS e a leitura do limite está ausente, a mensagem confirma a medição e omite o valor desconhecido.
+
 ## 2.11.2
 
 - Corrigida a reversão indevida do pedido de FPS quando a leitura posterior fica indisponível e a média medida supera 240.

@@ -43,7 +43,7 @@ test("Contador padrão, limite real, confirmação e restauração de FPS",funct
     assert(cap==0 and writes==1 and r.Jobs.FPSCheck)
     MockRoblox.advance(3.1,60)
     local notices=game:GetService("StarterGui")._notifications
-    assert(not r.Jobs.FPSCheck and notices[#notices].Text:find("não confirmado",1,true))
+    assert(not r.Jobs.FPSCheck and notices[#notices].Text:find("60,0 FPS",1,true) and not notices[#notices].Text:find("confirmado",1,true))
     assert(r.ConfigManager:Save())
     set(r,"fpsUnlock",false)
     assert(cap==144)
@@ -52,7 +52,7 @@ test("Contador padrão, limite real, confirmação e restauração de FPS",funct
     assert(r.ConfigManager:Load())
     assert(cap==0 and c.fpsUnlock.Get() and not r.Gui.PerformanceMeter.Visible)
     MockRoblox.advance(3.1,300)
-    assert(notices[#notices].Text:find("Acima de 240.",1,true))
+    assert(notices[#notices].Text:find("240 FPS superados",1,true))
     cap=120
     set(r,"fpsUnlock",false)
     assert(cap==120)
@@ -111,6 +111,8 @@ test("Limite nil após zero usa tempo transcorrido e preserva a restauração",f
     local toggle=r.ConfigManager.Controls.fpsUnlock
     set(r,"fpsUnlock",true)
     MockRoblox.advance(3.6,780)
+    local messages=game:GetService("StarterGui")._notifications
+    assert(messages[#messages].Text=="240 FPS superados. Média de 780,0 FPS em 3 s.",messages[#messages].Text)
     assert(toggle.Get() and cap==0 and #writes==1 and not r.Jobs.FPSCheck,"Leitura nil reverteu o pedido")
     set(r,"fpsUnlock",false)
     assert(cap==240 and #writes==2)
@@ -121,6 +123,7 @@ test("Limite nil após zero usa tempo transcorrido e preserva a restauração",f
     for _,rate in ipairs({60,240}) do
         set(r,"fpsUnlock",true)
         MockRoblox.advance(3.6,rate)
+        assert(messages[#messages].Text:find("não superou 240 FPS",1,true))
         assert(not toggle.Get() and cap==240 and not r.Jobs.FPSCheck,"Delta de render inflou a média")
     end
     run.Step=step
@@ -738,7 +741,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.11.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.11.3" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

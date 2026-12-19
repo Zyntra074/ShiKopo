@@ -148,8 +148,11 @@ do
                 requested = value
                 local ok,result = pcall(write,value)
                 applied = limit()
-                print(string.format("[ShiKopo FPS] anterior=%s pedido=%s leitura=%s retorno=%s",
-                    tostring(before),tostring(value),tostring(applied),tostring(result)))
+                print(string.format("[ShiKopo FPS] Limite anterior %s FPS | Pedido %s",
+                    tostring(before),value==0 and "sem limite" or tostring(value).." FPS"))
+                if not ok or result==false then
+                    warn("[ShiKopo FPS] Pedido recusado: "..tostring(result))
+                end
                 return ok and result~=false
             end
             local accepted = request(0)
@@ -175,20 +178,31 @@ do
                 Runtime:SetJob("FPSCheck",false)
                 local rate = math.round(frames/seconds*10)/10
                 local current = limit()
-                local report = current==0 and "sem limite" or current and tostring(current) or "indisponível"
-                print(string.format("[ShiKopo FPS] leitura final=%s média=%.2f quadros=%d tempo=%.3f",report,rate,frames,seconds))
                 local measured = accepted and before<=240 and rate>240 and (current==nil or current==before)
-                if not elevated(current) and not measured then
+                local keep = elevated(current) or measured
+                local average = string.format("%.1f",rate):gsub("%.",",")
+                local message
+                if not keep then
                     local restored = restore()
                     draw(false)
-                    if restored then
-                        Notify(string.format("Limite informado: %s. Média: %.1f FPS. Alteração não confirmada.",report,rate))
+                    if not restored then return end
+                    if rate<=240 then
+                        message = "A média de "..average.." FPS não superou 240 FPS. Opção desativada."
+                    else
+                        message = "Média de "..average.." FPS. Alteração do limite não confirmada."
                     end
-                    return
+                else
+                    applied = current
+                    if rate>240 then
+                        message = "240 FPS superados. Média de "..average.." FPS em 3 s."
+                    else
+                        local setting = current==0 and "O ambiente informa FPS sem limite" or "Limite de "..current.." FPS"
+                        message = setting..". Média de "..average.." FPS em 3 s."
+                    end
                 end
-                applied = current
-                Notify(string.format("Limite informado: %s. Média: %.1f FPS. %s",report,rate,
-                    rate>240 and "Acima de 240." or "Acima de 240 não confirmado."))
+                print(string.format("[ShiKopo FPS] %s | %d quadros em %.3f s%s",message,frames,seconds,
+                    current and (" | Limite consultado: "..(current==0 and "sem limite" or current.." FPS")) or ""))
+                Notify(message)
             end)
         end
         ConfigManager:Register("fpsUnlock",unlock)
