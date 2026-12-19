@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.1
+
+- Outline ganha giro automático, controle manual nos dois eixos e retorno ao centro após quatro segundos sem arraste. O avatar aparece menor e a distância da câmera considera os acessórios durante o giro.
+- Cabeçalho e bordas movem a janela. A passagem entre os lados de um obstáculo considera o ponto em que o usuário segurou o painel.
+
 ## 2.12.0
 
 - Outline em Visual exibe o avatar local em uma janela 3D independente. A janela evita os painéis do Hub e muda de lado ao atravessar o obstáculo com o cursor.

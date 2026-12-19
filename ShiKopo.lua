@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.12.0", Alive = true, Initializing = true,
+    Version = "2.12.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -7087,12 +7087,34 @@ THE SOFTWARE.
         status.TextXAlignment = Enum.TextXAlignment.Center
         local active,dirty,drag,desired,model,pending
         local watches,characterEvents = {},{}
+        local center,distance,orbit,render,spinStart
+        local yaw,pitch,manualAt = 0,0,nil
+        local spin,tilt = math.rad(18),math.rad(45)
+        local function pose()
+            local now = os.clock()
+            if not manualAt then return spin*(now-spinStart),0 end
+            local idle = math.max(0,now-manualAt-4)
+            local t = math.min(1,idle/0.5)
+            -- Integrate a linear speed ramp, then keep the angular speed constant.
+            local turn = idle<0.5 and idle*idle or idle-0.25
+            return yaw+spin*turn,pitch*(1-t*t*(3-2*t))
+        end
+        local function renderOrbit()
+            if not center or not card.Visible then return end
+            local a,b = pose()
+            local radius = distance*math.cos(b)
+            -- Orbit the camera about +Y so the avatar turns clockwise from above.
+            local offset = Vector3.new(-radius*math.sin(a),distance*math.sin(b),-radius*math.cos(a))
+            camera.CFrame = CFrame.lookAt(center+offset,center)
+        end
         local function clear(list)
             for _,connection in ipairs(list) do Runtime:Disconnect(connection) end
             table.clear(list)
         end
         local function discard()
             Runtime:Cancel(pending)
+            center,orbit,manualAt = nil,nil,nil
+            yaw,pitch = 0,0
             pending = nil
             if model then model:Destroy(); model=nil end
             status.Text,status.Visible = "Aguardando avatar",true
@@ -7118,13 +7140,18 @@ THE SOFTWARE.
                 copy.PrimaryPart = assert(copy:FindFirstChild("HumanoidRootPart"))
                 copy:PivotTo(CFrame.new())
                 local box,size = copy:GetBoundingBox()
-                local center = box.Position
-                -- Vertical FOV, including depth and the narrower horizontal field.
-                local half = math.max(size.Y,size.X*220/160)/2
-                local distance = size.Z/2+half*1.08/math.tan(math.rad(camera.FieldOfView/2))
-                assert(distance>0 and distance<math.huge)
-                camera.CFrame = CFrame.lookAt(center-Vector3.new(0,0,distance),center)
+                -- Fixed orbit radius covers all headings, even with wide accessories.
+                local vfov = math.rad(camera.FieldOfView/2)
+                local hfov = math.atan(math.tan(vfov)*160/220)
+                local radial = math.sqrt(size.X^2+size.Z^2)/2
+                local vertical = size.Magnitude/2/math.sin(vfov)
+                local horizontal = radial/math.sin(hfov)+size.Y/2*math.sin(tilt)
+                local front = size.Z/2+math.max(size.Y,size.X*220/160)*0.54/math.tan(vfov)
+                local radius = math.max(front*1.14,vertical*1.02,horizontal*1.02)
+                assert(radius>0 and radius<math.huge)
                 copy.Parent = world
+                if not center then spinStart = os.clock() end
+                center,distance = box.Position,radius
             end)
             if not built then
                 copy:Destroy()
@@ -7134,6 +7161,7 @@ THE SOFTWARE.
             end
             if model then model:Destroy() end
             model,status.Visible = copy,false
+            renderOrbit()
             view.ImageTransparency = 1
             TweenService:Create(view,opening,{ImageTransparency=0}):Play()
         end
@@ -7202,13 +7230,21 @@ THE SOFTWARE.
                                 if acrossX and acrossY then free=false; break end
                                 if drag then
                                     local p = drag.pointer
+                                    -- A grip near an edge can leave the old side closer even
+                                    -- after crossing. Prefer the far side when it is free.
+                                    if (acrossX and ((ly>=b.b and p.Y<=b.y and y>=b.b) or
+                                        (ly+lh<=b.y and p.Y>=b.b and y+ch<=b.y)))
+                                        or (acrossY and ((lx>=b.r and p.X<=b.x and x>=b.r) or
+                                        (lx+lw<=b.x and p.X>=b.r and x+cw<=b.x))) then
+                                        score += w*w+h*h
+                                    end
                                     if (acrossY and ((lx+lw<=b.x and x>=b.r and p.X<b.r) or (lx>=b.r and x+cw<=b.x and p.X>b.x)))
                                         or (acrossX and ((ly+lh<=b.y and y>=b.b and p.Y<b.b) or (ly>=b.b and y+ch<=b.y and p.Y>b.y))) then
                                         free=false; break
                                     end
                                 end
                             end
-                            if free then best,bx,by=score,x,y end
+                            if free and (not best or score<best) then best,bx,by=score,x,y end
                         end
                     end
                     if best then
@@ -7220,7 +7256,7 @@ THE SOFTWARE.
                 end
             end
             card.Visible = false
-            drag = nil
+            drag,orbit = nil,nil
         end
         local nextLayout
         local function invalidate()
@@ -7242,18 +7278,37 @@ THE SOFTWARE.
         Runtime:Connect(card.InputBegan,function(input)
             if not card.Visible or input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
             local p = Vector2.new(input.Position.X,input.Position.Y)-ScreenGui.AbsolutePosition
-            drag = {pointer=p,offset=p-Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)}
+            local offset = p-Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)
+            local x,y = offset.X/scale.Scale,offset.Y/scale.Scale
+            if center and x>=12 and x<172 and y>=31 and y<251 then
+                orbit = p
+                yaw,pitch = pose()
+                manualAt = os.clock()
+                return
+            end
+            drag = {pointer=p,offset=offset}
         end)
         Runtime:Connect(UIS.InputChanged,function(input)
-            if not drag or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
-            drag.pointer = Vector2.new(input.Position.X,input.Position.Y)-ScreenGui.AbsolutePosition
+            if not (drag or orbit) or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+            local p = Vector2.new(input.Position.X,input.Position.Y)-ScreenGui.AbsolutePosition
+            if orbit then
+                local delta = p-orbit
+                if delta.X==0 and delta.Y==0 then return end
+                local a,b = pose()
+                yaw = (a-delta.X*math.pi/(160*scale.Scale))%(2*math.pi)
+                pitch = math.clamp(b-delta.Y*tilt/(110*scale.Scale),-tilt,tilt)
+                orbit,manualAt = p,os.clock()
+                renderOrbit()
+                return
+            end
+            drag.pointer = p
             desired = drag.pointer-drag.offset
             invalidate()
             layout()
         end)
         local function release()
             if drag then desired=Vector2.new(card.Position.X.Offset,card.Position.Y.Offset) end
-            drag=nil
+            drag,orbit=nil,nil
         end
         Runtime:Connect(UIS.InputEnded,function(input)
             if input.UserInputType==Enum.UserInputType.MouseButton1 then release() end
@@ -7267,13 +7322,17 @@ THE SOFTWARE.
             character(enabled and player.Character or nil)
             Runtime:Disconnect(nextLayout)
             nextLayout = nil
+            Runtime:Disconnect(render)
+            render = nil
             if not enabled then card.Visible=false; return end
+            render = Runtime:Connect(RunService.RenderStepped,renderOrbit)
             for _,node in ipairs(ScreenGui:GetChildren()) do watch(node) end
             watch(desk.bar.Tooltip)
             table.insert(watches,Runtime:Connect(ScreenGui.ChildAdded,watch))
             table.insert(watches,Runtime:Connect(ScreenGui.ChildRemoved,invalidate))
             table.insert(watches,Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"),invalidate))
             layout()
+            renderOrbit()
         end
     end
     Main.ClipsDescendants = true
