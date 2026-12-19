@@ -22,8 +22,23 @@ do
         self.refresh()
     end
 
+    -- A restricted settings API must never prevent normal playback.
+    local function masterVolume()
+        return UserSettings():GetService("UserGameSettings").MasterVolume
+    end
+    function Music:muted()
+        local ok,value = pcall(masterVolume)
+        return ok and value==0
+    end
+
     function Music:start()
         if self.sound or not Runtime.Alive then return end
+        if self:muted() then
+            self.status = "Roblox no mudo"
+            self.refresh()
+            return
+        end
+        Runtime:SetJob("MusicWaitVolume",false)
         if self.finished and self.volume==0 then self.volume = 10 end
         self.finished = false
         local sound = Runtime:Own(Instance.new("Sound"))
@@ -122,5 +137,21 @@ do
 
     Music.refresh = function() end
     Music:start()
-    if Music.sound then Music:fadeTo(30,Music.introDuration) end
+    if Music.sound then
+        Music:fadeTo(30,Music.introDuration)
+    elseif Music.status=="Roblox no mudo" then
+        -- Keep the six-second clip intact while the user adjusts the game volume.
+        local elapsed = 0
+        Runtime:SetJob("MusicWaitVolume",true,RunService.Heartbeat,0.25,function(dt)
+            elapsed += dt
+            if elapsed>=15 then
+                Runtime:SetJob("MusicWaitVolume",false)
+                Music.status = "Aguardando play"
+                Music.refresh()
+            elseif not Music:muted() then
+                Music:start()
+                Music.refresh()
+            end
+        end)
+    end
 end

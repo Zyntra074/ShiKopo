@@ -295,9 +295,9 @@
         control("Up","+",176,40,function() Music:adjust(5) end)
         Music.refresh = function()
             local sound = Music.sound
-            state.Text = sound and Music.paused and "Pausada" or
+            state.Text = playerCard.Visible and Music:muted() and "Roblox no mudo" or sound and Music.paused and "Pausada" or
                 sound and sound.IsPlaying and "Tocando" or Music.status
-            play.Text = Music.finished and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
+            play.Text = (Music.finished or Music.status=="Aguardando play" or Music.status=="Roblox no mudo") and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
             volume.Text = math.max(Music.volume>0 and 1 or 0,math.round(Music.volume)).."%"
             fill.Size = UDim2.new(Music.volume/100,0,1,0)
         end

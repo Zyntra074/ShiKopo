@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.10.2", Alive = true, Initializing = true,
+    Version = "2.10.3", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -338,8 +338,23 @@ do
         self.refresh()
     end
 
+    -- A restricted settings API must never prevent normal playback.
+    local function masterVolume()
+        return UserSettings():GetService("UserGameSettings").MasterVolume
+    end
+    function Music:muted()
+        local ok,value = pcall(masterVolume)
+        return ok and value==0
+    end
+
     function Music:start()
         if self.sound or not Runtime.Alive then return end
+        if self:muted() then
+            self.status = "Roblox no mudo"
+            self.refresh()
+            return
+        end
+        Runtime:SetJob("MusicWaitVolume",false)
         if self.finished and self.volume==0 then self.volume = 10 end
         self.finished = false
         local sound = Runtime:Own(Instance.new("Sound"))
@@ -438,7 +453,23 @@ do
 
     Music.refresh = function() end
     Music:start()
-    if Music.sound then Music:fadeTo(30,Music.introDuration) end
+    if Music.sound then
+        Music:fadeTo(30,Music.introDuration)
+    elseif Music.status=="Roblox no mudo" then
+        -- Keep the six-second clip intact while the user adjusts the game volume.
+        local elapsed = 0
+        Runtime:SetJob("MusicWaitVolume",true,RunService.Heartbeat,0.25,function(dt)
+            elapsed += dt
+            if elapsed>=15 then
+                Runtime:SetJob("MusicWaitVolume",false)
+                Music.status = "Aguardando play"
+                Music.refresh()
+            elseif not Music:muted() then
+                Music:start()
+                Music.refresh()
+            end
+        end)
+    end
 end
 -- [0] MOUSE UNLOCKER CORE (Aggressive Modal Fix)
 local MouseUnlocker = (function()
@@ -3918,7 +3949,11 @@ function VoidLib:CreateWindow()
             Main.Visible = true
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
-            Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
+            if Runtime.Jobs.MusicWaitVolume then
+                Notify("Roblox no mudo. Aumente o volume do jogo para ouvir a abertura ou use o Player em Configs.")
+            else
+                Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
+            end
         end)
     end
 
@@ -7305,9 +7340,9 @@ THE SOFTWARE.
         control("Up","+",176,40,function() Music:adjust(5) end)
         Music.refresh = function()
             local sound = Music.sound
-            state.Text = sound and Music.paused and "Pausada" or
+            state.Text = playerCard.Visible and Music:muted() and "Roblox no mudo" or sound and Music.paused and "Pausada" or
                 sound and sound.IsPlaying and "Tocando" or Music.status
-            play.Text = Music.finished and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
+            play.Text = (Music.finished or Music.status=="Aguardando play" or Music.status=="Roblox no mudo") and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
             volume.Text = math.max(Music.volume>0 and 1 or 0,math.round(Music.volume)).."%"
             fill.Size = UDim2.new(Music.volume/100,0,1,0)
         end

@@ -653,7 +653,11 @@ function VoidLib:CreateWindow()
             Main.Visible = true
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
-            Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
+            if Runtime.Jobs.MusicWaitVolume then
+                Notify("Roblox no mudo. Aumente o volume do jogo para ouvir a abertura ou use o Player em Configs.")
+            else
+                Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
+            end
         end)
     end
 

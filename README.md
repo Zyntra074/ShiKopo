@@ -1,4 +1,4 @@
-# ShiKopo 2.10.2
+# ShiKopo 2.10.3
 
 ## Interface para desktop
 
@@ -19,7 +19,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.10.2-meter/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.10.3-audio/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -34,6 +34,8 @@ A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `S
 ## Música do Roblox
 
 Abra **Configs → Acessibilidade → Música → Player** para controlar a faixa. O player usa [mono larp 333](https://create.roblox.com/store/asset/126967842691483) pelo SoundId rbxassetid://126967842691483. A música começa em 00:13 antes da abertura do HUD. Retomar mantém o ponto da pausa. O volume sobe de 10% para 30% em 1,5 segundo durante a abertura. Quando o painel aparece, começa uma redução para 10% em 3,5 segundos. Em 00:16,5 da faixa, a saída assume o volume atual e o reduz até zero em 00:19. O som para sem repetir. Clique em **Reproduzir** para começar novamente em 00:13. Os botões ajustam cinco pontos por clique. Fechar o cartão mantém a reprodução.
+
+Quando a leitura do volume geral está disponível e o Roblox está no mudo, o Hub avisa e espera até 15 segundos pela alteração do volume. Após esse prazo, use **Reproduzir** no player. O Hub preserva o volume do jogo.
 
 O Roblox precisa conseguir carregar a faixa na experiência atual. Se o carregamento falhar, abra o player e selecione **Tentar de novo**. A interface permanece disponível.
 
