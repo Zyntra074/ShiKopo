@@ -17,6 +17,7 @@
     meter.BackgroundTransparency = 0.06
     meter.ZIndex = 100
     meter.Visible = false
+    local showMeter = true
     do
         local green = Color3.fromRGB(94,232,159)
         local yellow = Color3.fromRGB(255,220,93)
@@ -34,6 +35,15 @@
         field("Dot","•",74,10)
         local ping = field("Ping","PING —",84,90)
         local elapsed,frames = 0,0
+        function desk.setMeter(enabled)
+            showMeter = enabled
+            meter.Visible = enabled and desk.bar.Visible
+            if not enabled then
+                elapsed,frames = 0,0
+                fps.Text,ping.Text = "FPS —","PING —"
+                fps.TextColor3,ping.TextColor3 = idle,idle
+            end
+        end
         local function latency() return Players.LocalPlayer:GetNetworkPing() end
         Runtime:Connect(RunService.RenderStepped,function(dt)
             if not meter.Visible or not (dt>0 and dt<math.huge) then return end
@@ -67,6 +77,7 @@
         meter.Position = UDim2.fromOffset(math.clamp(x,lo,hi),lane.y)
     end
     local function releaseMeter() lane.grab=nil end
+    Runtime:Connect(meter:GetPropertyChangedSignal("Visible"),releaseMeter)
     Runtime:Connect(meter.InputBegan,function(input)
         if meter.Visible and input.UserInputType==Enum.UserInputType.MouseButton1 then
             lane.grab = input.Position.X-meter.Position.X.Offset
@@ -113,29 +124,38 @@
         end
         local bx = barX()
         -- Move the pair together when the native strip leaves neither side free.
-        if math.max(bx-left,right-bx-barWidth)<mw+gap and area and area.Height>0 then
+        if showMeter and math.max(bx-left,right-bx-barWidth)<mw+gap and area and area.Height>0 then
             left,right,y = 6,width-6,area.Max.Y+4
             bx = barX()
         end
-        lane.width = math.min(mw,right-left-barWidth-gap)
-        meterScale.Scale = lane.width/mw
-        if math.max(bx-left,right-bx-barWidth)<lane.width+gap then
-            bx = lane.preferred==-1 and left+lane.width+gap or right-barWidth-lane.width-gap
+        if not showMeter then
+            desk.bar.Position = UDim2.fromOffset(bx,y)
+        else
+            lane.width = math.min(mw,right-left-barWidth-gap)
+            meterScale.Scale = lane.width/mw
+            if math.max(bx-left,right-bx-barWidth)<lane.width+gap then
+                bx = lane.preferred==-1 and left+lane.width+gap or right-barWidth-lane.width-gap
+            end
+            desk.bar.Position = UDim2.fromOffset(bx,y)
+            lane.left,lane.right = left,right
+            lane.start,lane.finish = bx,bx+barWidth
+            lane.y = y+(desk.bar.Size.Y.Offset-meter.Size.Y.Offset*meterScale.Scale)/2
+            lane.canLeft = bx-left>=lane.width+gap
+            lane.canRight = right-lane.finish>=lane.width+gap
+            lane.side = lane.preferred
+            if not lane.canLeft then lane.side=1 elseif not lane.canRight then lane.side=-1 end
+            placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
         end
-        desk.bar.Position = UDim2.fromOffset(bx,y)
-        lane.left,lane.right = left,right
-        lane.start,lane.finish = bx,bx+barWidth
-        lane.y = y+(desk.bar.Size.Y.Offset-meter.Size.Y.Offset*meterScale.Scale)/2
-        lane.canLeft = bx-left>=lane.width+gap
-        lane.canRight = right-lane.finish>=lane.width+gap
-        lane.side = lane.preferred
-        if not lane.canLeft then lane.side=1 elseif not lane.canRight then lane.side=-1 end
-        placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         reflow()
         desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
+    end
+
+    function Window:ShowMeter(enabled)
+        desk.setMeter(enabled)
+        resizeWindow()
     end
 
     -- Persistent desktop launcher, independent of the selected page.
@@ -144,7 +164,7 @@
         desk.bar = bar
         Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
             releaseMeter()
-            meter.Visible = bar.Visible
+            meter.Visible = showMeter and bar.Visible
         end)
         bar.Visible = false
         pop(bar,0.93)

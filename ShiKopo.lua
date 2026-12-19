@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.10.3", Alive = true, Initializing = true,
+    Version = "2.11.0", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -7062,6 +7062,7 @@ THE SOFTWARE.
     meter.BackgroundTransparency = 0.06
     meter.ZIndex = 100
     meter.Visible = false
+    local showMeter = true
     do
         local green = Color3.fromRGB(94,232,159)
         local yellow = Color3.fromRGB(255,220,93)
@@ -7079,6 +7080,15 @@ THE SOFTWARE.
         field("Dot","•",74,10)
         local ping = field("Ping","PING —",84,90)
         local elapsed,frames = 0,0
+        function desk.setMeter(enabled)
+            showMeter = enabled
+            meter.Visible = enabled and desk.bar.Visible
+            if not enabled then
+                elapsed,frames = 0,0
+                fps.Text,ping.Text = "FPS —","PING —"
+                fps.TextColor3,ping.TextColor3 = idle,idle
+            end
+        end
         local function latency() return Players.LocalPlayer:GetNetworkPing() end
         Runtime:Connect(RunService.RenderStepped,function(dt)
             if not meter.Visible or not (dt>0 and dt<math.huge) then return end
@@ -7112,6 +7122,7 @@ THE SOFTWARE.
         meter.Position = UDim2.fromOffset(math.clamp(x,lo,hi),lane.y)
     end
     local function releaseMeter() lane.grab=nil end
+    Runtime:Connect(meter:GetPropertyChangedSignal("Visible"),releaseMeter)
     Runtime:Connect(meter.InputBegan,function(input)
         if meter.Visible and input.UserInputType==Enum.UserInputType.MouseButton1 then
             lane.grab = input.Position.X-meter.Position.X.Offset
@@ -7158,29 +7169,38 @@ THE SOFTWARE.
         end
         local bx = barX()
         -- Move the pair together when the native strip leaves neither side free.
-        if math.max(bx-left,right-bx-barWidth)<mw+gap and area and area.Height>0 then
+        if showMeter and math.max(bx-left,right-bx-barWidth)<mw+gap and area and area.Height>0 then
             left,right,y = 6,width-6,area.Max.Y+4
             bx = barX()
         end
-        lane.width = math.min(mw,right-left-barWidth-gap)
-        meterScale.Scale = lane.width/mw
-        if math.max(bx-left,right-bx-barWidth)<lane.width+gap then
-            bx = lane.preferred==-1 and left+lane.width+gap or right-barWidth-lane.width-gap
+        if not showMeter then
+            desk.bar.Position = UDim2.fromOffset(bx,y)
+        else
+            lane.width = math.min(mw,right-left-barWidth-gap)
+            meterScale.Scale = lane.width/mw
+            if math.max(bx-left,right-bx-barWidth)<lane.width+gap then
+                bx = lane.preferred==-1 and left+lane.width+gap or right-barWidth-lane.width-gap
+            end
+            desk.bar.Position = UDim2.fromOffset(bx,y)
+            lane.left,lane.right = left,right
+            lane.start,lane.finish = bx,bx+barWidth
+            lane.y = y+(desk.bar.Size.Y.Offset-meter.Size.Y.Offset*meterScale.Scale)/2
+            lane.canLeft = bx-left>=lane.width+gap
+            lane.canRight = right-lane.finish>=lane.width+gap
+            lane.side = lane.preferred
+            if not lane.canLeft then lane.side=1 elseif not lane.canRight then lane.side=-1 end
+            placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
         end
-        desk.bar.Position = UDim2.fromOffset(bx,y)
-        lane.left,lane.right = left,right
-        lane.start,lane.finish = bx,bx+barWidth
-        lane.y = y+(desk.bar.Size.Y.Offset-meter.Size.Y.Offset*meterScale.Scale)/2
-        lane.canLeft = bx-left>=lane.width+gap
-        lane.canRight = right-lane.finish>=lane.width+gap
-        lane.side = lane.preferred
-        if not lane.canLeft then lane.side=1 elseif not lane.canRight then lane.side=-1 end
-        placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         reflow()
         desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
+    end
+
+    function Window:ShowMeter(enabled)
+        desk.setMeter(enabled)
+        resizeWindow()
     end
 
     -- Persistent desktop launcher, independent of the selected page.
@@ -7189,7 +7209,7 @@ THE SOFTWARE.
         desk.bar = bar
         Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
             releaseMeter()
-            meter.Visible = bar.Visible
+            meter.Visible = showMeter and bar.Visible
         end)
         bar.Visible = false
         pop(bar,0.93)
@@ -8184,6 +8204,80 @@ do
     local PerfGroup=Settings:Group("Desempenho",2)
     local profile=PerfGroup:Dropdown("Perfil de desempenho",{"Econômico","Equilibrado","Alta atualização"},Runtime.Profile,function(value) Runtime:SetProfile(value) end)
     ConfigManager:Register("performanceProfile",profile)
+    local simple = PerfGroup:Toggle("Interface simples de desempenho",true,function(enabled)
+        Win:ShowMeter(enabled)
+    end)
+    ConfigManager:Register("performanceMeter",simple)
+
+    -- The cap is a setting, never a sample for the performance meter.
+    do
+        local unlock = PerfGroup:Toggle("Desbloquear FPS",false,function() end)
+        local draw = unlock.Set
+        local original,applied,read,write
+        local function limit()
+            local ok,n = pcall(read)
+            if ok and type(n)=="number" and n>=0 and n<math.huge then return n end
+        end
+        local function restore()
+            Runtime:SetJob("FPSCheck",false)
+            if original==nil then return true end
+            local current = limit()
+            if applied==nil or current==nil or current==applied then
+                pcall(write,original)
+                if limit()~=original then
+                    Notify("Não foi possível confirmar a restauração do limite de FPS.")
+                    return false
+                end
+            end
+            original,applied = nil,nil
+            return true
+        end
+        Runtime:AddCleanup(restore)
+        unlock.Set = function(enabled)
+            if not enabled then
+                if not restore() then return false end
+                return draw(false)
+            end
+            if unlock.Get() then return end
+            if original~=nil and not restore() then return false end
+            read,write = env.getfpscap or getfpscap,env.setfpscap or setfpscap
+            local before = type(read)=="function" and limit()
+            if not before or type(write)~="function" then
+                Notify("Controle de FPS indisponível neste ambiente.")
+                return false
+            end
+            if before==0 then
+                Notify("O ambiente já informa FPS sem limite.")
+                return false
+            end
+            local ok,result = pcall(write,0)
+            local after = limit()
+            if not ok or result==false or not after or (after~=0 and after<=math.max(240,before)) then
+                if after~=before then
+                    original,applied = before,after
+                    restore()
+                end
+                Notify("Desbloqueio não confirmado. Confira o limite de FPS.")
+                return false
+            end
+            original,applied = before,after
+            draw(true)
+            Notify(after==0 and "Ambiente informa FPS sem limite. Medindo..." or
+                "Novo limite informado: "..after.." FPS. Medindo...")
+            local frames,seconds = 0,0
+            Runtime:SetJob("FPSCheck",true,RunService.RenderStepped,0,function(dt)
+                if not (dt>0 and dt<math.huge) then return end
+                frames += 1
+                seconds += dt
+                if seconds<3 then return end
+                Runtime:SetJob("FPSCheck",false)
+                local rate = frames/seconds
+                Notify(string.format("Média medida: %.1f FPS. %s",rate,
+                    rate>240 and "Acima de 240." or "Acima de 240 não confirmado."))
+            end)
+        end
+        ConfigManager:Register("fpsUnlock",unlock)
+    end
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
     ConfigManager:Register("decorationsEnabled",decorations)
     PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)

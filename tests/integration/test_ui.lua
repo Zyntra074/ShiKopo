@@ -3,6 +3,9 @@ local function runUI(setup)
     local r=assert(setup({BeforeBoot=function()
         -- Mesmo em notebooks com tela sensível ao toque, usar o layout de desktop.
         UserInputService.TouchEnabled=true
+        local cap=240
+        getgenv().getfpscap=function() return cap end
+        getgenv().setfpscap=function(value) cap=value end
         -- O mock legado usa strings onde o Roblox entrega a própria enumeração.
         for _,family in ipairs({Enum.KeyCode,Enum.UserInputType}) do
             for _,entry in pairs(family) do entry.EnumType=family end

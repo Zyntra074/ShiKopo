@@ -94,6 +94,80 @@ do
     local PerfGroup=Settings:Group("Desempenho",2)
     local profile=PerfGroup:Dropdown("Perfil de desempenho",{"Econômico","Equilibrado","Alta atualização"},Runtime.Profile,function(value) Runtime:SetProfile(value) end)
     ConfigManager:Register("performanceProfile",profile)
+    local simple = PerfGroup:Toggle("Interface simples de desempenho",true,function(enabled)
+        Win:ShowMeter(enabled)
+    end)
+    ConfigManager:Register("performanceMeter",simple)
+
+    -- The cap is a setting, never a sample for the performance meter.
+    do
+        local unlock = PerfGroup:Toggle("Desbloquear FPS",false,function() end)
+        local draw = unlock.Set
+        local original,applied,read,write
+        local function limit()
+            local ok,n = pcall(read)
+            if ok and type(n)=="number" and n>=0 and n<math.huge then return n end
+        end
+        local function restore()
+            Runtime:SetJob("FPSCheck",false)
+            if original==nil then return true end
+            local current = limit()
+            if applied==nil or current==nil or current==applied then
+                pcall(write,original)
+                if limit()~=original then
+                    Notify("Não foi possível confirmar a restauração do limite de FPS.")
+                    return false
+                end
+            end
+            original,applied = nil,nil
+            return true
+        end
+        Runtime:AddCleanup(restore)
+        unlock.Set = function(enabled)
+            if not enabled then
+                if not restore() then return false end
+                return draw(false)
+            end
+            if unlock.Get() then return end
+            if original~=nil and not restore() then return false end
+            read,write = env.getfpscap or getfpscap,env.setfpscap or setfpscap
+            local before = type(read)=="function" and limit()
+            if not before or type(write)~="function" then
+                Notify("Controle de FPS indisponível neste ambiente.")
+                return false
+            end
+            if before==0 then
+                Notify("O ambiente já informa FPS sem limite.")
+                return false
+            end
+            local ok,result = pcall(write,0)
+            local after = limit()
+            if not ok or result==false or not after or (after~=0 and after<=math.max(240,before)) then
+                if after~=before then
+                    original,applied = before,after
+                    restore()
+                end
+                Notify("Desbloqueio não confirmado. Confira o limite de FPS.")
+                return false
+            end
+            original,applied = before,after
+            draw(true)
+            Notify(after==0 and "Ambiente informa FPS sem limite. Medindo..." or
+                "Novo limite informado: "..after.." FPS. Medindo...")
+            local frames,seconds = 0,0
+            Runtime:SetJob("FPSCheck",true,RunService.RenderStepped,0,function(dt)
+                if not (dt>0 and dt<math.huge) then return end
+                frames += 1
+                seconds += dt
+                if seconds<3 then return end
+                Runtime:SetJob("FPSCheck",false)
+                local rate = frames/seconds
+                Notify(string.format("Média medida: %.1f FPS. %s",rate,
+                    rate>240 and "Acima de 240." or "Acima de 240 não confirmado."))
+            end)
+        end
+        ConfigManager:Register("fpsUnlock",unlock)
+    end
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
     ConfigManager:Register("decorationsEnabled",decorations)
     PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)

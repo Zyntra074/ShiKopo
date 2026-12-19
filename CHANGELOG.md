@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.0
+
+- Interface simples de desempenho ligada por padrão e Desbloquear FPS desligado por padrão em Configs → Desempenho.
+- Verificação do limite informado, medição independente por três segundos e restauração ao desligar ou descarregar.
+
 ## 2.10.3
 
 - A abertura avisa quando detecta o volume geral do Roblox zerado. A música aguarda até 15 segundos pelo retorno do volume e depois fica disponível pelo player.
