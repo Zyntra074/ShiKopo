@@ -1,4 +1,4 @@
-# ShiKopo 2.13.3
+# ShiKopo 2.13.4
 
 ## Interface para desktop
 
@@ -22,7 +22,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.13.3-configs/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.13.4-reconexao/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -106,13 +106,9 @@ São persistidos 66 controles, incluindo listas de exceção, partes de hitbox, 
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Em JSON principal ilegível, tenta o backup. Não há garantia de escrita atômica em APIs de executor.
 
-## Reconectar e reexecutar
+## Reconectar
 
-Reconectar continua disponível. A reexecução automática está desligada por padrão e **não baixa mais código de um branch remoto mutável**.
-
-Para utilizá-la, o executor precisa oferecer fila após teleporte e leitura de arquivos. Salve uma cópia atualizada de ShiKopo.lua no caminho **ShiKopo/ShiKopo.lua dentro do espaço de arquivos do executor**. A opção agenda o conteúdo dessa cópia local. Se ela ou as APIs não estiverem disponíveis, a interface informa o motivo.
-
-Alterar o arquivo em Downloads não atualiza automaticamente a cópia do espaço do executor.
+Em **Configs → Servidores**, o botão **Reconectar** solicita a troca de sessão mesmo se a opção automática estiver indisponível. Nesse caso, o painel avisa que vai reconectar sem reexecução e preserva a preferência salva. Se a chamada de teleporte falhar imediatamente, o painel mostra o erro.
 
 ## Fluxo de manutenção
 

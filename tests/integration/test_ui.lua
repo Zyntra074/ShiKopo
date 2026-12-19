@@ -741,6 +741,24 @@ local function runUI(setup)
     assert(not visible(shortcuts) and not items[1].DragStroke)
     trigger(settings,"Reconectar")
     assert(#MockRoblox.Teleports==1)
+    do
+        local notices=game:GetService("StarterGui")._notifications
+        local reload=controls.autoReexecuteReload
+        reload.Set(true)
+        trigger(settings,"Reconectar")
+        assert(#MockRoblox.Teleports==2,"A opção indisponível bloqueou a reconexão")
+        assert(notices[#notices].Text:find("sem reexecução",1,true) and reload.Get())
+        reload.Set(false)
+        local service=game:GetService("TeleportService")
+        local teleport,instance=service.Teleport,service.TeleportToPlaceInstance
+        local function reject() error("teleporte recusado") end
+        service.Teleport,service.TeleportToPlaceInstance=reject,reject
+        trigger(settings,"Reconectar")
+        service.Teleport,service.TeleportToPlaceInstance=teleport,instance
+        assert(notices[#notices].Text:find("teleporte recusado",1,true))
+        trigger(settings,"Reconectar")
+        assert(#MockRoblox.Teleports==3)
+    end
     trigger(settings,"Salvar ajustes")
     assert(isfile("ShiKopo/Config.json"))
     trigger(main,"Local")

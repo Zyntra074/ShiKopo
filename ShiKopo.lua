@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.13.3", Alive = true, Initializing = true,
+    Version = "2.13.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8586,33 +8586,33 @@ do
         local Players = game:GetService("Players")
         local LocalPlayer = Players.LocalPlayer
 
+        local message = "Reconectando..."
         if autoReexecuteReload then
-            local queueTeleport=queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport or (fluxus and fluxus.queue_on_teleport)
-            if not queueTeleport or not isfile or not readfile or not isfile("ShiKopo/ShiKopo.lua") then
-                Notify("Reexecução precisa de uma cópia local em ShiKopo/ShiKopo.lua e suporte do executor.")
-                return
-            end
-            local ok,err=pcall(function()
+            local ok,scheduled = pcall(function()
+                local queueTeleport=queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport or (fluxus and fluxus.queue_on_teleport)
+                if not queueTeleport or not isfile or not readfile or not isfile("ShiKopo/ShiKopo.lua") then
+                    return false
+                end
                 local source=readfile("ShiKopo/ShiKopo.lua")
                 assert(#source<=2*1024*1024,"Cópia local excede o limite")
                 queueTeleport("repeat task.wait() until game:IsLoaded(); local chunk,err=loadstring("..string.format("%q",source).."); assert(chunk,err); chunk()")
+                return true
             end)
-            if not ok then Notify("Não foi possível agendar a reexecução: "..tostring(err)); return end
+            if not ok or not scheduled then
+                message = "Reconectando sem reexecução automática."
+            end
         end
-
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "ShiKopo",
-            Text = autoReexecuteReload and "Reconectando e reexecutando o script..." or "Reconectando ao mesmo servidor...",
-            Duration = 3
-        })
-
-        pcall(function()
+        Notify(message)
+        local connected,err = pcall(function()
             if #Runtime:GetPlayers() <= 1 then
                 TeleportService:Teleport(game.PlaceId, LocalPlayer)
             else
                 TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
             end
         end)
+        if not connected then
+            Notify("Falha ao iniciar a reconexão. "..tostring(err))
+        end
     end, false)
     local autoToggle = ServerGroup:Toggle("Autoexecutar script",false,function(v)
         autoReexecuteReload = v

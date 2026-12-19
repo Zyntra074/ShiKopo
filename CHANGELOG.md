@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.4
+
+- Reconectar continua quando a opção automática está indisponível e informa falhas imediatas do teleporte.
+
 ## 2.13.3
 
 - Removidos o player manual e a categoria Acessibilidade de Configs. Favoritos continua na barra superior e o som de abertura permanece automático.
