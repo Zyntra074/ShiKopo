@@ -1,0 +1,35 @@
+[PASS] Volume de 10% a 30% em 1,5 s e retorno a 10% em 3,5 s com indicador sincronizado
+[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho
+[PASS] Cinco abas e 19 categorias
+[PASS] Altura, troca de extensão, clique rápido e troca de aba durante a animação
+[PASS] Três temas, ícones, hover, foco e recuperação do tema salvo
+[PASS] Perfil aplicado, caixa e destaque coincidem nas três opções e na alteração com lista aberta
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[PASS] 10 submenus e 59 controles
+[PASS] Seletor M1/M2 e remoção nos seis campos, M2 fora do campo e Favoritos no nome
+[PASS] 6 atalhos com cancelamento por foco, navegação e clique processado, 18 favoritos
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[PASS] M2 restaurado pelo arquivo de ajustes
+[ShiKopo] {"Profile":"Alta atualização","Connections":1174,"Version":"2.12.2","Errors":{},"Tasks":0,"Resources":33,"Stats":{"FPSCheck":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Decoracao":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"AntiAFKTimer":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"MusicFade":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":300},"ESP":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Aimbot":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"HighAlert":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Minimap":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"TpPlayerColisao":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Hitbox":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"MusicExit":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":1490},"TpPlayer":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"Flight":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0},"AutoShot":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":0}},"Jobs":{"MusicExit":{"MaxMs":0,"ProfiledCalls":0,"TotalMs":0,"Calls":1490}}}
+[PASS] Ações, HUD flutuante, ordem persistida e restauração da configuração
+[PASS] Arraste horizontal, salto nas duas direções, limites, soltura, foco e resize
+[PASS] FPS e ping, limites de cores, leitura ausente e HUD minimizado
+[PASS] Painel à direita com altura fixa nas cinco abas e no filtro vazio
+[PASS] Música em 00:13, saída em 16,5–19 s, pausa, Stop, descarte e reinício manual
+[PASS] Barra compacta, três rótulos e três áreas livres no topo
+[PASS] Sobreposição em ambas as ordens de eventos, troca de foco, soltura e mini-HUD
+[PASS] Barra, foco da busca, ações rápidas, camadas e interrupção do arraste
+[PASS] Favoritar a 6 px do cursor, 3 recuos, borda inferior, estrela 36x36 e realce
+[PASS] Favoritos com entrada legada, arraste interrompido e tamanho restaurado
+[PASS] Cantos externos de 10 px e encaixe reversível à direita e à esquerda
+[PASS] Extensão à direita acompanha arraste e fecha ao minimizar
+[PASS] Limites geométricos de janelas e controles em 9 resoluções
+[PASS] Cinco páginas, colunas estáveis e rolagem pela maior altura
+[PASS] Crescimento e redução tardios em 22 áreas de rolagem
+[PASS] Remoção de opção selecionada e gravação após perder a equipe
+[PASS] Lista vazia, 30 opções, seleção expirada e última opção válida
+[PASS] Busca global nas cinco páginas, aliases, categorias, controles e restauração
+[PASS] Filtro, foco, minimizar e restaurar pela barra, RightShift sem efeito
+[PASS] Entradas interrompidas em Menu, Favoritos, Música, subjanela e abas nos dois sentidos
+[PASS] 100 trocas de aba e filtros longos, 20 reaberturas de Favoritos sem acumular eventos globais
+[PASS] 192 botões iniciais e 33 dinâmicos com evento de clique

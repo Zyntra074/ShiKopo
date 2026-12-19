@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.12.1", Alive = true, Initializing = true,
+    Version = "2.12.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -7043,6 +7043,162 @@ THE SOFTWARE.
         return TabObj
     end
     
+    -- All coordinates are local to the 160 x 220 viewport, before desktop scaling.
+    local function createAvatarOverlay(parent,camera)
+        local layer = panel(parent,"PreviewESP",Themes.Background)
+        layer.Size = UDim2.fromScale(1,1)
+        layer.BackgroundTransparency = 1
+        layer.Visible = false
+        layer.ClipsDescendants = true
+        layer.ZIndex = 3
+        local white = Color3.new(1,1,1)
+        local tracer = panel(layer,"Tracer",white)
+        tracer.AnchorPoint = Vector2.new(0.5,0.5)
+        local box = panel(layer,"Box",white)
+        box.BackgroundTransparency = 1
+        local stroke = Instance.new("UIStroke")
+        stroke.Thickness = 2
+        stroke.Parent = box
+        local tag = label(layer,"NameTag",player.Name,12,white)
+        tag.TextXAlignment = Enum.TextXAlignment.Center
+        tag.TextStrokeTransparency = 0.12
+        tag.TextStrokeColor3 = Color3.new(0,0,0)
+        local health = panel(layer,"HealthBar",Color3.fromRGB(255,0,0))
+        health.BackgroundTransparency = 1
+        local lost = panel(health,"Lost",Color3.fromRGB(255,0,0))
+        lost.BackgroundTransparency = 0.4
+        local fill = panel(health,"Remaining",Color3.fromRGB(0,255,0))
+        fill.AnchorPoint = Vector2.new(0,1)
+        fill.Position = UDim2.fromScale(0,1)
+        fill.BackgroundTransparency = 0.4
+        local inventory = panel(layer,"Inventory",white)
+        inventory.BackgroundTransparency = 1
+        inventory.Size = UDim2.fromOffset(160,18)
+        local slots,items,nextScan = {},{},0
+        local function scan(now)
+            table.clear(items)
+            for _,source in ipairs({player.Character,player:FindFirstChild("Backpack")}) do
+                for _,item in ipairs(source:GetChildren()) do
+                    if item:IsA("Tool") then table.insert(items,item) end
+                    if #items==9 then break end
+                end
+                if #items==9 then break end
+            end
+            local step = math.min(24,math.floor(160/math.max(1,#items)))
+            for i,item in ipairs(items) do
+                local cell = slots[i]
+                if not cell then
+                    cell = label(inventory,"Slot"..i,"",10,white)
+                    cell.TextXAlignment = Enum.TextXAlignment.Center
+                    cell.TextStrokeTransparency = 0.1
+                    cell.BorderSizePixel = 0
+                    cell.BackgroundTransparency = 0.15
+                    slots[i] = cell
+                end
+                local held = item.Parent==player.Character
+                cell.Visible = true
+                cell.BackgroundColor3 = held and Color3.fromRGB(255,200,0) or Color3.fromRGB(35,35,45)
+                cell.TextColor3 = held and white or Color3.fromRGB(200,200,210)
+                cell.Text = item.Name:sub(1,(utf8.offset(item.Name,4) or (#item.Name+1))-1)
+                cell.TextSize = step<21 and 8 or 10
+                cell.Size = UDim2.fromOffset(step-2,18)
+                cell.Position = UDim2.fromOffset(math.floor((160-#items*step)/2)+(i-1)*step+1,0)
+            end
+            for i=#items+1,#slots do slots[i].Visible=false end
+            nextScan = now+0.5
+        end
+        local corners = {}
+        local radius = 0
+        local focal = 110/math.tan(math.rad(camera.FieldOfView/2))
+        local function project(point)
+            local p = camera.CFrame:PointToObjectSpace(point)
+            local k = focal/-p.Z
+            return 80+p.X*k,110-p.Y*k
+        end
+        local overlay = {}
+        function overlay.reset(bounds,size)
+            layer.Visible=false
+            table.clear(corners)
+            table.clear(items)
+            nextScan=0
+            if not bounds then return end
+            radius = size.Magnitude/2
+            for i=0,7 do
+                corners[i+1]=bounds:PointToWorldSpace(Vector3.new(
+                    (i%2-0.5)*size.X,(math.floor(i/2)%2-0.5)*size.Y,(math.floor(i/4)-0.5)*size.Z))
+            end
+        end
+        local function fontSize()
+            return math.clamp(tonumber(env.ESPNameSize) or 12,6,26)
+        end
+        function overlay.depth(base)
+            if not ESPCore:IsEnabled() then return base end
+            local reserve = math.max(env.ESPNames and fontSize()+6 or 0,env.ESPInventory and 25 or 0)
+            -- Fit the bounding sphere inside the remaining vertical field at all pitches.
+            local required = radius*math.sqrt(1+(focal/(110-reserve))^2)
+            return math.max(required,env.ESPHealth and base*1.08 or base)
+        end
+        local last = -1
+        function overlay.update()
+            if not ESPCore:IsEnabled() or #corners==0 then
+                if layer.Visible then layer.Visible=false; nextScan=0 end
+                return
+            end
+            local now = os.clock()
+            if layer.Visible and now-last<1/60-1e-6 then return end
+            last=now
+            local character = player.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            layer.Visible = humanoid~=nil and humanoid.Health>0
+            if not layer.Visible then return end
+            local left,top,right,bottom = 160,220,0,0
+            for _,corner in ipairs(corners) do
+                local x,y = project(corner)
+                left,top = math.min(left,x),math.min(top,y)
+                right,bottom = math.max(right,x),math.max(bottom,y)
+            end
+            local tint = TeamManager.GetPlayerColor(player)
+            left,right = math.max(2,math.floor(left)),math.min(158,math.ceil(right))
+            top,bottom = math.max(2,math.floor(top)),math.min(218,math.ceil(bottom))
+            stroke.Color = tint
+            box.Position = UDim2.fromOffset(left,top)
+            box.Size = UDim2.fromOffset(right-left,bottom-top)
+            tag.Visible = env.ESPNames==true
+            if tag.Visible then
+                tag.TextSize = fontSize()
+                tag.TextColor3 = tint
+                tag.Size = UDim2.fromOffset(156,tag.TextSize+3)
+                tag.Position = UDim2.fromOffset(2,math.max(0,top-tag.TextSize-5))
+            end
+            health.Visible = env.ESPHealth==true
+            if health.Visible then
+                health.Position = UDim2.fromOffset(math.min(157,right+4),top)
+                health.Size = UDim2.fromOffset(3,bottom-top)
+                local ratio = humanoid.MaxHealth>0 and math.clamp(humanoid.Health/humanoid.MaxHealth,0,1) or 0
+                fill.Size = UDim2.new(1,0,ratio,0)
+                lost.Size = UDim2.new(1,0,1-ratio,0)
+            end
+            tracer.Visible = env.ESPTracers==true
+            if tracer.Visible then
+                -- The cloned rig pivots around its root at the world origin.
+                local x,y = project(Vector3.new(0,0,0))
+                local dx,dy = x-80,y-220
+                tracer.BackgroundColor3 = tint
+                tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
+                tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)
+                tracer.Rotation = math.deg(math.atan2(dy,dx))
+            end
+            if env.ESPInventory then
+                if now>=nextScan then scan(now) end
+                inventory.Visible = #items>0
+                inventory.Position = UDim2.fromOffset(0,math.min(201,bottom+5))
+            else
+                inventory.Visible=false
+                nextScan=0
+            end
+        end
+        return overlay
+    end
     -- Local avatar only. The preview never shares a camera or rig with the game.
     do
         local width,height,pad = 184,264,8
@@ -7079,6 +7235,7 @@ THE SOFTWARE.
         camera.FieldOfView = 26
         camera.Parent = view
         view.CurrentCamera = camera
+        local overlay = createAvatarOverlay(rim,camera)
         local world = Instance.new("WorldModel")
         world.Name = "Scene"
         world.Parent = view
@@ -7102,10 +7259,12 @@ THE SOFTWARE.
         local function renderOrbit()
             if not center or not card.Visible then return end
             local a,b = pose()
-            local radius = distance*math.cos(b)
+            local depth = overlay.depth(distance)
+            local radius = depth*math.cos(b)
             -- Orbit the camera about +Y so the avatar turns clockwise from above.
-            local offset = Vector3.new(-radius*math.sin(a),distance*math.sin(b),-radius*math.cos(a))
+            local offset = Vector3.new(-radius*math.sin(a),depth*math.sin(b),-radius*math.cos(a))
             camera.CFrame = CFrame.lookAt(center+offset,center)
+            overlay.update()
         end
         local function clear(list)
             for _,connection in ipairs(list) do Runtime:Disconnect(connection) end
@@ -7113,6 +7272,7 @@ THE SOFTWARE.
         end
         local function discard()
             Runtime:Cancel(pending)
+            overlay.reset()
             center,orbit,manualAt = nil,nil,nil
             yaw,pitch = 0,0
             pending = nil
@@ -7152,6 +7312,7 @@ THE SOFTWARE.
                 copy.Parent = world
                 if not center then spinStart = os.clock() end
                 center,distance = box.Position,radius
+                overlay.reset(box,size)
             end)
             if not built then
                 copy:Destroy()

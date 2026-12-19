@@ -52,7 +52,47 @@ test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn"
     assert(card.Visible and not card.Outline.Status.Visible and rig~=source)
     assert(tool.Parent==source and not rig:FindFirstChildOfClass("Tool") and not source.Archivable)
     assert(rig.Head.Anchored and rig.Head.LocalTransparencyModifier==0 and not r.ConfigManager.Controls.espEnabled.Get())
-    local depth=-view.CurrentCamera.CFrame.Position.Z
+    local overlay=card.Outline.PreviewESP
+    assert(not overlay.Visible)
+    set(r,"espNames",{Enabled=true,Value=22})
+    set(r,"espHealth",true)
+    set(r,"espTracers",true)
+    set(r,"espInventory",true)
+    tool.Name="Espada"
+    source.Humanoid.Health=37
+    set(r,"espEnabled",true)
+    MockRoblox.advance(0.1)
+    assert(overlay.Visible and overlay.NameTag.Visible and overlay.NameTag.Text==user.Name)
+    assert(overlay.NameTag.TextSize==22 and overlay.HealthBar.Visible)
+    assert(overlay.HealthBar.Remaining.Size.Y.Scale==0.37 and overlay.Tracer.Visible)
+    assert(overlay.Inventory.Visible and overlay.Inventory.Slot1.Text=="Esp")
+    assert(overlay.Box.Size.X.Offset>0 and overlay.Box.Size.Y.Offset>0)
+    assert(overlay.NameTag.Position.Y.Offset+overlay.NameTag.Size.Y.Offset<=overlay.Box.Position.Y.Offset)
+    local bag=Instance.new("Backpack",user)
+    bag.Name="Backpack"
+    for i=1,10 do Instance.new("Tool",bag).Name="Arco"..i end
+    MockRoblox.advance(0.6)
+    assert(#overlay.Inventory:GetChildren()==9 and overlay.Inventory.Slot9.Text=="Arc")
+    assert(overlay.Inventory.Slot9.Position.X.Offset+overlay.Inventory.Slot9.Size.X.Offset<=160)
+    assert(overlay.Inventory.Position.Y.Offset>=overlay.Box.Position.Y.Offset+overlay.Box.Size.Y.Offset)
+    bag:Destroy()
+    local initialWidth=overlay.Box.Size.X.Offset
+    source.Humanoid.Health=80
+    set(r,"espNames",{Enabled=true,Value=12})
+    MockRoblox.advance(1)
+    assert(overlay.NameTag.TextSize==12 and overlay.HealthBar.Remaining.Size.Y.Scale==0.8)
+    assert(overlay.Box.Size.X.Offset~=initialWidth and not overlay.Inventory.Slot9.Visible)
+    set(r,"espNames",{Enabled=false,Value=12})
+    set(r,"espHealth",false)
+    set(r,"espTracers",false)
+    set(r,"espInventory",false)
+    MockRoblox.advance(0.1)
+    assert(overlay.Visible and not overlay.NameTag.Visible and not overlay.HealthBar.Visible)
+    assert(not overlay.Tracer.Visible and not overlay.Inventory.Visible)
+    set(r,"espEnabled",false)
+    MockRoblox.advance(0.1)
+    assert(not overlay.Visible and card.Visible and rig.Parent==view.Scene)
+    local depth=view.CurrentCamera.CFrame.Position.Magnitude
     assert(depth>(1+3*1.08/math.tan(math.rad(13)))*1.13)
     assert(card.Position.X.Offset==258)
     local function mouse(kind,x,y) return {UserInputType=Enum.UserInputType[kind],Position=Vector3.new(x,y,0)} end
@@ -125,11 +165,16 @@ test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn"
     Instance.new("Accessory",source)
     MockRoblox.advance(0.3)
     assert(not rig.Parent and #view.Scene:GetChildren()==1 and view.CurrentCamera.CFrame.Position.Magnitude>depth)
+    set(r,"espEnabled",true)
+    set(r,"espHealth",true)
+    MockRoblox.advance(0.1)
     user.CharacterRemoving:Fire(source)
-    assert(#view.Scene:GetChildren()==0)
+    assert(not overlay.Visible and #view.Scene:GetChildren()==0)
     user.Character=MockRoblox.createMockCharacter("NewAvatar",Vector3.new(0,3,0))
     user.CharacterAdded:Fire(user.Character)
     assert(view.Scene:FindFirstChild("NewAvatar"))
+    MockRoblox.advance(0.1)
+    assert(overlay.Visible and overlay.HealthBar.Remaining.Size.Y.Scale==1)
     set(r,"avatarPreviewEnabled",false)
     assert(not card.Visible and #view.Scene:GetChildren()==0 and not card.Outline.Avatar.Scene:FindFirstChildOfClass("Model"))
 end)
@@ -898,7 +943,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.12.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.12.2" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

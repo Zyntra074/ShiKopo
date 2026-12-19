@@ -34,6 +34,7 @@
         camera.FieldOfView = 26
         camera.Parent = view
         view.CurrentCamera = camera
+        local overlay = createAvatarOverlay(rim,camera)
         local world = Instance.new("WorldModel")
         world.Name = "Scene"
         world.Parent = view
@@ -57,10 +58,12 @@
         local function renderOrbit()
             if not center or not card.Visible then return end
             local a,b = pose()
-            local radius = distance*math.cos(b)
+            local depth = overlay.depth(distance)
+            local radius = depth*math.cos(b)
             -- Orbit the camera about +Y so the avatar turns clockwise from above.
-            local offset = Vector3.new(-radius*math.sin(a),distance*math.sin(b),-radius*math.cos(a))
+            local offset = Vector3.new(-radius*math.sin(a),depth*math.sin(b),-radius*math.cos(a))
             camera.CFrame = CFrame.lookAt(center+offset,center)
+            overlay.update()
         end
         local function clear(list)
             for _,connection in ipairs(list) do Runtime:Disconnect(connection) end
@@ -68,6 +71,7 @@
         end
         local function discard()
             Runtime:Cancel(pending)
+            overlay.reset()
             center,orbit,manualAt = nil,nil,nil
             yaw,pitch = 0,0
             pending = nil
@@ -107,6 +111,7 @@
                 copy.Parent = world
                 if not center then spinStart = os.clock() end
                 center,distance = box.Position,radius
+                overlay.reset(box,size)
             end)
             if not built then
                 copy:Destroy()

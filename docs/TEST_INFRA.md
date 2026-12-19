@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.12.1
+# Infraestrutura de testes — ShiKopo 2.12.2
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.12.1-outline/](../reports/2.12.1-outline/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.12.2-outline/](../reports/2.12.2-outline/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -48,6 +48,8 @@ A suíte confere a troca de extensões durante a animação, a altura das listas
 O teste de áudio simula o volume geral zerado, a volta do volume dentro do prazo e o início manual depois da espera de 15 segundos.
 
 O teste de inicialização cobre -2147483648, zero, 480, 144, 240, leitura ausente, primeiro clique e saída do jogador.
+
+A integração da Outline com o ESP verifica a caixa durante a rotação, troca de tamanho do nome, vida parcial e após respawn, traçador, prioridade do item equipado e limite de nove itens.
 
 O teste Outline verifica a rotação a 60 e 120 FPS, reinício da espera ao mover o mouse, retorno suave após quatro segundos e passagem vertical pelo cabeçalho. Também fornece dimensões simuladas para o modelo e verifica distância da câmera, cópia, troca de acessórios, respawn, passagem nos dois eixos, redução e falta de espaço. A renderização de roupas, malhas e iluminação precisa de inspeção no cliente Roblox.
 

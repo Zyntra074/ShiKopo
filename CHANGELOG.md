@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.2
+
+- A Outline acompanha a caixa, a cor de equipe, o nome e tamanho, a vida, o traçador e o inventário do ESP. Desligar o ESP remove as marcações e mantém o avatar 3D.
+- O enquadramento reserva espaço para os textos e para a barra de itens durante o giro.
+
 ## 2.12.1
 
 - Outline ganha giro automático, controle manual nos dois eixos e retorno ao centro após quatro segundos sem arraste. O avatar aparece menor e a distância da câmera considera os acessórios durante o giro.
