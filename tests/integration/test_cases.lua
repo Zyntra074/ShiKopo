@@ -29,9 +29,13 @@ test("Contador padrão, limite real, confirmação e restauração de FPS",funct
     local env=getgenv()
     env.getfpscap=function() return cap end
     env.setfpscap=function() end
-    assert(c.fpsUnlock.Set(true)==false and not c.fpsUnlock.Get() and cap==144)
-    env.setfpscap=function(v) cap=v==0 and 240 or v end
-    assert(c.fpsUnlock.Set(true)==false and cap==144 and not r.Jobs.FPSCheck)
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(4)
+    assert(not c.fpsUnlock.Get() and cap==144)
+    env.setfpscap=function(v) cap=v==144 and v or 240 end
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(4)
+    assert(not c.fpsUnlock.Get() and cap==144 and not r.Jobs.FPSCheck)
     env.setfpscap=function(v) writes+=1; cap=v end
     set(r,"performanceMeter",false)
     assert(not r.Gui.PerformanceMeter.Visible)
@@ -55,6 +59,44 @@ test("Contador padrão, limite real, confirmação e restauração de FPS",funct
     set(r,"fpsUnlock",true)
     r:Destroy()
     assert(cap==120)
+end)
+
+test("FPS com leitura tardia, rejeição de zero, limite positivo e cancelamento",function()
+    local r=setup()
+    local c=r.ConfigManager.Controls.fpsUnlock
+    local env=getgenv()
+    local cap,requests=240,{}
+    env.getfpscap=function() return cap end
+    env.setfpscap=function(v)
+        table.insert(requests,v)
+        if v==0 then return false end
+        cap=v
+    end
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(0.2)
+    assert(#requests==1 and requests[1]==0)
+    cap=0
+    MockRoblox.advance(4,300)
+    assert(c.Get() and #requests==1)
+    set(r,"fpsUnlock",false)
+    assert(cap==240)
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(4,300)
+    assert(c.Get() and cap==480 and not r.Jobs.FPSCheck)
+    set(r,"fpsUnlock",false)
+    assert(cap==240)
+    set(r,"fpsUnlock",true)
+    set(r,"fpsUnlock",false)
+    MockRoblox.advance(4)
+    assert(cap==240 and not c.Get() and not r.Jobs.FPSCheck)
+    env.setfpscap=function() end
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(4,240)
+    assert(not c.Get() and not r.Jobs.FPSCheck)
+    set(r,"fpsUnlock",true)
+    MockRoblox.advance(4,300)
+    assert(c.Get() and not r.Jobs.FPSCheck)
+    set(r,"fpsUnlock",false)
 end)
 
 test("Ocioso não executa jobs, raycasts, varreduras ou desenhos",function()
@@ -664,7 +706,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.11.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.11.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

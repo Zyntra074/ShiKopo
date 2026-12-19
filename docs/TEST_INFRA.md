@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.11.0
+# Infraestrutura de testes — ShiKopo 2.11.1
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.11.0-performance/](../reports/2.11.0-performance/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.11.1-performance/](../reports/2.11.1-performance/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -47,7 +47,7 @@ A suíte confere a troca de extensões durante a animação, a altura das listas
 
 O teste de áudio simula o volume geral zerado, a volta do volume dentro do prazo e o início manual depois da espera de 15 segundos.
 
-O teste de FPS simula APIs ausentes, escrita ignorada, limite de 240, retirada do limite, amostras de 60 e 300 FPS, persistência e restauração. Esses testes não medem desempenho no cliente.
+O teste de FPS simula APIs ausentes, escrita ignorada, limite de 240, retirada do limite, leitura tardia, alternativa de 480 FPS, cancelamento, amostras de 60, 240 e 300 FPS, persistência e restauração. Esses testes não medem desempenho no cliente.
 
 A suíte de interface verifica a passagem horizontal do contador nos dois sentidos, folga de 8 px, limites, perda de foco, soltura do botão e redimensionamento durante o arraste.
 

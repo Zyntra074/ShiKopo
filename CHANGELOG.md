@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1
+
+- Desbloquear FPS tolera uma leitura atrasada e pode solicitar um teto explícito de 480 FPS quando o pedido sem limite falhar.
+- O console mostra pedidos, limites informados e a média medida separadamente. A opção volta a desligar quando não há confirmação.
+
 ## 2.11.0
 
 - Interface simples de desempenho ligada por padrão e Desbloquear FPS desligado por padrão em Configs → Desempenho.

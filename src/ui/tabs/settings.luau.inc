@@ -103,7 +103,7 @@ do
     do
         local unlock = PerfGroup:Toggle("Desbloquear FPS",false,function() end)
         local draw = unlock.Set
-        local original,applied,read,write
+        local original,applied,read,write,requested
         local function limit()
             local ok,n = pcall(read)
             if ok and type(n)=="number" and n>=0 and n<math.huge then return n end
@@ -112,14 +112,14 @@ do
             Runtime:SetJob("FPSCheck",false)
             if original==nil then return true end
             local current = limit()
-            if applied==nil or current==nil or current==applied then
+            if applied==nil or current==nil or current==applied or current==requested then
                 pcall(write,original)
                 if limit()~=original then
                     Notify("Não foi possível confirmar a restauração do limite de FPS.")
                     return false
                 end
             end
-            original,applied = nil,nil
+            original,applied,requested = nil,nil,nil
             return true
         end
         Runtime:AddCleanup(restore)
@@ -140,29 +140,53 @@ do
                 Notify("O ambiente já informa FPS sem limite.")
                 return false
             end
-            local ok,result = pcall(write,0)
-            local after = limit()
-            if not ok or result==false or not after or (after~=0 and after<=math.max(240,before)) then
-                if after~=before then
-                    original,applied = before,after
-                    restore()
-                end
-                Notify("Desbloqueio não confirmado. Confira o limite de FPS.")
-                return false
+            original = before
+            local function elevated(value)
+                return value==0 or (value and value>math.max(240,before))
             end
-            original,applied = before,after
+            local function request(value)
+                requested = value
+                local ok,result = pcall(write,value)
+                applied = limit()
+                print(string.format("[ShiKopo FPS] anterior=%s pedido=%s leitura=%s retorno=%s",
+                    tostring(before),tostring(value),tostring(applied),tostring(result)))
+                return ok and result~=false
+            end
+            local accepted = request(0)
             draw(true)
-            Notify(after==0 and "Ambiente informa FPS sem limite. Medindo..." or
-                "Novo limite informado: "..after.." FPS. Medindo...")
+            Notify("Testando limite de FPS. Aguarde a medição.")
             local frames,seconds = 0,0
+            local waiting = not elevated(applied)
             Runtime:SetJob("FPSCheck",true,RunService.RenderStepped,0,function(dt)
                 if not (dt>0 and dt<math.huge) then return end
-                frames += 1
                 seconds += dt
+                if waiting then
+                    -- Some clients report the previous setting until the next frames.
+                    if seconds<0.5 then return end
+                    applied = limit()
+                    if not elevated(applied) and applied and before<480 then
+                        accepted = request(480)
+                    end
+                    seconds,waiting = 0,false
+                    return
+                end
+                frames += 1
                 if seconds<3 then return end
                 Runtime:SetJob("FPSCheck",false)
-                local rate = frames/seconds
-                Notify(string.format("Média medida: %.1f FPS. %s",rate,
+                local rate = math.round(frames/seconds*10)/10
+                local current = limit()
+                local report = current==0 and "sem limite" or current and tostring(current) or "indisponível"
+                print(string.format("[ShiKopo FPS] leitura final=%s média=%.2f quadros=%d tempo=%.3f",report,rate,frames,seconds))
+                if not elevated(current) and not (accepted and rate>240 and before<=240 and current==before) then
+                    local restored = restore()
+                    draw(false)
+                    if restored then
+                        Notify(string.format("Limite informado: %s. Média: %.1f FPS. Alteração não confirmada.",report,rate))
+                    end
+                    return
+                end
+                applied = current
+                Notify(string.format("Limite informado: %s. Média: %.1f FPS. %s",report,rate,
                     rate>240 and "Acima de 240." or "Acima de 240 não confirmado."))
             end)
         end
