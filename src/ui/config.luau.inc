@@ -43,7 +43,7 @@ local Themes = {
 -- Keep original names in persisted settings, favorites and search.
 local captions = {
     ["Click TP PL"]="Escolher alvo", ["Click TP"]="Ir ao alvo", ["Ativar Minimapa"]="Ativar",
-    ["Acesso Rápido (Favoritos)"]="Favoritos", ["Reload no Server"]="Servidor",
+    ["Reload no Server"]="Servidor",
     ["Reload"]="Reconectar", ["Salvar Configurações"]="Salvar ajustes",
     ["Carregar Configurações"]="Carregar ajustes", ["Descarregar HUB"]="Fechar ShiKopo",
     ["Resetar Cursor (Emergência)"]="Restaurar cursor", ["Tecla Soltar Cursor"]="Soltar cursor",

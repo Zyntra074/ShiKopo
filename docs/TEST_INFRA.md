@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.13.2
+# Infraestrutura de testes — ShiKopo 2.13.3
 
 Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.13.2-servidores/](../reports/2.13.2-servidores/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão atual: [reports/2.13.3-configs/](../reports/2.13.3-configs/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -41,7 +41,7 @@ Os 150 casos da tabela são complementados por dois testes de montagem e uma su�
 
 ### Interface
 
-`python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A suíte também verifica os três botões da barra superior, o player em Configs, a ordem entre janelas e a interrupção de um arraste. A suíte confere o marcador dos sliders, captura e cancelamento de teclas, seleção das listas e sincronização de Favoritos. O simulador aplica os destinos das animações imediatamente. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
+`python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A suíte também verifica os três botões da barra superior, a ausência do player e o áudio automático de abertura, a ordem entre janelas e a interrupção de um arraste. A suíte confere o marcador dos sliders, captura e cancelamento de teclas, seleção das listas e sincronização de Favoritos. O simulador aplica os destinos das animações imediatamente. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
 
 A suíte confere a troca de extensões durante a animação, a altura das listas, o arraste, o encaixe nas bordas e a remoção de atalhos após salvar e carregar. A simulação não reproduz a prioridade do menu nativo do Roblox sobre Esc.
 
@@ -63,7 +63,7 @@ O simulador injeta intervalos de renderização e latências conhecidas e confer
 
 A busca global é exercitada nas cinco páginas com nomes alternativos, termos combinados, erros de digitação, uso de controles nos resultados e restauração da página.
 
-A suíte injeta alturas diferentes nos 19 grupos e confere nove resoluções, de 568 × 320 a 1920 × 1080. Também confere a margem direita inicial e a altura constante ao filtrar nas cinco abas. Verifica as cinco páginas pela posição dos grupos e altura da coluna mais longa. As outras 22 áreas de rolagem usam UIListLayout e recebem eventos de crescimento e redução.
+A suíte injeta alturas diferentes nos 18 grupos e confere nove resoluções, de 568 × 320 a 1920 × 1080. Também confere a margem direita inicial e a altura constante ao filtrar nas cinco abas. Verifica as cinco páginas pela posição dos grupos e altura da coluna mais longa. As outras 21 áreas de rolagem usam UIListLayout e recebem eventos de crescimento e redução.
 
 O serviço GuiService simulado recebe áreas livres sintéticas. Os testes conferem o posicionamento da barra em 1919 × 1079, o deslocamento lateral e o retorno para baixo dos botões nativos quando falta espaço. Também conferem a altura das listas vazias e do painel. Nas cinco listas múltiplas, a suíte verifica cor, ordem, reabertura, desmarcação e restauração por código.
 

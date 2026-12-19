@@ -6,19 +6,6 @@ do
     local theme = appearance:Dropdown("Tema", Style.Names, Style.Names[1], Style.apply)
     ConfigManager:Register("uiTheme", theme)
 
-    local AccessGroup = Settings:Group("Acessibilidade")
-    AccessGroup:ActionButton("Acesso Rápido (Favoritos)", "Abrir", function()
-        if Win and Win.ToggleFavHUD then
-            Win:ToggleFavHUD()
-        elseif getgenv().ToggleFavHUD then
-            getgenv().ToggleFavHUD()
-        end
-    end, false)
-
-    AccessGroup:ActionButton("Música", "Player", function()
-        Win:ToggleMusic()
-    end, false)
-
     local autoReexecuteReload = false
 
     local ServerGroup = Settings:Group("Servidores",2)

@@ -988,7 +988,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.13.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.13.3" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
@@ -1000,14 +1000,7 @@ test("ShiKopo aparece no menu, carregamento e notificações",function()
     assert(r.Gui.Loading.Brand.Ink and title)
     MockRoblox.advance(1.4,30)
     assert(r.Gui.Main.Visible and not r.Gui:FindFirstChild("Loading"))
-    assert(r.Gui.MusicPlayer.State.Text=="Áudio indisponível")
-    r.Gui.Main.Tabs.Configs.MouseButton1Click:Fire()
-    for _,button in ipairs(r.Gui.Main:GetDescendants()) do
-        if button:IsA("TextButton") and button.Text=="Player" then button.MouseButton1Click:Fire() end
-    end
-    assert(r.Gui.MusicPlayer.Visible)
-    r.Gui.MusicPlayer.Playback.MouseButton1Click:Fire()
-    assert(r.Gui.MusicPlayer.State.Text=="Áudio indisponível" and r.Gui.Main.Visible)
+    assert(not r.Gui:FindFirstChild("MusicPlayer") and not r.Jobs.MusicExit)
     local notices=game:GetService("StarterGui")._notifications
     assert(#notices>0 and notices[1].Text:find(r.Version,1,true))
     for _,notice in ipairs(notices) do assert(notice.Title=="ShiKopo") end
@@ -1040,12 +1033,12 @@ test("Abertura aguarda o volume do Roblox sem alterar a preferência do jogador"
     end
     local r=setup({BeforeBoot=audio})
     MockRoblox.advance(2)
-    assert(r.Gui.Main.Visible and r.Gui.MusicPlayer.State.Text=="Roblox no mudo")
+    assert(r.Gui.Main.Visible and not r.Gui:FindFirstChild("MusicPlayer"))
     assert(r.Jobs.MusicWaitVolume and settings.MasterVolume==0 and plays==0)
     settings.MasterVolume=0.4
     MockRoblox.advance(1)
     assert(plays==1 and not r.Jobs.MusicWaitVolume and r.Jobs.MusicExit)
-    assert(r.Gui.MusicPlayer.State.Text=="Tocando" and settings.MasterVolume==0.4)
+    assert(settings.MasterVolume==0.4)
     settings.MasterVolume=0
     r=setup({BeforeBoot=audio})
     MockRoblox.advance(16)
@@ -1053,8 +1046,6 @@ test("Abertura aguarda o volume do Roblox sem alterar a preferência do jogador"
     settings.MasterVolume=0.3
     MockRoblox.advance(1)
     assert(plays==1)
-    r.Gui.MusicPlayer.Playback.MouseButton1Click:Fire()
-    assert(plays==2 and r.Gui.MusicPlayer.State.Text=="Tocando")
     _G.UserSettings=saved
 end)
 

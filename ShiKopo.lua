@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.13.2", Alive = true, Initializing = true,
+    Version = "2.13.3", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -316,10 +316,9 @@ if not getgenv().MinimapZoom then getgenv().MinimapZoom = 250 end
 
 local Music = {
     soundId = "rbxassetid://126967842691483",
-    title = "mono larp 333",
     startSeconds = 13, fadeSeconds = 16.5, stopSeconds = 19,
     introDuration = 1.5,
-    volume = 10, status = "Sem áudio", paused = false,
+    volume = 10,
 }
 do
     local function smooth(t)
@@ -331,11 +330,10 @@ do
         Runtime:SetJob("MusicExit",false)
         local sound = self.sound
         self.sound,self.exitLevel = nil,nil
-        self.volume,self.paused,self.finished,self.status = 0,false,true,"Encerrada"
+        self.volume = 0
         sound.Volume = 0
         sound:Stop()
         Runtime:Release(sound)
-        self.refresh()
     end
 
     -- A restricted settings API must never prevent normal playback.
@@ -349,14 +347,7 @@ do
 
     function Music:start()
         if self.sound or not Runtime.Alive then return end
-        if self:muted() then
-            self.status = "Roblox no mudo"
-            self.refresh()
-            return
-        end
         Runtime:SetJob("MusicWaitVolume",false)
-        if self.finished and self.volume==0 then self.volume = 10 end
-        self.finished = false
         local sound = Runtime:Own(Instance.new("Sound"))
         local started = pcall(function()
             sound.Name = "ShiKopoMusic"
@@ -369,20 +360,17 @@ do
         end)
         if not started then
             Runtime:Release(sound)
-            self.status = "Áudio indisponível"
             return
         end
         self.sound = sound
-        self.paused = false
-        self.status = "Carregando áudio"
-        -- Follow the track clock so pauses and buffering do not consume the outro.
+        -- Use the track clock so buffering does not consume the outro.
         Runtime:SetJob("MusicExit",true,RunService.Heartbeat,0,function()
             local position = sound.TimePosition
             if position>=self.stopSeconds then
                 self:stop()
                 return
             end
-            if self.paused or position<self.fadeSeconds then return end
+            if position<self.fadeSeconds then return end
             if not self.exitLevel then
                 Runtime:SetJob("MusicFade",false)
                 self.exitLevel = self.volume
@@ -390,7 +378,6 @@ do
             local remaining = (self.stopSeconds-position)/(self.stopSeconds-self.fadeSeconds)
             self.volume = self.exitLevel*smooth(remaining)
             sound.Volume = self.volume/100
-            self.refresh()
         end)
         Runtime:Delay(15,function()
             if self.sound==sound and not sound.IsLoaded then
@@ -398,32 +385,16 @@ do
                 Runtime:SetJob("MusicFade",false)
                 self.exitLevel = nil
                 self.sound = nil
-                self.status = "Falha ao carregar"
                 Runtime:Release(sound)
-                self.refresh()
             end
         end)
     end
 
-    function Music:toggle()
-        local sound = self.sound
-        if not sound then self:start()
-        elseif self.paused then
-            sound:Resume()
-            self.paused = false
-        else
-            sound:Pause()
-            self.paused = true
-        end
-        self.refresh()
-    end
-
     function Music:fadeTo(target,duration)
-        if self.exitLevel or self.finished then return end
+        if self.exitLevel then return end
         Runtime:SetJob("MusicFade",false)
         if not self.sound then
             self.volume = target
-            self.refresh()
             return
         end
         local initial,elapsed = self.volume,0
@@ -434,39 +405,22 @@ do
             local blend = smooth(t)
             self.volume = initial+(target-initial)*blend
             self.sound.Volume = self.volume/100
-            self.refresh()
             if t==1 then Runtime:SetJob("MusicFade",false) end
         end)
     end
 
-    function Music:adjust(delta)
-        Runtime:SetJob("MusicFade",false)
-        self.volume = math.clamp(math.round(self.exitLevel or self.volume)+delta,0,100)
-        if self.exitLevel then
-            self.exitLevel = self.volume
-            local remaining = math.clamp((self.stopSeconds-self.sound.TimePosition)/(self.stopSeconds-self.fadeSeconds),0,1)
-            self.volume = self.exitLevel*smooth(remaining)
-        end
-        if self.sound then self.sound.Volume = self.volume/100 end
-        self.refresh()
-    end
-
-    Music.refresh = function() end
-    Music:start()
-    if Music.sound then
-        Music:fadeTo(30,Music.introDuration)
-    elseif Music.status=="Roblox no mudo" then
+    if not Music:muted() then
+        Music:start()
+        if Music.sound then Music:fadeTo(30,Music.introDuration) end
+    else
         -- Keep the six-second clip intact while the user adjusts the game volume.
         local elapsed = 0
         Runtime:SetJob("MusicWaitVolume",true,RunService.Heartbeat,0.25,function(dt)
             elapsed += dt
             if elapsed>=15 then
                 Runtime:SetJob("MusicWaitVolume",false)
-                Music.status = "Aguardando play"
-                Music.refresh()
             elseif not Music:muted() then
                 Music:start()
-                Music.refresh()
             end
         end)
     end
@@ -3039,7 +2993,7 @@ local Themes = {
 -- Keep original names in persisted settings, favorites and search.
 local captions = {
     ["Click TP PL"]="Escolher alvo", ["Click TP"]="Ir ao alvo", ["Ativar Minimapa"]="Ativar",
-    ["Acesso Rápido (Favoritos)"]="Favoritos", ["Reload no Server"]="Servidor",
+    ["Reload no Server"]="Servidor",
     ["Reload"]="Reconectar", ["Salvar Configurações"]="Salvar ajustes",
     ["Carregar Configurações"]="Carregar ajustes", ["Descarregar HUB"]="Fechar ShiKopo",
     ["Resetar Cursor (Emergência)"]="Restaurar cursor", ["Tecla Soltar Cursor"]="Soltar cursor",
@@ -3962,7 +3916,7 @@ function VoidLib:CreateWindow()
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
             if Runtime.Jobs.MusicWaitVolume then
-                Notify("Roblox no mudo. Aumente o volume do jogo para ouvir a abertura ou use o Player em Configs.")
+                Notify("Roblox no mudo. Aumente o volume do jogo para ouvir a abertura.")
             else
                 Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
             end
@@ -7775,7 +7729,6 @@ THE SOFTWARE.
         end
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         reflow()
-        desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
     end
@@ -7882,88 +7835,6 @@ THE SOFTWARE.
             menu(true)
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
-        local playerCard = panel(ScreenGui,"MusicPlayer",Themes.Sidebar,10)
-        playerCard.Size = UDim2.fromOffset(228,130)
-        playerCard.ZIndex = 99
-        function desk.positionMusic()
-            local w,h = viewport()
-            local x = math.clamp(math.floor((w-228)/2),4,w-232)
-            local y = math.min(bar.Position.Y.Offset+36,h-134)
-            local left = Main.Position.X.Offset
-            local right = left+Main.Size.X.Offset*(motion[Main] and motion[Main].goal or desktopScale.Scale)
-            if Main.Visible and y+130>Main.Position.Y.Offset and x+228>left and x<right then
-                if left>=240 then x=left-236
-                elseif w-right>=240 then x=right+8 end
-            end
-            playerCard.Position = UDim2.fromOffset(x,y)
-        end
-        playerCard.Active = true
-        playerCard.Visible = false
-        pop(playerCard,0.95)
-        edge(playerCard,"Border",0)
-        local function caption(name,text,x,y,width,color)
-            local item = label(playerCard,name,text,Style.Size.Detail,color)
-            item.Size = UDim2.fromOffset(width,18)
-            item.Position = UDim2.fromOffset(x,y)
-            return item
-        end
-        caption("Title","Musica",12,8,60,Themes.Accent)
-        local state = caption("State","",74,8,112,Themes.TextDim)
-        state.TextXAlignment = Enum.TextXAlignment.Right
-        state.Font = Style.Font.Body
-        state.TextSize = Style.Size.Caption
-        caption("Track",Music.title,12,30,204,Themes.Text)
-        local track = panel(playerCard,"Volume",Themes.Field,3)
-        track.Position = UDim2.fromOffset(12,61)
-        track.Size = UDim2.fromOffset(155,5)
-        local fill = panel(track,"Fill",Themes.Accent,3)
-        Style.paint(fill,"BackgroundColor3","Accent")
-        local volume = caption("Level","",169,54,47,Themes.Text)
-        volume.TextXAlignment = Enum.TextXAlignment.Right
-        local function control(id,title,x,width,action)
-            local b = Instance.new("TextButton")
-            b.Name,b.Text = id,title
-            b.Font,b.TextSize = Style.Font.Title,Style.Size.Detail
-            b.Size = UDim2.fromOffset(width,32)
-            b.Position = UDim2.fromOffset(x,85)
-            b.TextColor3 = Themes.White
-            b.BorderSizePixel = 0
-            Style.paint(b,"BackgroundColor3","Field")
-            b.Parent = playerCard
-            local radius = Instance.new("UICorner")
-            radius.CornerRadius = UDim.new(0,6)
-            radius.Parent = b
-            Parts.feedback(b,"action")
-            Runtime:Connect(b.MouseButton1Click,action)
-            return b
-        end
-        control("Down","−",12,40,function() Music:adjust(-5) end)
-        local play = control("Playback","",58,112,function() Music:toggle() end)
-        control("Up","+",176,40,function() Music:adjust(5) end)
-        Music.refresh = function()
-            local sound = Music.sound
-            state.Text = playerCard.Visible and Music:muted() and "Roblox no mudo" or sound and Music.paused and "Pausada" or
-                sound and sound.IsPlaying and "Tocando" or Music.status
-            play.Text = (Music.finished or Music.status=="Aguardando play" or Music.status=="Roblox no mudo") and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
-            volume.Text = math.max(Music.volume>0 and 1 or 0,math.round(Music.volume)).."%"
-            fill.Size = UDim2.new(Music.volume/100,0,1,0)
-        end
-        Music.refresh()
-        function Window:ToggleMusic()
-            desk.positionMusic()
-            playerCard.Visible = not playerCard.Visible
-            Music.refresh()
-            Runtime:SetJob("MusicUI",playerCard.Visible,RunService.Heartbeat,0.25,Music.refresh)
-        end
-        local close = control("Close","×",194,26,function() Window:ToggleMusic() end)
-        close.Position = UDim2.fromOffset(194,5)
-        close.Size = UDim2.fromOffset(26,24)
-        Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
-            if not bar.Visible then
-                playerCard.Visible = false
-                Runtime:SetJob("MusicUI",false)
-            end
-        end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
@@ -8706,19 +8577,6 @@ do
     local appearance = Settings:Group("Aparência")
     local theme = appearance:Dropdown("Tema", Style.Names, Style.Names[1], Style.apply)
     ConfigManager:Register("uiTheme", theme)
-
-    local AccessGroup = Settings:Group("Acessibilidade")
-    AccessGroup:ActionButton("Acesso Rápido (Favoritos)", "Abrir", function()
-        if Win and Win.ToggleFavHUD then
-            Win:ToggleFavHUD()
-        elseif getgenv().ToggleFavHUD then
-            getgenv().ToggleFavHUD()
-        end
-    end, false)
-
-    AccessGroup:ActionButton("Música", "Player", function()
-        Win:ToggleMusic()
-    end, false)
 
     local autoReexecuteReload = false
 

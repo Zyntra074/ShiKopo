@@ -135,7 +135,6 @@ local function runUI(setup)
         tickUI(1/60)
         local level=MockRoblox.music.Volume
         assert(level>rising and level<=0.30)
-        assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
         if frame==45 then assert(math.abs(level-0.20)<0.00001) end
         rising=level
     end
@@ -152,14 +151,12 @@ local function runUI(setup)
         tickUI(1/60)
         local level=MockRoblox.music.Volume
         assert(level<previous and level>=0.10)
-        assert(gui.MusicPlayer.Level.Text==math.round(level*100).."%")
-        assert(math.abs(gui.MusicPlayer.Volume.Fill.Size.X.Scale-level)<0.00001)
         if frame==105 then assert(math.abs(level-0.20)<0.00001) end
         previous=level
     end
     assert(not r.Jobs.MusicFade)
-    assert(MockRoblox.music.Volume==0.10 and gui.MusicPlayer.Level.Text=="10%")
-    print("[PASS] Volume de 10% a 30% em 1,5 s e retorno a 10% em 3,5 s com indicador sincronizado")
+    assert(MockRoblox.music.Volume==0.10)
+    print("[PASS] Volume de 10% a 30% em 1,5 s e retorno a 10% em 3,5 s")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
@@ -174,7 +171,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,2,3,4,7}
+    local groups={3,2,3,4,6}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -212,7 +209,7 @@ local function runUI(setup)
         assert(corner.BottomLeftRadius==corner.TopLeftRadius and corner.BottomRightRadius==corner.TopRightRadius)
         assert(shell.Content.BackgroundTransparency==1 and shell.Content.Position.Y.Offset==6)
     end
-    print("[PASS] Cinco abas e 19 categorias")
+    print("[PASS] Cinco abas e 18 categorias")
     do
         trigger(main,"Combate")
         local a,b,c=pages[1]["Aimbot Principal"].Eye,pages[1].Hitbox.Eye,pages[1].AutoShot.Eye
@@ -710,7 +707,7 @@ local function runUI(setup)
     local settings=pages[5]
     getgenv().FavoritedMods["Legado"]=true
     table.insert(getgenv().FavoritedOrder,1,"Legado")
-    trigger(settings,"Abrir")
+    click(bar.Favorites)
     assert(visible(shortcuts))
     actions(shortcuts)
     local items=matching(shortcuts,function(o) return o.ModNameVal~=nil end)
@@ -931,49 +928,19 @@ local function runUI(setup)
         bar[id].MouseLeave:Fire()
         assert(not visible(bar.Tooltip))
     end
-    trigger(settings,"Player")
+    assert(not gui:FindFirstChild("MusicPlayer") and not settings:FindFirstChild("Acessibilidade",true))
     local audio=assert(MockRoblox.music)
-    local music=gui.MusicPlayer
-    assert(music.Track.Text=="mono larp 333")
-    assert(visible(music) and audio.IsPlaying and not audio.Looped and audio.Volume==0.10)
-    assert(audio.TimePosition==13)
-    audio.TimePosition=16
-    click(music.Playback)
-    assert(not audio.IsPlaying and music.Playback.Text=="Retomar")
-    for _=1,22 do click(music.Down) end
-    assert(audio.Volume==0 and music.Level.Text=="0%")
-    for _=1,22 do click(music.Up) end
-    assert(audio.Volume==1 and music.Level.Text=="100%")
-    click(music.Playback)
-    assert(audio.IsPlaying and audio.TimePosition==16)
-    trigger(settings,"Player")
-    assert(not visible(music) and audio.IsPlaying and not r.Jobs.MusicUI)
+    assert(audio.IsPlaying and not audio.Looped and audio.Volume==0.10 and audio.TimePosition==13)
     audio.TimePosition=16.5
-    tickUI(1/60)
-    assert(audio.Volume==1)
+    tickUI(0.1)
     audio.TimePosition=17.75
-    tickUI(1/60)
-    assert(audio.Volume==0.5 and music.Level.Text=="50%")
-    trigger(settings,"Player")
-    click(music.Playback)
-    tickUI(3)
-    assert(audio.Volume==0.5 and not audio.stopped)
-    click(music.Playback)
-    audio.TimePosition=18.99
-    tickUI(1/60)
-    assert(audio.Volume>0 and audio.Volume<0.001 and audio.IsPlaying)
+    tickUI(0.1)
+    assert(math.abs(audio.Volume-0.05)<0.00001)
     audio.TimePosition=19
-    tickUI(1/60)
-    assert(audio.stopped and not audio.IsPlaying and not audio.Parent and music.Level.Text=="0%")
-    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade and music.Playback.Text=="Reproduzir")
-    click(music.Playback)
-    audio=MockRoblox.music
-    assert(audio.IsPlaying and audio.TimePosition==13)
-    audio.TimePosition=19.1
-    tickUI(1/60)
-    assert(audio.stopped and not audio.Parent)
-    click(music.Close)
-    print("[PASS] Música em 00:13, saída em 16,5–19 s, pausa, Stop, descarte e reinício manual")
+    tickUI(0.1)
+    assert(audio.stopped and not audio.IsPlaying and not audio.Parent and audio.Volume==0)
+    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade)
+    print("[PASS] Abertura de 13 a 19 s sem player manual")
     print("[PASS] Barra compacta, três rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))
@@ -1105,7 +1072,7 @@ local function runUI(setup)
         inside(menu)
         press("MouseButton1")
     end
-    trigger(settings,"Abrir")
+    click(bar.Favorites)
     local grip=matching(shortcuts,function(o) return o.Text=="//" end)[1]
     local pointer=Vector2.new(0,0)
     function UserInputService:GetMouseLocation() return pointer end
@@ -1205,7 +1172,6 @@ local function runUI(setup)
         inside(gui.PerformanceMeter)
         assert(gui.PerformanceMeter.Position.Y.Offset==bar.Position.Y.Offset+2)
         distinct(gui.PerformanceMeter,bar)
-        inside(music)
         assert(y>=bar.Position.Y.Offset+bar.Size.Y.Offset)
         for _,button in ipairs(bar:GetChildren()) do
             if wired(button) then
@@ -1419,7 +1385,7 @@ local function runUI(setup)
     click(main.ExitSearch)
     assert(visible(pages[1]) and visible(main.Tabs) and pages[2].TP and not results.Visible)
     trigger(main,"Configs")
-    assert(search.Text=="" and not results.Empty.Visible and visibleGroups()==7)
+    assert(search.Text=="" and not results.Empty.Visible and visibleGroups()==6)
     print("[PASS] Busca global nas cinco páginas, aliases, categorias, controles e restauração")
     trigger(main,"Visual")
     local gear=matching(pages[3],function(o) return o:IsA("ImageButton") and wired(o) end)
@@ -1481,7 +1447,6 @@ local function runUI(setup)
         end
         local function toggleMenu() click(bar.Menu) end
         local function toggleFav() click(bar.Favorites) end
-        local function toggleMusic() trigger(settings,"Player") end
         toggleMenu()
         interrupted(main,toggleMenu,toggleMenu)
         interrupted(shortcuts,toggleFav,toggleFav)
@@ -1492,7 +1457,6 @@ local function runUI(setup)
         trigger(dialog,"X")
         interrupted(dialog,toggleDialog,function() trigger(dialog,"X") end)
         trigger(main,"Configs")
-        interrupted(gui.MusicPlayer,toggleMusic,toggleMusic)
         local x=pages[1].Position.X.Offset
         trigger(main,"Combate")
         assert(pages[1].Position.X.Offset<x)
@@ -1504,7 +1468,7 @@ local function runUI(setup)
         assert(pages[2].Position.X.Offset==x)
         toggleMenu()
         toggleMenu()
-        print("[PASS] Entradas interrompidas em Menu, Favoritos, Música, subjanela e abas nos dois sentidos")
+        print("[PASS] Entradas interrompidas em Menu, Favoritos, subjanela e abas nos dois sentidos")
     end
     local function listeners()
         local counts={}

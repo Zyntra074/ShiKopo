@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.3
+
+- Removidos o player manual e a categoria Acessibilidade de Configs. Favoritos continua na barra superior e o som de abertura permanece automático.
+
 ## 2.13.2
 
 - Em Servidores, a opção Autoexecutar script fica abaixo de Reconectar, com um traço em L. O ajuste salvo permanece válido.

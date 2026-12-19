@@ -148,7 +148,6 @@
         end
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
         reflow()
-        desk.positionMusic()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
     end
@@ -255,88 +254,6 @@
             menu(true)
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
-        local playerCard = panel(ScreenGui,"MusicPlayer",Themes.Sidebar,10)
-        playerCard.Size = UDim2.fromOffset(228,130)
-        playerCard.ZIndex = 99
-        function desk.positionMusic()
-            local w,h = viewport()
-            local x = math.clamp(math.floor((w-228)/2),4,w-232)
-            local y = math.min(bar.Position.Y.Offset+36,h-134)
-            local left = Main.Position.X.Offset
-            local right = left+Main.Size.X.Offset*(motion[Main] and motion[Main].goal or desktopScale.Scale)
-            if Main.Visible and y+130>Main.Position.Y.Offset and x+228>left and x<right then
-                if left>=240 then x=left-236
-                elseif w-right>=240 then x=right+8 end
-            end
-            playerCard.Position = UDim2.fromOffset(x,y)
-        end
-        playerCard.Active = true
-        playerCard.Visible = false
-        pop(playerCard,0.95)
-        edge(playerCard,"Border",0)
-        local function caption(name,text,x,y,width,color)
-            local item = label(playerCard,name,text,Style.Size.Detail,color)
-            item.Size = UDim2.fromOffset(width,18)
-            item.Position = UDim2.fromOffset(x,y)
-            return item
-        end
-        caption("Title","Musica",12,8,60,Themes.Accent)
-        local state = caption("State","",74,8,112,Themes.TextDim)
-        state.TextXAlignment = Enum.TextXAlignment.Right
-        state.Font = Style.Font.Body
-        state.TextSize = Style.Size.Caption
-        caption("Track",Music.title,12,30,204,Themes.Text)
-        local track = panel(playerCard,"Volume",Themes.Field,3)
-        track.Position = UDim2.fromOffset(12,61)
-        track.Size = UDim2.fromOffset(155,5)
-        local fill = panel(track,"Fill",Themes.Accent,3)
-        Style.paint(fill,"BackgroundColor3","Accent")
-        local volume = caption("Level","",169,54,47,Themes.Text)
-        volume.TextXAlignment = Enum.TextXAlignment.Right
-        local function control(id,title,x,width,action)
-            local b = Instance.new("TextButton")
-            b.Name,b.Text = id,title
-            b.Font,b.TextSize = Style.Font.Title,Style.Size.Detail
-            b.Size = UDim2.fromOffset(width,32)
-            b.Position = UDim2.fromOffset(x,85)
-            b.TextColor3 = Themes.White
-            b.BorderSizePixel = 0
-            Style.paint(b,"BackgroundColor3","Field")
-            b.Parent = playerCard
-            local radius = Instance.new("UICorner")
-            radius.CornerRadius = UDim.new(0,6)
-            radius.Parent = b
-            Parts.feedback(b,"action")
-            Runtime:Connect(b.MouseButton1Click,action)
-            return b
-        end
-        control("Down","−",12,40,function() Music:adjust(-5) end)
-        local play = control("Playback","",58,112,function() Music:toggle() end)
-        control("Up","+",176,40,function() Music:adjust(5) end)
-        Music.refresh = function()
-            local sound = Music.sound
-            state.Text = playerCard.Visible and Music:muted() and "Roblox no mudo" or sound and Music.paused and "Pausada" or
-                sound and sound.IsPlaying and "Tocando" or Music.status
-            play.Text = (Music.finished or Music.status=="Aguardando play" or Music.status=="Roblox no mudo") and "Reproduzir" or not sound and "Tentar de novo" or Music.paused and "Retomar" or "Pausar"
-            volume.Text = math.max(Music.volume>0 and 1 or 0,math.round(Music.volume)).."%"
-            fill.Size = UDim2.new(Music.volume/100,0,1,0)
-        end
-        Music.refresh()
-        function Window:ToggleMusic()
-            desk.positionMusic()
-            playerCard.Visible = not playerCard.Visible
-            Music.refresh()
-            Runtime:SetJob("MusicUI",playerCard.Visible,RunService.Heartbeat,0.25,Music.refresh)
-        end
-        local close = control("Close","×",194,26,function() Window:ToggleMusic() end)
-        close.Position = UDim2.fromOffset(194,5)
-        close.Size = UDim2.fromOffset(26,24)
-        Runtime:Connect(bar:GetPropertyChangedSignal("Visible"),function()
-            if not bar.Visible then
-                playerCard.Visible = false
-                Runtime:SetJob("MusicUI",false)
-            end
-        end)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
