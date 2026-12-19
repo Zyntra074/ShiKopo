@@ -573,7 +573,11 @@ local function runUI(setup)
             gears+=1
         end
     end
-    assert(gears==10,gears)
+    assert(gears==9,gears)
+    local serverRow=controls.autoReexecuteReload.Frame
+    assert(serverRow.Parent==find(pages[5],"Reconectar").Parent.Parent)
+    assert(visible(serverRow.Branch) and serverRow.Branch:FindFirstChildOfClass("Frame").Size.X.Offset==10)
+    assert(not gui:FindFirstChild("SubHub_ReloadnoServer"))
     local n=0
     for k in pairs(controls) do n+=1; assert(visited[k],k) end
     print("[PASS] "..gears.." submenus e "..n.." controles")
@@ -1311,7 +1315,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==27)
+    assert(#scrollers+#pages==26)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
@@ -1417,7 +1421,8 @@ local function runUI(setup)
     trigger(main,"Configs")
     assert(search.Text=="" and not results.Empty.Visible and visibleGroups()==7)
     print("[PASS] Busca global nas cinco páginas, aliases, categorias, controles e restauração")
-    local gear=matching(settings,function(o) return o:IsA("ImageButton") and wired(o) end)
+    trigger(main,"Visual")
+    local gear=matching(pages[3],function(o) return o:IsA("ImageButton") and wired(o) end)
     click(gear[1])
     click(gear[2])
     local function openDialogs()
@@ -1443,6 +1448,8 @@ local function runUI(setup)
         click(bar.Menu)
     end
     click(bar.Menu)
+    trigger(main,"Configs")
+    gear=desktopGear
     print("[PASS] Filtro, foco, minimizar e restaurar pela barra, RightShift sem efeito")
     -- Keep entrances in flight. The default mock completes tweens immediately.
     do

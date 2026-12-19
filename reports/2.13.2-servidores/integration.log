@@ -1,0 +1,115 @@
+[PASS] Inicializa cinco abas e todos os contratos
+[PASS] Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[PASS] Inicialização normaliza limites herdados e o primeiro clique funciona
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[PASS] Leitura sempre ausente permite ligar e desligar com restauração positiva
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s | Limite consultado: 144 FPS
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s | Limite consultado: 240 FPS
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] O ambiente informa FPS sem limite. Média de 60,0 FPS em 3 s. | 180 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 120 FPS | Pedido sem limite
+[PASS] Contador padrão, limite real, confirmação e restauração de FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: 480 FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 240,0 FPS não superou 240 FPS. Opção desativada. | 720 quadros em 3.000 s | Limite consultado: 240 FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: 240 FPS
+[PASS] FPS com leitura tardia, rejeição de zero, limite positivo e cancelamento
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 780,0 FPS em 3 s. | 2340 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] A média de 240,0 FPS não superou 240 FPS. Opção desativada. | 720 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[PASS] Limite nil após zero usa tempo transcorrido e preserva a restauração
+[PASS] Ocioso não executa jobs, raycasts, varreduras ou desenhos
+[PASS] Inicializa sem Drawing e salva configurações
+[PASS] Controle indisponível reverte o switch
+[PASS] Desligar Cursor Aim não lança erro
+[PASS] Aimbot não escreve globais de alvo
+[PASS] Aimbot só recebe quadros enquanto habilitado
+[PASS] Filtro de FOV descarta antes do raycast
+[PASS] Aquisição visível funciona com linha livre
+[PASS] Filtro de amigos usa cache e guarda false
+[PASS] Tp player restaura colisões originais true e false
+[PASS] Hitbox restaura tamanho e para processamento
+[PASS] Hitbox limita frequência a 10 Hz no perfil padrão
+[PASS] ESP aloca apenas cinco desenhos sem inventário
+[PASS] ESP cria inventário somente sob demanda
+[PASS] ESP ignora inventário distante
+[PASS] ESP tolera personagem sem Humanoid
+[PASS] High Alert alterna bordas e setas independentemente
+[PASS] Mapa vazio não varre a cada quadro
+[PASS] Minimapa limita estruturas e libera pool ao desligar terreno
+[PASS] Minimapa tolera câmera temporariamente ausente
+[PASS] Perfil econômico reduz frequência de ESP
+[PASS] Respawn cancelado não usa destino apagado
+[PASS] Voo por câmera, mergulho, ré, giro parado, J, foco, Shift, diagonais e velocidade salva
+[PASS] Voo mantém resposta em 30 e 120 Hz e libera o personagem anterior
+[PASS] Shift Lock restaura AutoRotate e offset anteriores
+[PASS] Atalho de mouse funciona no Auto Click
+[PASS] Auto Click de teclado não alterna seu próprio gatilho
+[PASS] AutoShot libera mouse ao desativar
+[PASS] Configuração roundtrip inclui atalhos, cor e alvo
+[PASS] Atalhos removidos sobrevivem à gravação e não reativam os valores padrão
+[PASS] Exceções de jogadores persistem junto com a interface
+[PASS] Configuração legada com booleano ESP continua legível
+[PASS] JSON malformado recupera backup anterior
+[PASS] Tipo inválido é rejeitado antes de alterar estado
+[PASS] Falha de leitura impede Save e não sobrescreve arquivo
+[PASS] Falha de aplicação retorna false e reverte mudanças
+[PASS] Decoração é opcional, limitada e para ao desativar
+[PASS] Cinquenta alternâncias não acumulam jobs
+[PASS] Reexecução substitui a instância anterior
+[PASS] Remover GUI encerra recursos e permite nova inicialização
+[PASS] Falha de bootstrap limpa flag e permite recuperação
+[PASS] Encerramento com cliques e minimapa ativos não deixa estado
+[PASS] Foco e gameProcessed impedem atalhos acidentais
+[PASS] Diagnóstico contabiliza trabalho sem obrigar medição de custo
+[PASS] Limite de atualização é estável a 144 quadros por segundo
+[PASS] Minimapa desligado não consulta estruturas ao ajustar terreno
+[PASS] Desligar durante consulta do mapa cancela publicação
+[PASS] Dígitos do teclado virtual correspondem aos KeyCodes reais
+[PASS] Reativação rápida do clique cancela pulso anterior
+[PASS] Morte durante reposicionamento preserva o novo destino
+[PASS] Versão de configuração desconhecida não é aplicada
+[PASS] Binds de mouse podem ser consultados em TP Click
+[PASS] Efeito decorativo prolongado não acumula conexões concluídas
+[PASS] Reconstruir favoritos não acumula listeners de entrada
+[PASS] Encerrar durante o carregamento cancela a abertura
+[PASS] ShiKopo aparece no menu, carregamento e notificações
+[PASS] Abertura aguarda o volume do Roblox sem alterar a preferência do jogador
+[PASS] Importa configuração e favoritos antigos preservando os originais
+[PASS] Arquivos ShiKopo existentes têm prioridade sobre os antigos
+[PASS] Backup antigo é importado e recupera configuração ilegível
+[PASS] Instância anterior é encerrada antes de iniciar ShiKopo
+[PASS] Versão antiga sem limpeza exige reconexão
+[PASS] Falha de escrita na importação preserva o arquivo antigo
+Integration: 70 passed, 0 failed.

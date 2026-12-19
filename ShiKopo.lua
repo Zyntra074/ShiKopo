@@ -30,7 +30,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.13.1", Alive = true, Initializing = true,
+    Version = "2.13.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8755,12 +8755,28 @@ do
                 TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
             end
         end)
-    end, false, function(sub)
-        local autoToggle = sub:Toggle("Auto-Executar Script ao Reconectar", false, function(v)
-            autoReexecuteReload = v
-        end)
-        ConfigManager:Register("autoReexecuteReload", autoToggle)
+    end, false)
+    local autoToggle = ServerGroup:Toggle("Autoexecutar script",false,function(v)
+        autoReexecuteReload = v
     end)
+    ConfigManager:Register("autoReexecuteReload",autoToggle)
+    local row = autoToggle.Frame
+    local caption = row:FindFirstChildOfClass("TextLabel")
+    caption.Position = UDim2.fromOffset(26,0)
+    caption.Size = UDim2.new(1,-82,1,0)
+    local stem = Instance.new("Frame")
+    stem.Name = "Branch"
+    stem.Position = UDim2.fromOffset(11,0)
+    stem.Size = UDim2.fromOffset(1,15)
+    stem.BorderSizePixel = 0
+    Style.paint(stem,"BackgroundColor3","TextDim")
+    stem.Parent = row
+    local arm = Instance.new("Frame")
+    arm.Position = UDim2.fromOffset(0,14)
+    arm.Size = UDim2.fromOffset(10,1)
+    arm.BorderSizePixel = 0
+    Style.paint(arm,"BackgroundColor3","TextDim")
+    arm.Parent = stem
 
     -- >>> CATEGORIA: CÂMERA & SHIFT LOCK
     local CameraGroup = Settings:Group("Câmera & Shift Lock")

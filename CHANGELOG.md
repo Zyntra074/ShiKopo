@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.2
+
+- Em Servidores, a opção Autoexecutar script fica abaixo de Reconectar, com um traço em L. O ajuste salvo permanece válido.
+
 ## 2.13.1
 
 - A paleta ganhou o botão RGB com aviso ao passar o mouse. Cada componente recupera sua cor fixa ao desligar o ciclo.
