@@ -147,6 +147,7 @@
             placeMeter(lane.side==-1 and bx-gap-lane.width-lane.distance or lane.finish+gap+lane.distance)
         end
         desk.top = math.max(48,y+desk.bar.Size.Y.Offset+6,area and area.Max.Y or 0)
+        desk.layoutPlayers()
         reflow()
         center(FavHUDFrame,preferredSize.X.Offset,preferredSize.Y.Offset)
         ContextMenuFrame.Visible = false
@@ -169,7 +170,7 @@
         pop(bar,0.93)
         bar.Active = true
         bar.ZIndex = 100
-        bar.Size = UDim2.fromOffset(98,30)
+        bar.Size = UDim2.fromOffset(130,30)
         local outline = Instance.new("UIStroke")
         outline.Color = Themes.Border
         outline.Parent = bar
@@ -189,6 +190,7 @@
 
         icons.Menu = {{1,2,16,2},{1,8,16,2},{1,14,11,2}}
         icons.Favorites = {{3,1,12,3},{3,3,3,13},{12,3,3,13},{3,12,8,3,1,-35},{7,12,8,3,1,35}}
+        icons.Players = {{5,0,8,8,4},{1,10,16,8,5}}
         icons.Search = {{1,1,13,13,7},{10,13,8,3,1,45}}
         local function tool(id,title,x,action,active)
             local button = Instance.new("TextButton")
@@ -205,12 +207,20 @@
             corner.Parent = button
             local icon = drawIcon(button,id)
             icon.Position = UDim2.fromOffset(5,4)
-            local lens
+            local lens,shoulders
             if id == "Search" then
                 lens = panel(icon,"Lens",Themes.Sidebar,5)
                 lens.Position = UDim2.fromOffset(3,3)
                 lens.Size = UDim2.fromOffset(9,9)
                 lens.ZIndex = 2
+            elseif id == "Players" then
+                lens = panel(icon,"Face",Themes.Sidebar,3)
+                lens.Position = UDim2.fromOffset(7,2)
+                lens.Size = UDim2.fromOffset(4,4)
+                shoulders = panel(icon,"Shoulders",Themes.Sidebar,3)
+                shoulders.Position = UDim2.fromOffset(3,12)
+                shoulders.Size = UDim2.fromOffset(12,4)
+                lens.ZIndex,shoulders.ZIndex = 2,2
             end
             local hover = false
             local function refresh()
@@ -219,7 +229,7 @@
                 TweenService:Create(button,Style.Motion,{BackgroundTransparency=(on or hover) and 0 or 1}):Play()
                 button.TextColor3 = (on or hover) and Themes.Text or Themes.TextDim
                 for _,part in ipairs(icon:GetChildren()) do
-                    if part == lens then
+                    if part == lens or part == shoulders then
                         Style.paint(part,"BackgroundColor3",on and "Selected" or hover and "Hover" or "Sidebar")
                     else
                         Style.paint(part,"BackgroundColor3",(on or hover) and "Accent" or "TextDim")
@@ -254,6 +264,7 @@
             menu(true)
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
+        desk.mountPlayers(bar,tool)
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)

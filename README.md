@@ -1,4 +1,4 @@
-# ShiKopo 2.14.0
+# ShiKopo 2.15.0
 
 ## Interface para desktop
 
@@ -11,7 +11,8 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **User → Proteção → Anti-Fling** vem desligado. Tenta reduzir impulsos bruscos no seu avatar, sem alterar colisões ou outros personagens. Fica suspenso durante o Fly do Hub e em assentos. Lançadores do mapa podem acionar a proteção.
 - **Visual → ESP Jogadores → Outline** abre uma prévia 3D do seu avatar, mesmo com o ESP desligado. Com **ESP** ativo, a prévia acompanha as opções de Box, nomes, vida, linhas e inventário. Sem opções ativas, nenhuma marcação aparece. Os nomes usam tamanho 12. Clique na amostra de Box, nomes ou linhas para escolher uma cor ou digitar seis dígitos hexadecimais com ou sem #. Confirme com Enter ou saindo do campo. O botão **RGB** alterna as cores em ciclos de seis segundos e bloqueia a edição manual até ser desligado. A última cor fixa fica salva por componente. O inventário só aparece quando há ferramentas equipadas ou na mochila. O avatar gira em sentido horário. Arraste com o botão esquerdo sobre o modelo para girar e inclinar. Após quatro segundos sem movimento manual, a câmera volta à altura central e o giro é retomado. Arraste pelo cabeçalho ou pelas bordas para mover a janela. Para trocar de lado, leve o cursor além da borda oposta do painel que bloqueia a passagem. A prévia diminui ou se oculta quando falta espaço e volta automaticamente. A cópia é atualizada ao renascer ou trocar acessórios.
 - **FPS e ping** aparecem no topo mesmo com o menu minimizado. Arraste com o botão esquerdo para mover apenas na horizontal. O contador para a 8 px da barra e salta quando o cursor cruza a borda oposta. O contador mostra a média de FPS em intervalos de aproximadamente 250 ms e a latência de rede em milissegundos. Um traço indica leitura indisponível.
-- **Barra superior** mostra Menu, Favoritos e Buscar. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
+- **Jogadores** abre uma janela abaixo da barra. Arraste pelo título e selecione alguém na lista à esquerda. Espectar acompanha o personagem, inclusive após renascer. Feche a janela ou clique em Parar de espectar para voltar. Aliado e Inimigo são anotações locais até a saída do jogador. Clique novamente na mesma marcação para removê-la.
+- **Barra superior** mostra Menu, Favoritos, Buscar e Jogadores. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Buscar no Hub** pesquisa nas cinco páginas. Digite “renascer” para encontrar uma opção, “Gerenciamento” para ver a categoria inteira ou “visual radar” para combinar página e nome. Os resultados mostram a página de origem e permitem usar os controles diretamente.
 - **Menu** e **Minimizar** deixam a barra disponível ao ocultar a janela. Clique em **Menu** para restaurar o painel. Favoritos pode permanecer aberto.

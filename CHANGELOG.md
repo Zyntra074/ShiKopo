@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.0
+
+- Adicionado painel móvel de jogadores com câmera de espectador e marcações pessoais de aliado e inimigo.
+
 ## 2.14.0
 
 - Adicionado Anti-Fling local em User → Proteção, desligado por padrão. O histórico de movimento é descartado ao trocar de personagem.

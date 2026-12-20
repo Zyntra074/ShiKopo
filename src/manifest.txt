@@ -25,6 +25,7 @@ ui/controls/subgroup.luau.inc
 ui/controls/group.luau.inc
 ui/avatar_overlay.luau.inc
 ui/avatar_preview.luau.inc
+ui/players.luau.inc
 ui/window_toggle.luau.inc
 ui/mount.luau.inc
 ui/tabs/combat.luau.inc
