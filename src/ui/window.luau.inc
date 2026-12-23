@@ -1,11 +1,11 @@
 function VoidLib:CreateWindow()
-    if game:GetService("CoreGui"):FindFirstChild("ShiKopoGui") then game:GetService("CoreGui").ShiKopoGui:Destroy() end
+    if guiRoot:FindFirstChild("ShiKopoGui") then guiRoot.ShiKopoGui:Destroy() end
 
     local ScreenGui = Runtime:Own(Instance.new("ScreenGui"))
     ScreenGui.Name = "ShiKopoGui"
     Runtime.Gui=ScreenGui
     ScreenGui.IgnoreGuiInset = true
-    ScreenGui.Parent = game:GetService("CoreGui")
+    ScreenGui.Parent = guiRoot
     if getgenv().MinimapEnabled then MinimapCore:SetEnabled(true) end
     ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ScreenGui.DisplayOrder = 999999

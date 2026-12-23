@@ -23,6 +23,39 @@ do
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
 
+    if studioTest then
+        local fling = User:Group("Fling",2)
+        local prompt = "Selecione um jogador"
+        local function names(leaving)
+            local options = {prompt}
+            for _,other in ipairs(Players:GetPlayers()) do
+                if other ~= player and other ~= leaving then
+                    table.insert(options,other.Name)
+                end
+            end
+            return options
+        end
+        local target
+        local picker = fling:Dropdown("Alvo do Fling",names(),prompt,function(name)
+            target = Players:FindFirstChild(name)
+        end)
+        Runtime:Connect(Players.PlayerAdded,function() picker:Refresh(names()) end)
+        Runtime:Connect(Players.PlayerRemoving,function(other)
+            if target == other then picker.Set(prompt) end
+            picker:Refresh(names(other))
+        end)
+        fling:Button("Lançar jogador",function()
+            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoStudioFling")
+            if not target or target.Parent ~= Players then
+                warn("Fling: selecione outro jogador.")
+            elseif not remote or not remote:IsA("RemoteEvent") then
+                warn("Fling: instale Fling.server.luau em ServerScriptService.")
+            else
+                remote:FireServer(target)
+            end
+        end)
+    end
+
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
 

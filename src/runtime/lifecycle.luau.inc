@@ -6,7 +6,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
+local studioOK, inStudio = pcall(function() return RunService:IsStudio() end)
+local studioTest = studioOK and inStudio == true
 
 -- Compatibility for Executors without getgenv
 local getgenv = getgenv or function() return _G end
@@ -16,6 +17,7 @@ if not player then return end
 
 local playerGui = player:WaitForChild("PlayerGui", 10)
 if not playerGui then return end
+local guiRoot = studioTest and playerGui or game:GetService("CoreGui")
 
 -- Ciclo de vida e orçamento de trabalho compartilhados (sem dependências remotas).
 local env = getgenv()
@@ -273,7 +275,7 @@ Runtime:Connect(Players.PlayerRemoving, function(target)
     Runtime.PlayerCache = nil
     Runtime.FriendCache[target.UserId] = nil
 end)
-Runtime:Connect(CoreGui.ChildRemoved, function(child)
+Runtime:Connect(guiRoot.ChildRemoved, function(child)
     if child == Runtime.Gui then Runtime:Destroy() end
 end)
 

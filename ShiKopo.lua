@@ -6,7 +6,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
+local studioOK, inStudio = pcall(function() return RunService:IsStudio() end)
+local studioTest = studioOK and inStudio == true
 
 -- Compatibility for Executors without getgenv
 local getgenv = getgenv or function() return _G end
@@ -16,6 +17,7 @@ if not player then return end
 
 local playerGui = player:WaitForChild("PlayerGui", 10)
 if not playerGui then return end
+local guiRoot = studioTest and playerGui or game:GetService("CoreGui")
 
 -- Ciclo de vida e orçamento de trabalho compartilhados (sem dependências remotas).
 local env = getgenv()
@@ -273,7 +275,7 @@ Runtime:Connect(Players.PlayerRemoving, function(target)
     Runtime.PlayerCache = nil
     Runtime.FriendCache[target.UserId] = nil
 end)
-Runtime:Connect(CoreGui.ChildRemoved, function(child)
+Runtime:Connect(guiRoot.ChildRemoved, function(child)
     if child == Runtime.Gui then Runtime:Destroy() end
 end)
 
@@ -3289,13 +3291,13 @@ end
 
 
 function VoidLib:CreateWindow()
-    if game:GetService("CoreGui"):FindFirstChild("ShiKopoGui") then game:GetService("CoreGui").ShiKopoGui:Destroy() end
+    if guiRoot:FindFirstChild("ShiKopoGui") then guiRoot.ShiKopoGui:Destroy() end
 
     local ScreenGui = Runtime:Own(Instance.new("ScreenGui"))
     ScreenGui.Name = "ShiKopoGui"
     Runtime.Gui=ScreenGui
     ScreenGui.IgnoreGuiInset = true
-    ScreenGui.Parent = game:GetService("CoreGui")
+    ScreenGui.Parent = guiRoot
     if getgenv().MinimapEnabled then MinimapCore:SetEnabled(true) end
     ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ScreenGui.DisplayOrder = 999999
@@ -8240,6 +8242,39 @@ do
 
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
+
+    if studioTest then
+        local fling = User:Group("Fling",2)
+        local prompt = "Selecione um jogador"
+        local function names(leaving)
+            local options = {prompt}
+            for _,other in ipairs(Players:GetPlayers()) do
+                if other ~= player and other ~= leaving then
+                    table.insert(options,other.Name)
+                end
+            end
+            return options
+        end
+        local target
+        local picker = fling:Dropdown("Alvo do Fling",names(),prompt,function(name)
+            target = Players:FindFirstChild(name)
+        end)
+        Runtime:Connect(Players.PlayerAdded,function() picker:Refresh(names()) end)
+        Runtime:Connect(Players.PlayerRemoving,function(other)
+            if target == other then picker.Set(prompt) end
+            picker:Refresh(names(other))
+        end)
+        fling:Button("Lançar jogador",function()
+            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoStudioFling")
+            if not target or target.Parent ~= Players then
+                warn("Fling: selecione outro jogador.")
+            elseif not remote or not remote:IsA("RemoteEvent") then
+                warn("Fling: instale Fling.server.luau em ServerScriptService.")
+            else
+                remote:FireServer(target)
+            end
+        end)
+    end
 
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
