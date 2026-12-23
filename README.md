@@ -1,12 +1,12 @@
 # ShiKopo 2.15.0
 
-## User → Fling no Roblox Studio
+## User → Fling na experiência publicada
 
-1. Coloque [Fling.server.luau](studio/Fling.server.luau) em um Script de ServerScriptService e [ShiKopo.lua](ShiKopo.lua) em um LocalScript de StarterPlayerScripts.
-2. Inicie um servidor de teste com dois clientes. Deixe os personagens de pé e desative Anti-Fling no alvo.
-3. Em User → Fling, escolha o outro jogador e clique em Lançar jogador. Confira o movimento nos dois clientes. Aguarde dois segundos entre lançamentos.
+1. Em ServerScriptService, crie um Script com [Fling.server.luau](studio/Fling.server.luau). Dentro dele, crie um LocalScript chamado `ShiKopoFlingClient` com [ShiKopo.lua](ShiKopo.lua). Remova a cópia antiga de StarterPlayerScripts para evitar carregar o painel duas vezes.
+2. O dono individual tem acesso automático. Em experiência de grupo, defina no Script do servidor o atributo numérico `AdminUserId` com seu UserId pessoal. Esse atributo substitui a escolha automática. Sem ID válido, o servidor de grupo mantém a função desligada.
+3. Publique a experiência e entre em um servidor novo pelo Roblox. Abra User → Fling, escolha outro jogador de pé e clique em Lançar jogador. O intervalo é de dois segundos por participante.
 
-Apenas no Studio, cada cliente de teste pode lançar outro personagem. O servidor aplica um impulso proporcional à massa com variação de velocidade de 85 studs/s para cima e 45 studs/s na horizontal, afastando o alvo de quem clicou. Se estiverem alinhados na vertical, usa o eixo −Z. Fora do Studio, o servidor não cria o evento e o painel fica oculto.
+O servidor distribui o painel apenas à conta autorizada e verifica o remetente a cada pedido. No Studio todos os clientes de teste mantêm acesso. O impulso varia a velocidade em 85 studs/s para cima e 45 studs/s para longe do remetente, usando −Z quando alinhados na vertical.
 
 ## Interface para desktop
 

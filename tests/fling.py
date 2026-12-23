@@ -8,7 +8,11 @@ root = Path(__file__).resolve().parents[1]
 server = (root / "studio/Fling.server.luau").read_text(encoding="utf-8")
 fixture = """
 local studio = false
-local game = {IsStudio=function() return studio end}
+local Enum = {CreatorType={User="User"}}
+local override
+local script = {GetAttribute=function() return override end, FindFirstChild=function() return nil end}
+local warn = function() end
+local game = {CreatorType="Group",CreatorId=42,IsStudio=function() return studio end}
 function game:GetService() return self end
 local function signal()
     return {Connect=function(self,fn) self.fire=fn end}
@@ -25,7 +29,7 @@ local function run()
 end
 run()
 assert(not remote.Parent)
-studio = true
+game.CreatorType = "User"
 run()
 assert(remote.Parent == game)
 local hits = 0
@@ -46,6 +50,10 @@ local a = player(0)
 local b,body = player(5)
 local c = player(10)
 local launch = remote.OnServerEvent.fire
+a.UserId = 42
+c.UserId = 11
+launch(c,b)
+assert(hits == 0)
 launch(a,a)
 launch(a,"bad")
 body.Anchored = true
@@ -61,7 +69,18 @@ now = 2
 body.Position = vector.create(0,1,0)
 launch(a,b)
 assert(hits == 2 and body.impulse == vector.create(0,170,-90))
-print("PASS Studio Fling")
+game.CreatorType = "Group"
+override = 11
+run()
+remote.OnServerEvent.fire(a,b)
+assert(hits == 2)
+remote.OnServerEvent.fire(c,b)
+assert(hits == 3)
+studio = true
+run()
+remote.OnServerEvent.fire(a,b)
+assert(hits == 4)
+print("PASS Fling: owner, group admin, Studio")
 """
 with tempfile.TemporaryDirectory() as temp:
     script = Path(temp) / "fling.luau"

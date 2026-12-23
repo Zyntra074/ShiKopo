@@ -17,7 +17,8 @@ if not player then return end
 
 local playerGui = player:WaitForChild("PlayerGui", 10)
 if not playerGui then return end
-local guiRoot = studioTest and playerGui or game:GetService("CoreGui")
+local flingPanel = studioTest or (script and script.Name == "ShiKopoFlingClient")
+local guiRoot = flingPanel and playerGui or game:GetService("CoreGui")
 
 -- Ciclo de vida e orçamento de trabalho compartilhados (sem dependências remotas).
 local env = getgenv()

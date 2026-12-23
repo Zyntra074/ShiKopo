@@ -23,7 +23,7 @@ do
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
 
-    if studioTest then
+    if flingPanel then
         local fling = User:Group("Fling",2)
         local prompt = "Selecione um jogador"
         local function names(leaving)
@@ -45,7 +45,7 @@ do
             picker:Refresh(names(other))
         end)
         fling:Button("Lançar jogador",function()
-            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoStudioFling")
+            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoFling")
             if not target or target.Parent ~= Players then
                 warn("Fling: selecione outro jogador.")
             elseif not remote or not remote:IsA("RemoteEvent") then
