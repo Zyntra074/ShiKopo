@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.1
+
+- Configurações e backups usam a mesma validação antes de aplicar ou substituir dados. Atalhos inválidos retornam erro e versões futuras são preservadas.
+- Favoritos inválidos abrem como lista vazia. A leitura elimina duplicatas e preserva a ordem válida.
+- A suíte inclui seis regressões de persistência e o teste de instalação do painel pelo servidor.
+
 ## 2.15.0
 
 - Adicionado painel móvel de jogadores com câmera de espectador e marcações pessoais de aliado e inimigo.

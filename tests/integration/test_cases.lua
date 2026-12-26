@@ -809,6 +809,68 @@ test("Configuração legada com booleano ESP continua legível",function()
     writefile("ShiKopo/Config.json",'{"espNames":{"Enabled":false,"Value":22}}')
     assert(r.ConfigManager:Load() and not getgenv().ESPNames)
 end)
+test("Documento incompleto não altera ajustes nem anuncia sucesso",function()
+    local c=setup().ConfigManager
+    local before=c.Controls.uiTheme.Get()
+    for _,raw in ipairs({'{"SchemaVersion":2}','{"SchemaVersion":2,"Controls":false,"Keys":false}',
+        '{"SchemaVersion":2,"Controls":{"uiTheme":"Jade"},"Keys":false}','{"SchemaVersion":2,"Controls":{}}'}) do
+        writefile("ShiKopo/Config.json",raw)
+        assert(not c:Load() and c.LastError and not c.LastRecovery)
+        assert(c.Controls.uiTheme.Get()==before)
+    end
+    writefile("ShiKopo/Config.json",'{"SchemaVersion":2,"Controls":{"uiTheme":"Jade"}}')
+    assert(c:Load() and c.Controls.uiTheme.Get()=="Jade")
+end)
+test("Atalhos malformados retornam erro sem lançar exceção",function()
+    local c=setup().ConfigManager
+    local before=getgenv().UnlockMouseKey
+    for _,raw in ipairs({'{"SchemaVersion":2,"Controls":{},"UnlockKey":123}',
+        '{"SchemaVersion":2,"Controls":{},"Keys":{"flightEnabled":false}}','{"unlockKey":{"Name":"P"}}'}) do
+        writefile("ShiKopo/Config.json",raw)
+        local ok,loaded=pcall(function() return c:Load() end)
+        assert(ok and loaded==false and c.LastError and not c.LastRecovery)
+        assert(getgenv().UnlockMouseKey==before)
+    end
+end)
+test("Backup válido sobrevive a principal com tema inválido",function()
+    local c=setup().ConfigManager
+    local path="ShiKopo/Config.json"
+    local good='{"SchemaVersion":2,"Controls":{"uiTheme":"Jade"}}'
+    writefile(path..".bak",good)
+    writefile(path,'{"SchemaVersion":2,"Controls":{"uiTheme":123}}')
+    assert(c:Load() and c.LastRecovery and c.Controls.uiTheme.Get()=="Jade")
+    c.Controls.uiTheme.Set("Iris")
+    assert(c:Save() and readfile(path..".bak")==good)
+    writefile(path,"{bad")
+    assert(c:Load() and c.LastRecovery and c.Controls.uiTheme.Get()=="Jade")
+end)
+test("Versão futura não é sobrescrita nem substituída pelo backup",function()
+    local c=setup().ConfigManager
+    local path="ShiKopo/Config.json"
+    local future='{"SchemaVersion":999,"Controls":{}}'
+    writefile(path,future)
+    writefile(path..".bak",'{"uiTheme":"Jade"}')
+    assert(not c:Load() and not c.LastRecovery)
+    assert(not c:Save() and readfile(path)==future)
+end)
+test("Favoritos inválidos permitem abrir a lista sem sobrescrever o arquivo",function()
+    local path="ShiKopo/Favorites.json"
+    for _,raw in ipairs({'{"Order":[],"Mods":123}','{"Order":["abc"],"Mods":true}',
+        '{"Order":[1],"Mods":{}}','{"Order":[],"Mods":{"abc":1}}'}) do
+        local r=setup({BeforeBoot=function() writefile(path,raw) end})
+        assert(r.Alive and next(getgenv().FavoritedMods)==nil and #getgenv().FavoritedOrder==0)
+        getgenv().ToggleFavHUD()
+        assert(readfile(path)==raw)
+    end
+end)
+test("Favoritos preservam ordem, eliminam duplicatas e leem mapa legado",function()
+    local function load(raw)
+        setup({BeforeBoot=function() writefile("ShiKopo/Favorites.json",raw) end})
+        return table.concat(getgenv().FavoritedOrder,",")
+    end
+    assert(load('{"Order":["B","B","X"],"Mods":{"A":true,"B":true,"X":false}}')=="B,A")
+    assert(load('{"B":true,"A":true}')=="A,B")
+end)
 test("JSON malformado recupera backup anterior",function()
     local r=setup()
     set(r,"aimbotFOV",150); assert(r.ConfigManager:Save())
@@ -1022,7 +1084,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

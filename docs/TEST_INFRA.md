@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.15.0
+# Infraestrutura de testes — ShiKopo 2.15.1
 
-Revisão de 17/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
+Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.14.0: [reports/2.14.0-protecao/](../reports/2.14.0-protecao/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.1: [reports/2.15.1-persistencia/](../reports/2.15.1-persistencia/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -28,6 +28,8 @@ run_all.py grava logs e results.json em .test-results, ou na pasta passada por -
 
 ## Suítes presentes
 
+A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integração. O cenário simula autorização, instalação única do painel, ausência de PlayerGui e saída durante a espera. Não há conexão com servidor publicado.
+
 | Suíte | Casos | Alcance |
 |---|---:|---|
 | run_tests.py | 18 | Tipos, instâncias, serviços e primitivas do mock |
@@ -35,9 +37,9 @@ run_all.py grava logs e results.json em .test-results, ou na pasta passada por -
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 71 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 77 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 150 casos da tabela são complementados por dois testes de montagem e uma suíte de interface. O verificador nativo compila cinco arquivos Lua.
+Os 168 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
 
 ### Interface
 

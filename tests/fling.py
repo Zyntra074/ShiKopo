@@ -24,6 +24,7 @@ local Vector3 = {new=vector.create}
 local typeof = function(v) return type(v)=="table" and "Instance" or type(v) end
 local now = 0
 local os = {clock=function() return now end}
+local task = {spawn=function(fn,p) fn(p) end}
 local function run()
 """ + server + """
 end
@@ -80,7 +81,47 @@ studio = true
 run()
 remote.OnServerEvent.fire(a,b)
 assert(hits == 4)
-print("PASS Fling: owner, group admin, Studio")
+studio = false
+local clones,client = 0,nil
+local template = {IsA=function(_,kind) return kind=="LocalScript" end}
+function template:Clone()
+    clones += 1
+    client = {}
+    return client
+end
+function script:FindFirstChild(name)
+    assert(name=="ShiKopoFlingClient")
+    return template
+end
+local gui = {}
+function gui:FindFirstChild(name)
+    local host = client and client.Parent
+    if host and host.Parent==self and host.Name==name then return host end
+end
+function Instance.new(kind)
+    if kind=="RemoteEvent" then return remote end
+    assert(kind=="ScreenGui")
+    return {}
+end
+game.PlayerAdded=signal()
+function game:GetPlayers() return {a,c} end
+function c:WaitForChild(name,timeout)
+    assert(name=="PlayerGui" and timeout==30)
+    return gui
+end
+run()
+assert(clones==1 and client.Enabled and client.Parent.ResetOnSpawn==false)
+assert(gui:FindFirstChild("ShiKopoFlingHost")==client.Parent)
+game.PlayerAdded.fire(c)
+game.PlayerAdded.fire(a)
+assert(clones==1)
+game.PlayerAdded.fire({UserId=11,Parent=game,WaitForChild=function() return nil end})
+game.PlayerAdded.fire({UserId=11,Parent=game,WaitForChild=function(self)
+    self.Parent=nil
+    return {}
+end})
+assert(clones==1)
+print("PASS Fling: owner, group admin, Studio, install, duplicate, timeout, departure")
 """
 with tempfile.TemporaryDirectory() as temp:
     script = Path(temp) / "fling.luau"

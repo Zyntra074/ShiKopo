@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.0", Alive = true, Initializing = true,
+    Version = "2.15.1", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3173,11 +3173,17 @@ function ConfigManager:Save()
     end
     local ok,encoded=pcall(function() return HttpService:JSONEncode(data) end)
     if not ok then self.LastError=tostring(encoded); return false end
+    local ready,reason=self:Prepare(encoded)
+    if not ready then self.LastError=reason; return false end
     local saved,err=pcall(function()
         if isfile and readfile and isfile(FILE_PATH) then
             local previous=readfile(FILE_PATH)
-            local valid=pcall(function() return HttpService:JSONDecode(previous) end)
-            if valid then writefile(FILE_PATH..".bak",previous) end
+            local valid,reason,unsupported=self:Prepare(previous)
+            if unsupported then error(reason) end
+            if valid then
+                writefile(FILE_PATH..".bak",previous)
+                assert(readfile(FILE_PATH..".bak")==previous,"Backup incompleto")
+            end
         end
         -- Staging e backup: não assumir renamefile/atomicidade em APIs de executor.
         writefile(FILE_PATH..".tmp",encoded)
@@ -3189,53 +3195,71 @@ function ConfigManager:Save()
     if not saved then self.LastError=tostring(err) end
     return saved
 end
-function ConfigManager:Decode(path)
-    local ok,value=pcall(function()
-        assert(isfile and readfile and isfile(path),"Arquivo não encontrado")
-        local content=readfile(path)
+function ConfigManager:Prepare(content)
+    local ok,result,reason,unsupported=pcall(function()
         assert(#content<=1024*1024,"Arquivo de configuração muito grande")
-        local decodedOk,decoded=pcall(function() return HttpService:JSONDecode(content) end)
-        if not decodedOk then decoded=HttpService:JSONDecode(DecodeData(content)) end
-        assert(type(decoded)=="table","Configuração precisa ser um objeto")
-        return decoded
+        local decoded,data=pcall(function() return HttpService:JSONDecode(content) end)
+        if not decoded then data=HttpService:JSONDecode(DecodeData(content)) end
+        assert(type(data)=="table","Configuração precisa ser um objeto")
+        local values,bindings,unlock=data,{},data.UnlockKey
+        if data.SchemaVersion==2 then
+            values=data.Controls
+            if data.Keys~=nil then bindings=data.Keys end
+        elseif data.SchemaVersion~=nil then
+            return nil,"Versão de configuração não suportada",true
+        else
+            assert(data.Controls==nil and data.Keys==nil,"Versão de configuração ausente")
+            if unlock==nil then unlock=data.unlockKey end
+        end
+        assert(type(values)=="table" and type(bindings)=="table","Estrutura de configuração inválida")
+        if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
+            values.espNames=values.espNames.Enabled
+        end
+        if unlock~=nil then
+            assert(type(unlock)=="string" and Runtime:Binding(unlock),"Tecla de cursor inválida (UnlockKey)")
+        end
+        local ordered={}
+        for key,value in pairs(values) do
+            assert(type(key)=="string","Nome de controle inválido")
+            if self.Controls[key] then
+                assert(self:Validate(key,value),"Tipo ou valor inválido em "..key)
+                table.insert(ordered,key)
+            end
+        end
+        local hasBinding=false
+        for key,value in pairs(bindings) do
+            assert(type(key)=="string" and type(value)=="string","Atalho inválido em "..tostring(key))
+            local control=self.Controls[key]
+            if control then
+                assert(control.SetKey and Runtime:Binding(value),"Atalho inválido em "..key)
+                hasBinding=true
+            end
+        end
+        assert(#ordered>0 or unlock~=nil or hasBinding,"Configuração sem ajustes reconhecidos")
+        return {Values=values,Bindings=bindings,Unlock=unlock,Ordered=ordered}
     end)
-    if ok then return value end
-    return nil,value
+    if not ok then return nil,tostring(result) end
+    return result,reason,unsupported
+end
+function ConfigManager:Decode(path)
+    local ok,content=pcall(function()
+        assert(isfile and readfile and isfile(path),"Arquivo não encontrado")
+        return readfile(path)
+    end)
+    if not ok then return nil,tostring(content) end
+    return self:Prepare(content)
 end
 function ConfigManager:Load()
     self.LastError,self.LastRecovery=nil,false
-    local data,err=self:Decode(FILE_PATH)
-    if not data then
-        data,err=self:Decode(FILE_PATH..".bak")
-        self.LastRecovery=data~=nil
+    local plan,err,unsupported=self:Decode(FILE_PATH)
+    local recovery=false
+    if not plan and not unsupported then
+        plan=self:Decode(FILE_PATH..".bak")
+        recovery=plan~=nil
     end
-    if not data then self.LastError=tostring(err); return false end
-    if data.SchemaVersion and data.SchemaVersion~=2 then self.LastError="Versão de configuração não suportada"; return false end
-    local values=data.SchemaVersion==2 and data.Controls or data
-    local bindings=data.SchemaVersion==2 and data.Keys or {}
-    if type(values)~="table" or type(bindings)~="table" then self.LastError="Estrutura de configuração inválida"; return false end
-    -- Old name settings included a size slider. Preserve the switch only.
-    if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
-        values.espNames=values.espNames.Enabled
-    end
-    local unlock=data.UnlockKey or data.unlockKey
-    if unlock then
-        local key=Runtime:Binding(unlock)
-        if not key then self.LastError="Tecla de cursor inválida"; return false end
-    end
-    local old,oldKeys,ordered={},{},{}
-    for key,value in pairs(values) do
-        if self.Controls[key] then
-            if not self:Validate(key,value) then self.LastError="Tipo ou valor inválido em "..key; return false end
-            table.insert(ordered,key)
-        end
-    end
-    for key,value in pairs(bindings) do
-        local control=self.Controls[key]
-        if control then
-            if not control.SetKey or not Runtime:Binding(value) then self.LastError="Atalho inválido em "..key; return false end
-        end
-    end
+    if not plan then self.LastError=err; return false end
+    local values,bindings,unlock,ordered=plan.Values,plan.Bindings,plan.Unlock,plan.Ordered
+    local old,oldKeys={},{}
     table.sort(ordered,function(a,b)
         local function rank(key)
             if key=="performanceProfile" then return 0 end
@@ -3287,9 +3311,9 @@ function ConfigManager:Load()
         self.LastError=tostring(failure)
         return false
     end
+    self.LastRecovery=recovery
     return true
 end
-
 
 function VoidLib:CreateWindow()
     if guiRoot:FindFirstChild("ShiKopoGui") then guiRoot.ShiKopoGui:Destroy() end
@@ -4308,7 +4332,7 @@ function VoidLib:CreateWindow()
         end
     end
     local function SaveFavoritesToFile()
-        pcall(function()
+        local ok,err=pcall(function()
             if writefile then
                 if isfolder and makefolder and not isfolder("ShiKopo") then
                     makefolder("ShiKopo")
@@ -4322,27 +4346,51 @@ function VoidLib:CreateWindow()
                 writefile("ShiKopo/Favorites.json", dataStr)
             end
         end)
+        if not ok then
+            Runtime:Report("gravação de favoritos",err)
+            Notify("Não foi possível salvar os favoritos.")
+        end
     end
 
     local function LoadFavoritesFromFile()
-        pcall(function()
-            if isfile and readfile and isfile("ShiKopo/Favorites.json") then
-                local dataStr = readfile("ShiKopo/Favorites.json")
-                local decoded = game:GetService("HttpService"):JSONDecode(dataStr)
-                if type(decoded) == "table" then
-                    if decoded.Order and type(decoded.Order) == "table" then
-                        getgenv().FavoritedOrder = decoded.Order
-                        getgenv().FavoritedMods = decoded.Mods or {}
-                    else
-                        getgenv().FavoritedMods = decoded
-                        getgenv().FavoritedOrder = {}
-                        for k, v in pairs(decoded) do
-                            if v then table.insert(getgenv().FavoritedOrder, k) end
-                        end
-                    end
+        if not (isfile and readfile) then return end
+        local ok,err=pcall(function()
+            local path="ShiKopo/Favorites.json"
+            if not isfile(path) then return end
+            local raw=readfile(path)
+            assert(#raw<=1024*1024,"Arquivo de favoritos muito grande")
+            local data=game:GetService("HttpService"):JSONDecode(raw)
+            assert(type(data)=="table","Favoritos inválidos")
+            local mods,order=data,{}
+            if data.Order~=nil or data.Mods~=nil then
+                mods,order=data.Mods,data.Order
+                assert(type(mods)=="table" and type(order)=="table","Estrutura de favoritos inválida")
+            end
+            local names,seen,sorted={},{},{}
+            for name,enabled in pairs(mods) do
+                assert(type(name)=="string" and type(enabled)=="boolean","Favorito inválido")
+                if enabled then table.insert(names,name) end
+            end
+            for index,name in pairs(order) do
+                assert(type(index)=="number" and index%1==0 and index>=1 and index<=#order and type(name)=="string","Ordem inválida")
+            end
+            for _,name in ipairs(order) do
+                if mods[name] and not seen[name] then
+                    table.insert(sorted,name)
+                    seen[name]=true
                 end
             end
+            table.sort(names)
+            for _,name in ipairs(names) do
+                if not seen[name] then table.insert(sorted,name) end
+            end
+            getgenv().FavoritedMods,getgenv().FavoritedOrder=mods,sorted
         end)
+        if not ok then
+            getgenv().FavoritedMods,getgenv().FavoritedOrder={},{}
+            Runtime:Report("leitura de favoritos",err)
+            Notify("Favoritos inválidos. A lista abriu vazia.")
+        end
     end
 
     LoadFavoritesFromFile()

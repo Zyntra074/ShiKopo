@@ -1,5 +1,5 @@
     local function SaveFavoritesToFile()
-        pcall(function()
+        local ok,err=pcall(function()
             if writefile then
                 if isfolder and makefolder and not isfolder("ShiKopo") then
                     makefolder("ShiKopo")
@@ -13,27 +13,51 @@
                 writefile("ShiKopo/Favorites.json", dataStr)
             end
         end)
+        if not ok then
+            Runtime:Report("gravação de favoritos",err)
+            Notify("Não foi possível salvar os favoritos.")
+        end
     end
 
     local function LoadFavoritesFromFile()
-        pcall(function()
-            if isfile and readfile and isfile("ShiKopo/Favorites.json") then
-                local dataStr = readfile("ShiKopo/Favorites.json")
-                local decoded = game:GetService("HttpService"):JSONDecode(dataStr)
-                if type(decoded) == "table" then
-                    if decoded.Order and type(decoded.Order) == "table" then
-                        getgenv().FavoritedOrder = decoded.Order
-                        getgenv().FavoritedMods = decoded.Mods or {}
-                    else
-                        getgenv().FavoritedMods = decoded
-                        getgenv().FavoritedOrder = {}
-                        for k, v in pairs(decoded) do
-                            if v then table.insert(getgenv().FavoritedOrder, k) end
-                        end
-                    end
+        if not (isfile and readfile) then return end
+        local ok,err=pcall(function()
+            local path="ShiKopo/Favorites.json"
+            if not isfile(path) then return end
+            local raw=readfile(path)
+            assert(#raw<=1024*1024,"Arquivo de favoritos muito grande")
+            local data=game:GetService("HttpService"):JSONDecode(raw)
+            assert(type(data)=="table","Favoritos inválidos")
+            local mods,order=data,{}
+            if data.Order~=nil or data.Mods~=nil then
+                mods,order=data.Mods,data.Order
+                assert(type(mods)=="table" and type(order)=="table","Estrutura de favoritos inválida")
+            end
+            local names,seen,sorted={},{},{}
+            for name,enabled in pairs(mods) do
+                assert(type(name)=="string" and type(enabled)=="boolean","Favorito inválido")
+                if enabled then table.insert(names,name) end
+            end
+            for index,name in pairs(order) do
+                assert(type(index)=="number" and index%1==0 and index>=1 and index<=#order and type(name)=="string","Ordem inválida")
+            end
+            for _,name in ipairs(order) do
+                if mods[name] and not seen[name] then
+                    table.insert(sorted,name)
+                    seen[name]=true
                 end
             end
+            table.sort(names)
+            for _,name in ipairs(names) do
+                if not seen[name] then table.insert(sorted,name) end
+            end
+            getgenv().FavoritedMods,getgenv().FavoritedOrder=mods,sorted
         end)
+        if not ok then
+            getgenv().FavoritedMods,getgenv().FavoritedOrder={},{}
+            Runtime:Report("leitura de favoritos",err)
+            Notify("Favoritos inválidos. A lista abriu vazia.")
+        end
     end
 
     LoadFavoritesFromFile()
