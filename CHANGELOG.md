@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.8
+
+- Fling por contato substitui a seleção manual por um interruptor. Atualize o script do servidor junto com o painel.
+
 ## 2.15.7
 
 - User mostra Fling abaixo de Proteção com lista de jogadores e botão de lançamento. O painel informa quando falta o serviço ou a permissão da conta. A autorização permanece no servidor.

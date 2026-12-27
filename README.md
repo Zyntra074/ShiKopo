@@ -1,14 +1,14 @@
-# ShiKopo 2.15.7
+# ShiKopo 2.15.8
 
 ## User → Fling na experiência publicada
 
-O grupo Fling aparece abaixo de Proteção, na mesma coluna do Anti-Fling. Selecione o nome da conta e clique em **Lançar jogador**. O alvo não é salvo e a seleção é removida quando o jogador sai. O painel informa se o servidor da experiência não oferece a ação ou se a conta não tem permissão. A presença do botão não concede acesso.
+Em **User → Fling**, abaixo de Proteção, ligue **Fling por contato**. O servidor lança cada jogador que encosta no seu avatar. O interruptor começa desligado, continua ativo ao renascer e desliga ao descarregar o Hub. A versão anterior do servidor precisa ser substituída.
 
 1. Em ServerScriptService, crie um Script com [Fling.server.luau](studio/Fling.server.luau). Dentro dele, crie um LocalScript chamado `ShiKopoFlingClient` com [ShiKopo.lua](ShiKopo.lua). Remova a cópia antiga de StarterPlayerScripts para evitar carregar o painel duas vezes.
 2. O dono individual tem acesso automático. Em experiência de grupo, defina no Script do servidor o atributo numérico `AdminUserId` com seu UserId pessoal. Esse atributo substitui a escolha automática. Sem ID válido, o servidor de grupo mantém a função desligada.
-3. Publique a experiência e entre em um servidor novo pelo Roblox. Abra User → Fling, escolha outro jogador de pé e clique em Lançar jogador. O intervalo é de dois segundos por participante.
+3. Publique a experiência e entre em um servidor novo. Ative Fling por contato e teste com outro jogador de pé. O intervalo é de um segundo por jogador atingido.
 
-O servidor distribui sua cópia do painel apenas à conta autorizada e verifica o remetente a cada pedido. No Studio todos os clientes de teste mantêm acesso. O impulso varia a velocidade em 85 studs/s para cima e 45 studs/s para longe do remetente, usando −Z quando alinhados na vertical.
+O servidor distribui o painel à conta autorizada. No Studio, os clientes de teste têm acesso. O impulso acrescenta 450 studs/s para fora e 220 studs/s para cima. A distância depende da gravidade, das colisões e do mapa.
 
 ## Interface para desktop
 
@@ -35,7 +35,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.7-fling/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.8-contato/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

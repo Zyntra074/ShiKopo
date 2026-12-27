@@ -732,51 +732,30 @@ local function runUI(setup)
     trigger(main,"User")
     do
         local group=pages[2].Fling
-        local prompt="Selecione um jogador"
-        local function launch() trigger(group,"Lançar jogador") end
-        local function notice(text)
-            local messages=game:GetService("StarterGui")._notifications
-            assert(messages[#messages].Text:find(text,1,true),messages[#messages].Text)
-        end
-        launch()
-        notice("selecione outro")
-        trigger(group,prompt)
-        local list=matching(group,function(o) return o:IsA("ScrollingFrame") end)[1]
-        for _,item in ipairs(list:GetChildren()) do
-            assert(not item:IsA("TextButton") or label(item)~=Players.LocalPlayer.Name)
-        end
-        trigger(list,prompt)
-        local other=MockRoblox.createMockPlayer("VisitanteFling",7654322)
-        trigger(group,prompt)
-        trigger(list,other.Name)
-        launch()
-        notice("indisponível")
+        local buttons=matching(group,wired)
+        assert(#buttons==1 and not group:FindFirstChildOfClass("ScrollingFrame"))
+        local button=buttons[1]
+        click(button)
+        assert(not button.CheckBox.Check.Visible)
         local remote=Instance.new("RemoteEvent",game:GetService("ReplicatedStorage"))
         remote.Name="ShiKopoFling"
-        local admin,calls=-1,0
-        function remote:GetAttribute(name) assert(name=="AdminUserId"); return admin end
-        function remote:FireServer(target) assert(target==other); calls+=1 end
-        launch()
-        notice("administrador")
+        local admin,contact,calls=-1,false,{}
+        function remote:GetAttribute(name)
+            if name=="ContactMode" then return contact end
+            if name=="AdminUserId" then return admin end
+        end
+        function remote:FireServer(value) table.insert(calls,value) end
+        click(button)
+        assert(not button.CheckBox.Check.Visible and #calls==0)
+        contact=true
+        click(button)
+        assert(not button.CheckBox.Check.Visible and #calls==0)
         admin=Players.LocalPlayer.UserId
-        other.Character.Humanoid.Sit=true
-        launch()
-        notice("de pé")
-        other.Character.Humanoid.Sit=false
-        launch()
-        launch()
-        assert(calls==1)
-        notice("dois segundos")
-        tickUI(2.1)
-        launch()
-        assert(calls==2)
-        Players.PlayerRemoving:Fire(other)
-        other:Destroy()
-        launch()
-        notice("selecione outro")
-        assert(find(group,prompt) and calls==2)
-        remote:Destroy()
-        print("[PASS] User Fling: seleção, permissão, espera e saída do jogador")
+        click(button)
+        assert(button.CheckBox.Check.Visible and calls[1]==true)
+        click(button)
+        assert(not button.CheckBox.Check.Visible and calls[2]==false)
+        print("[PASS] Fling por contato com um único interruptor e sem alvo manual")
     end
     actions(pages[2])
     trigger(main,"Local")
@@ -1417,7 +1396,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==27)
+    assert(#scrollers+#pages==26)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")

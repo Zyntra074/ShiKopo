@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.15.7
+# Estado real do ShiKopo — 2.15.8
 
 Estrutura atualizada em 26/12/2026.
 
@@ -62,13 +62,13 @@ A [barra superior](../src/ui/window_toggle.luau.inc) usa os ícones locais e as 
 
 O seletor de mouse compartilha a animação e o encaixe de Destinos. A área de 110 × 108 recebe a escolha de M1 ou M2 enquanto a captura de teclado continua ativa.
 
-A aba User exibe Fling logo após Proteção. A lista exclui o jogador local. O servidor valida o remetente, o alvo e o intervalo a cada pedido. O atributo AdminUserId no evento serve apenas para retorno visual ao cliente.
+User → Fling tem um interruptor de contato. O cliente envia apenas ligado ou desligado. O servidor verifica a conta, acompanha os eventos Touched do corpo, valida os personagens, aplica o impulso e limita repetições por jogador. Ao renascer, o servidor troca as conexões para o avatar novo.
 
 A Outline só monta o modelo do avatar enquanto o painel principal está visível e avatarPreviewEnabled está ativo. Fechar o painel libera o modelo e as conexões de renderização sem alterar o ajuste.
 
 A opção espTeamColors usa TeamManager.GetValidTeam e a cor da equipe ativa para Box, nomes, linhas e prévia local. O indicador de vida e o inventário mantêm as cores funcionais. A ausência de equipe válida resulta em branco. A opção começa desligada.
 
-A versão 2.15.7 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.15.8 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -98,7 +98,7 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa uma cópia local compatível e o identificador da viagem. Mantém a opção na chegada e depende do suporte à fila no destino |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.15.7-fling/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.15.8-contato/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
@@ -108,5 +108,5 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.15.7-fling/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.15.8-contato/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

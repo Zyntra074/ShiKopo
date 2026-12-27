@@ -15,6 +15,7 @@ end
 local Players = game:GetService("Players")
 local remote = Instance.new("RemoteEvent")
 remote.Name = "ShiKopoFling"
+remote:SetAttribute("ContactMode",true)
 if not studio then remote:SetAttribute("AdminUserId",adminId) end
 local nextLaunch = {}
 
@@ -29,29 +30,83 @@ local function activeRoot(player)
     end
 end
 
-Players.PlayerRemoving:Connect(function(player)
-    nextLaunch[player] = nil
-end)
+local sessions = {}
+local outwardSpeed,upwardSpeed = 450,220
+local repeatSeconds = 1
 
-remote.OnServerEvent:Connect(function(sender,target)
-    if not authorized(sender) then return end
-    if typeof(target) ~= "Instance" or not target:IsA("Player")
-        or target.Parent ~= Players or target == sender then return end
+local function launch(sender,hit)
+    if not hit.Parent:IsA("Model") then return end
+    local target = Players:GetPlayerFromCharacter(hit.Parent)
+    if not target or target==sender or target.Parent~=Players then return end
     local now = os.clock()
-    if now < (nextLaunch[sender] or 0) or now < (nextLaunch[target] or 0) then return end
-    local source = activeRoot(sender)
-    local root = activeRoot(target)
+    if now < (nextLaunch[target] or 0) then return end
+    local source,root = activeRoot(sender),activeRoot(target)
     if not source or not root then return end
     local mass = root.AssemblyMass
-    if not (mass > 0 and mass < math.huge) then return end
-    local delta = root.Position - source.Position
-    local flat = Vector3.new(delta.X,0,delta.Z)
-    local length = math.sqrt(delta.X * delta.X + delta.Z * delta.Z)
-    if not (length < math.huge) then return end
-    local direction = length > 0.01 and flat / length or Vector3.new(0,0,-1)
-    nextLaunch[sender] = now + 2
-    nextLaunch[target] = now + 2
-    root:ApplyImpulse((direction * 45 + Vector3.new(0,85,0)) * mass)
+    if not (mass>0 and mass<math.huge) then return end
+    local delta = root.Position-source.Position
+    local length = math.sqrt(delta.X*delta.X+delta.Z*delta.Z)
+    if not (length<=16 and math.abs(delta.Y)<=16) then return end
+    local direction = length>0.01 and Vector3.new(delta.X,0,delta.Z)/length or Vector3.new(0,0,-1)
+    nextLaunch[target] = now+repeatSeconds
+    root:ApplyImpulse((direction*outwardSpeed+Vector3.new(0,upwardSpeed,0))*mass)
+end
+
+local function detach(state)
+    for _,connection in pairs(state.parts) do connection:Disconnect() end
+    table.clear(state.parts)
+    state.character=nil
+end
+
+local function disable(player)
+    local state=sessions[player]
+    if not state then return end
+    sessions[player]=nil
+    state.added:Disconnect()
+    state.removing:Disconnect()
+    detach(state)
+end
+
+local function enable(player)
+    if sessions[player] then return end
+    local state={parts={}}
+    sessions[player]=state
+    local function attach(character)
+        if sessions[player]~=state or character~=player.Character then return end
+        detach(state)
+        state.character=character
+        local function watch(part)
+            if state.character~=character or part.Parent~=character or state.parts[part] then return end
+            if not part:IsA("BasePart") or not part.CanTouch then return end
+            state.parts[part]=part.Touched:Connect(function(hit)
+                if state.character~=character or player.Character~=character or part.Parent~=character then return end
+                if hit.Parent and hit.Parent~=character then launch(player,hit) end
+            end)
+        end
+        state.parts.add=character.ChildAdded:Connect(watch)
+        state.parts.remove=character.ChildRemoved:Connect(function(part)
+            if state.character==character and state.parts[part] then
+                state.parts[part]:Disconnect()
+                state.parts[part]=nil
+            end
+        end)
+        for _,part in ipairs(character:GetChildren()) do watch(part) end
+    end
+    state.added=player.CharacterAdded:Connect(attach)
+    state.removing=player.CharacterRemoving:Connect(function(character)
+        if state.character==character then detach(state) end
+    end)
+    if player.Character then attach(player.Character) end
+end
+
+Players.PlayerRemoving:Connect(function(player)
+    disable(player)
+    nextLaunch[player]=nil
+end)
+
+remote.OnServerEvent:Connect(function(sender,enabled)
+    if not authorized(sender) or sender.Parent~=Players or type(enabled)~="boolean" then return end
+    if enabled then enable(sender) else disable(sender) end
 end)
 
 remote.Parent = game:GetService("ReplicatedStorage")
