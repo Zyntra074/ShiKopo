@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.18.3
+
+- As 11 barras mostram um cursor após o último dígito e no campo vazio. O indicador desaparece ao mover o cursor para dentro do número, selecionar texto ou sair da edição.
+
 ## 2.18.2
 
 - Os números das 11 barras podem ser editados no ponto do clique, sem fundo, borda de foco ou seleção automática. A velocidade de voo mantém a posição do cursor ao ocultar o valor com Shift.

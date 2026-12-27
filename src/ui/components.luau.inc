@@ -267,7 +267,21 @@
             render()
             Runtime:Try("interface",callback,current)
         end
+        -- O cursor nativo pode ser recortado na borda direita do TextBox.
+        local endCaret = panel(row,"EndCaret",Themes.Accent)
+        endCaret.Size = UDim2.fromOffset(2,14)
+        endCaret.Position = UDim2.new(1,-9,0,8)
+        endCaret.ZIndex,endCaret.Visible = layer+1,false
+        Style.paint(endCaret,"BackgroundColor3","Accent")
         local original
+        local function syncCaret()
+            local cursor,selection = box.CursorPosition,box.SelectionStart
+            endCaret.Visible = original~=nil and cursor==#box.Text+1
+                and (selection==-1 or selection==cursor)
+        end
+        for _,property in ipairs({"CursorPosition","SelectionStart","Text"}) do
+            Runtime:Connect(box:GetPropertyChangedSignal(property),syncCaret)
+        end
         Runtime:Connect(box.Focused,function()
             activeSlider = nil
             original = display(current):match("^[^/]+")
@@ -276,11 +290,13 @@
                 box.Text = original
                 if caret>0 then box.CursorPosition = math.min(caret,#original+1) end
             end
+            syncCaret()
         end)
         Runtime:Connect(box.FocusLost,function(_,input)
             local raw = box.Text:match("^%s*(.-)%s*$")
             local unchanged = raw==original
             original = nil
+            syncCaret()
             if unchanged or (input and input.KeyCode==Enum.KeyCode.Escape) then render() return end
             local value = tonumber((raw:gsub(",",".")))
             if not value or value~=value or not raw:match("^[+-]?%d*[,%.]?%d*$") then render() return end

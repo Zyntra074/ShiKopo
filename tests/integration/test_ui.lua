@@ -415,6 +415,24 @@ local function runUI(setup)
         UserInputService.WindowFocusReleased:Fire()
         UserInputService.InputChanged:Fire(mouse("MouseMovement",204))
         assert(value()==low,"Arraste continuou sem foco em "..k)
+        local caret=c.Frame.EndCaret
+        assert(not caret.Visible and caret.Position.X.Offset>box.Position.X.Offset+box.Size.X.Offset,k)
+        box.CursorPosition,box.SelectionStart=#box.Text+1,-1
+        box.Focused:Fire()
+        assert(caret.Visible,k)
+        box.CursorPosition=1
+        assert(not caret.Visible,k)
+        box.Text=""
+        assert(caret.Visible,k)
+        box.Text="30"
+        box.CursorPosition=3
+        assert(caret.Visible,k)
+        box.SelectionStart=1
+        assert(not caret.Visible,k)
+        box.SelectionStart=-1
+        assert(caret.Visible,k)
+        box.FocusLost:Fire(false,{KeyCode=Enum.KeyCode.Escape})
+        assert(not caret.Visible and value()==low,k)
         local function typeValue(text,enter,key)
             box.CursorPosition,box.SelectionStart=2,-1
             box.Focused:Fire()
