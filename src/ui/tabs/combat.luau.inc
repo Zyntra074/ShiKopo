@@ -7,24 +7,11 @@ do
 
     local aimLists = AimbotGroup:Lists("Aim")
     local aimbotToggle,assistToggle
-    local function addRadius(sub,key,assist)
-        ConfigManager:Register(key,sub:Slider("Campo de Visão (FOV)",20,500,AimbotCore:GetFOV(assist),function(v)
-            AimbotCore:SetFOV(v,assist)
-        end))
-    end
     aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot",false,AimbotCore:GetTriggerKey(),function(v)
         if v and assistToggle.Get() then assistToggle.Set(false) end
         AimbotCore:SetEnabled(v)
     end,function(key)
         AimbotCore:SetTriggerKey(key)
-    end,function(sub)
-        addRadius(sub,"aimbotFOV",false)
-        ConfigManager:Register("aimbotRandomParts",sub:Toggle("Humanizar (Random Parts)",getgenv().RandomParts or false,function(v)
-            getgenv().RandomParts = v
-        end))
-        ConfigManager:Register("aimbotEasing",sub:Slider("Suavização (Easing)",1,10,math.floor((getgenv().AimbotEasing or 1)*10),function(v)
-            getgenv().AimbotEasing = v/10
-        end))
     end)
     ConfigManager:Register("aimbotEnabled",aimbotToggle)
 
@@ -33,13 +20,18 @@ do
         AimbotCore:SetEnabled(v,true)
     end,function(key)
         AimbotCore:SetTriggerKey(key,true)
-    end,function(sub)
-        addRadius(sub,"aimAssistFOV",true)
-        ConfigManager:Register("aimAssistSmoothness",sub:Slider("Suavidade",1,20,10,function(v)
-            AimbotCore:SetSmoothness(v)
-        end))
     end)
     ConfigManager:Register("aimAssistEnabled",assistToggle)
+
+    ConfigManager:Register("aimbotRandomParts",AimbotGroup:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
+        getgenv().RandomParts = v
+    end))
+    ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)
+        AimbotCore:SetSmoothness(v)
+    end))
+    ConfigManager:Register("aimbotFOV",AimbotGroup:Slider("FOV",20,500,AimbotCore:GetFOV(),function(v)
+        AimbotCore:SetFOV(v)
+    end))
 
     local function GetExPlayersListMain()
         local list = {"Amigos"}

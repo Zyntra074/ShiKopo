@@ -229,6 +229,17 @@ function ConfigManager:Prepare(content)
             values.aimAssistSmoothness = values.aimbotSmoothness
             bindings.aimAssistEnabled = bindings.aimbotEnabled
         end
+        if values.aimSmoothness==nil then
+            if values.aimAssistEnabled==true or values.aimbotFOV==nil then
+                values.aimbotFOV = values.aimAssistFOV or values.aimbotFOV
+            end
+            if values.aimbotEasing~=nil and values.aimAssistEnabled~=true then
+                assert(type(values.aimbotEasing)=="number","Suavização inválida")
+                values.aimSmoothness = math.round(20/math.clamp(values.aimbotEasing,1,10)-1)
+            else
+                values.aimSmoothness = values.aimAssistSmoothness
+            end
+        end
         if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
             values.espNames=values.espNames.Enabled
         end

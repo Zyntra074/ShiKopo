@@ -7,7 +7,7 @@ local AimbotCore = (function()
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
     local assistKey = Enum.UserInputType.MouseButton2
-    local assistFOV, smoothness = 100, 10
+    local smoothness = 3
     local function trigger() return assist and assistKey or aimKey end
     local visibility = setmetatable({}, {__mode="k"})
     local params = RaycastParams.new()
@@ -50,7 +50,7 @@ local AimbotCore = (function()
     end
     local function choosePart(character, camera, center, fov)
         local candidates = {}
-        local random = not assist and getgenv().RandomParts
+        local random = getgenv().RandomParts
         for _, name in ipairs(parts) do
             local part = character:FindFirstChild(name)
             if part and part:IsA("BasePart") and project(part,camera,center,fov) and visible(part, character, camera) then
@@ -97,7 +97,7 @@ local AimbotCore = (function()
         if enabled then ensureCircle() end
         if circle then
             circle.Visible = enabled and camera ~= nil
-            if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV(assist) end
+            if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV() end
         end
     end
     local function release()
@@ -107,7 +107,7 @@ local AimbotCore = (function()
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
-        local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV(assist)
+        local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV()
         local delta
         if currentTarget then
             local character = currentTarget.Character
@@ -128,13 +128,13 @@ local AimbotCore = (function()
             if not valid or target then
                 currentTarget,currentPart = target,part
                 delta = nil
-                if currentTarget and not assist and getgenv().RandomParts then
+                if currentTarget and getgenv().RandomParts then
                     nextSwitch = now+0.15+math.random()*0.25
                 end
             end
         end
         if not currentTarget then return end
-        if now>=nextSwitch and not assist and getgenv().RandomParts then
+        if now>=nextSwitch and getgenv().RandomParts then
             currentPart = choosePart(currentTarget.Character,camera,center,fov)
             nextSwitch = now+0.15+math.random()*0.25
             if not currentPart then currentTarget=nil; return end
@@ -142,8 +142,7 @@ local AimbotCore = (function()
         end
         delta = delta or project(currentPart,camera,center,fov)
         if not delta then return end
-        local smooth = assist and 1/smoothness
-            or math.clamp(tonumber(getgenv().AimbotEasing) or 1,0.01,1)
+        local smooth = assist and 1/smoothness or 2/(smoothness+1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
         camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
@@ -164,14 +163,12 @@ local AimbotCore = (function()
         if self:IsEnabled(asAssist) then release() end
     end
     function Core:GetTriggerKey(asAssist) return asAssist and assistKey or aimKey end
-    function Core:SetFOV(value,asAssist)
-        local radius = math.clamp(tonumber(value) or 100,20,500)
-        if asAssist then assistFOV=radius else getgenv().AimbotFOV=radius end
+    function Core:SetFOV(value)
+        getgenv().AimbotFOV = math.clamp(tonumber(value) or 100,20,500)
         draw(workspace.CurrentCamera)
     end
-    function Core:GetFOV(asAssist)
-        return asAssist and assistFOV or math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500)
-    end
+    function Core:GetFOV() return math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500) end
+    function Core:GetSmoothness() return smoothness end
     function Core:SetSmoothness(value) smoothness=math.clamp(value,1,20) end
     function Core:IgnorePlayer(name) ignoredPlayers[name]=true; nextScan=0 end
     function Core:UnignorePlayer(name) ignoredPlayers[name]=nil; nextScan=0 end

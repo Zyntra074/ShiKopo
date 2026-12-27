@@ -602,7 +602,17 @@ local function runUI(setup)
             gears+=1
         end
     end
-    assert(gears==10,gears)
+    assert(gears==8,gears)
+    do
+        local parent=controls.aimbotEnabled.Frame.Parent
+        local rows=parent:GetChildren()
+        local previous=0
+        for _,key in ipairs({"aimbotEnabled","aimAssistEnabled","aimbotRandomParts","aimSmoothness","aimbotFOV"}) do
+            local index=assert(table.find(rows,controls[key].Frame),key)
+            assert(index>previous,key)
+            previous=index
+        end
+    end
     local serverRow=controls.autoReexecuteReload.Frame
     assert(serverRow.Parent==find(pages[5],"Reconectar").Parent.Parent)
     assert(visible(serverRow.Branch) and serverRow.Branch:FindFirstChildOfClass("Frame").Size.X.Offset==10)
@@ -1366,7 +1376,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==26)
+    assert(#scrollers+#pages==24)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
@@ -1430,7 +1440,7 @@ local function runUI(setup)
     assert(visible(results.Hitbox) and results.Hitbox.Origin.Text=="Combate")
     search.Text="excecao"
     assert(visible(results.AutoShot) and visible(results["Aimbot Principal"]) and not results:FindFirstChild("Hitbox"))
-    search.Text="VISÃO"
+    search.Text="FOV"
     assert(visible(results["Aimbot Principal"]))
     for query,expected in pairs({tp={"TP","User"},aimbot={"Aimbot Principal","Combate"},["aim assist"]={"Aimbot Principal","Combate"},["auto shot"]={"AutoShot","Combate"},
         renascer={"Personagem","Local"},antiafk={"Anti-AFK","Local"},["visual radar"]={"Minimapa (Radar)","Visual"},

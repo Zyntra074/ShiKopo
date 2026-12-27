@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.17.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.18.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -287,7 +287,7 @@ local function Bootstrap()
 -- ==========================================
 if not getgenv().AimbotInput then getgenv().AimbotInput = "RightClick" end
 if not getgenv().AimbotFOV then getgenv().AimbotFOV = 100 end
-if not getgenv().AimbotEasing then getgenv().AimbotEasing = 1 end
+
 if getgenv().KillAuraEnabled == nil then getgenv().KillAuraEnabled = false end -- Kill Aura
 if getgenv().ESPHealth == nil then getgenv().ESPHealth = false end
 if getgenv().ESPEnabled == nil then getgenv().ESPEnabled = false end
@@ -790,7 +790,7 @@ local AimbotCore = (function()
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
     local assistKey = Enum.UserInputType.MouseButton2
-    local assistFOV, smoothness = 100, 10
+    local smoothness = 3
     local function trigger() return assist and assistKey or aimKey end
     local visibility = setmetatable({}, {__mode="k"})
     local params = RaycastParams.new()
@@ -833,7 +833,7 @@ local AimbotCore = (function()
     end
     local function choosePart(character, camera, center, fov)
         local candidates = {}
-        local random = not assist and getgenv().RandomParts
+        local random = getgenv().RandomParts
         for _, name in ipairs(parts) do
             local part = character:FindFirstChild(name)
             if part and part:IsA("BasePart") and project(part,camera,center,fov) and visible(part, character, camera) then
@@ -880,7 +880,7 @@ local AimbotCore = (function()
         if enabled then ensureCircle() end
         if circle then
             circle.Visible = enabled and camera ~= nil
-            if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV(assist) end
+            if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV() end
         end
     end
     local function release()
@@ -890,7 +890,7 @@ local AimbotCore = (function()
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
-        local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV(assist)
+        local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV()
         local delta
         if currentTarget then
             local character = currentTarget.Character
@@ -911,13 +911,13 @@ local AimbotCore = (function()
             if not valid or target then
                 currentTarget,currentPart = target,part
                 delta = nil
-                if currentTarget and not assist and getgenv().RandomParts then
+                if currentTarget and getgenv().RandomParts then
                     nextSwitch = now+0.15+math.random()*0.25
                 end
             end
         end
         if not currentTarget then return end
-        if now>=nextSwitch and not assist and getgenv().RandomParts then
+        if now>=nextSwitch and getgenv().RandomParts then
             currentPart = choosePart(currentTarget.Character,camera,center,fov)
             nextSwitch = now+0.15+math.random()*0.25
             if not currentPart then currentTarget=nil; return end
@@ -925,8 +925,7 @@ local AimbotCore = (function()
         end
         delta = delta or project(currentPart,camera,center,fov)
         if not delta then return end
-        local smooth = assist and 1/smoothness
-            or math.clamp(tonumber(getgenv().AimbotEasing) or 1,0.01,1)
+        local smooth = assist and 1/smoothness or 2/(smoothness+1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
         camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
@@ -947,14 +946,12 @@ local AimbotCore = (function()
         if self:IsEnabled(asAssist) then release() end
     end
     function Core:GetTriggerKey(asAssist) return asAssist and assistKey or aimKey end
-    function Core:SetFOV(value,asAssist)
-        local radius = math.clamp(tonumber(value) or 100,20,500)
-        if asAssist then assistFOV=radius else getgenv().AimbotFOV=radius end
+    function Core:SetFOV(value)
+        getgenv().AimbotFOV = math.clamp(tonumber(value) or 100,20,500)
         draw(workspace.CurrentCamera)
     end
-    function Core:GetFOV(asAssist)
-        return asAssist and assistFOV or math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500)
-    end
+    function Core:GetFOV() return math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500) end
+    function Core:GetSmoothness() return smoothness end
     function Core:SetSmoothness(value) smoothness=math.clamp(value,1,20) end
     function Core:IgnorePlayer(name) ignoredPlayers[name]=true; nextScan=0 end
     function Core:UnignorePlayer(name) ignoredPlayers[name]=nil; nextScan=0 end
@@ -3293,6 +3290,17 @@ function ConfigManager:Prepare(content)
             values.aimAssistFOV = values.aimbotFOV
             values.aimAssistSmoothness = values.aimbotSmoothness
             bindings.aimAssistEnabled = bindings.aimbotEnabled
+        end
+        if values.aimSmoothness==nil then
+            if values.aimAssistEnabled==true or values.aimbotFOV==nil then
+                values.aimbotFOV = values.aimAssistFOV or values.aimbotFOV
+            end
+            if values.aimbotEasing~=nil and values.aimAssistEnabled~=true then
+                assert(type(values.aimbotEasing)=="number","Suavização inválida")
+                values.aimSmoothness = math.round(20/math.clamp(values.aimbotEasing,1,10)-1)
+            else
+                values.aimSmoothness = values.aimAssistSmoothness
+            end
         end
         if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
             values.espNames=values.espNames.Enabled
@@ -8247,24 +8255,11 @@ do
 
     local aimLists = AimbotGroup:Lists("Aim")
     local aimbotToggle,assistToggle
-    local function addRadius(sub,key,assist)
-        ConfigManager:Register(key,sub:Slider("Campo de Visão (FOV)",20,500,AimbotCore:GetFOV(assist),function(v)
-            AimbotCore:SetFOV(v,assist)
-        end))
-    end
     aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot",false,AimbotCore:GetTriggerKey(),function(v)
         if v and assistToggle.Get() then assistToggle.Set(false) end
         AimbotCore:SetEnabled(v)
     end,function(key)
         AimbotCore:SetTriggerKey(key)
-    end,function(sub)
-        addRadius(sub,"aimbotFOV",false)
-        ConfigManager:Register("aimbotRandomParts",sub:Toggle("Humanizar (Random Parts)",getgenv().RandomParts or false,function(v)
-            getgenv().RandomParts = v
-        end))
-        ConfigManager:Register("aimbotEasing",sub:Slider("Suavização (Easing)",1,10,math.floor((getgenv().AimbotEasing or 1)*10),function(v)
-            getgenv().AimbotEasing = v/10
-        end))
     end)
     ConfigManager:Register("aimbotEnabled",aimbotToggle)
 
@@ -8273,13 +8268,18 @@ do
         AimbotCore:SetEnabled(v,true)
     end,function(key)
         AimbotCore:SetTriggerKey(key,true)
-    end,function(sub)
-        addRadius(sub,"aimAssistFOV",true)
-        ConfigManager:Register("aimAssistSmoothness",sub:Slider("Suavidade",1,20,10,function(v)
-            AimbotCore:SetSmoothness(v)
-        end))
     end)
     ConfigManager:Register("aimAssistEnabled",assistToggle)
+
+    ConfigManager:Register("aimbotRandomParts",AimbotGroup:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
+        getgenv().RandomParts = v
+    end))
+    ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)
+        AimbotCore:SetSmoothness(v)
+    end))
+    ConfigManager:Register("aimbotFOV",AimbotGroup:Slider("FOV",20,500,AimbotCore:GetFOV(),function(v)
+        AimbotCore:SetFOV(v)
+    end))
 
     local function GetExPlayersListMain()
         local list = {"Amigos"}

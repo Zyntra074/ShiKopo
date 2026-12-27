@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.18.0
+
+- Random Parts, Suavização e FOV aparecem diretamente abaixo de Aimbot e Aim Assist. Os três ajustes continuam iguais ao trocar de modo. Removidas as duas janelas de configuração de Aim.
+- Perfis antigos usam o FOV e a suavização do modo ativo. Se ambos estiverem desligados, têm preferência os valores do Aimbot. O Easing antigo é convertido para a posição mais próxima da nova escala.
+- A suíte de interface confere a ordem dos controles e a integração testa a migração e a persistência dos valores compartilhados.
+
 ## 2.17.0
 
 - Combate → Aim tem duas linhas com atalhos e FOV independentes. Aimbot e Aim Assist alternam entre si e usam a mesma lista de exceções.

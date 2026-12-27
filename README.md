@@ -1,4 +1,4 @@
-# ShiKopo 2.17.0
+# ShiKopo 2.18.0
 
 ## Interface para desktop
 
@@ -25,7 +25,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.17.0-aim/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.0-aim/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -81,7 +81,7 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 ## Funcionalidades
 
 - Respawn na posição de morte, com cancelamento por personagem e estado.
-- **Combate → Aim** agrupa Aimbot e Aim Assist. Cada linha tem atalho próprio (M2 por padrão), FOV e configurações. Ativar uma desliga a outra. Aimbot mantém Humanizar e Suavização (Easing). Aim Assist usa Suavidade de 1 a 20. Os dois compartilham as exceções do ícone de olho e as marcações da lista.
+- **Combate → Aim** mantém Aimbot e Aim Assist com atalhos independentes (M2 por padrão). Ativar um desliga o outro. Logo abaixo, Random Parts, Suavização e FOV valem para ambos. A suavização vai de 1 a 20 e começa em 3. Valores maiores tornam a resposta mais gradual. As exceções do ícone de olho e as marcações da lista continuam compartilhadas.
 - Expansão de partes R6/R15 com restauração das propriedades.
 - AutoShot e Auto Click com atalhos de teclado ou mouse e liberação de entrada ao desligar.
 - ESP de caixas, nomes, vida, linhas e inventário.
@@ -105,7 +105,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 66 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 64 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Se o principal estiver ilegível ou contiver valores inválidos, o Hub tenta o backup e informa a recuperação. Uma versão desconhecida do arquivo principal bloqueia o carregamento e a gravação. Favoritos inválidos abrem como lista vazia e o arquivo é preservado até a próxima edição. Não há garantia de escrita atômica em APIs de executor.
 
@@ -161,7 +161,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 193 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 194 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 
