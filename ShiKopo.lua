@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.18.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.18.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -545,6 +545,11 @@ local Flight = (function()
 
     function core.speedAt(level)
         return math.round(65 * 2 ^ ((level-50)/25))
+    end
+    function core.levelAt(speed)
+        speed = math.round(math.clamp(speed,core.speedAt(0),core.speedAt(100)))
+        if speed==core.speedAt(0) then return 0 end
+        return 50+25*math.log(speed/65)/math.log(2)
     end
     function core.setLevel(level)
         speed = core.speedAt(level)
@@ -4316,31 +4321,79 @@ function VoidLib:CreateWindow()
         end)
     end
 
-    function Parts.slider(button,fill)
-        button.BackgroundTransparency = 1
-        button.AutoButtonColor = false
-        local rail = panel(button,"Rail",Themes.Track,2)
-        rail.Size = UDim2.new(1,-12,0,4)
-        rail.Position = UDim2.fromOffset(6,10)
-        fill.Name = "Progress"
-        fill.BorderSizePixel = 0
-        fill.Parent = rail
-        local thumb = panel(button,"Thumb",Themes.White,6)
-        thumb.ZIndex = fill.ZIndex+1
-        thumb.Size = UDim2.fromOffset(12,12)
-        local line = edge(thumb,"Accent",1)
-        local function sync()
-            local fraction = fill.Size.X.Scale
-            thumb.Position = UDim2.new(fraction,-12*fraction,0,6)
+    function Parts.slider(row,text,low,high,default,callback,formatValue,fromDisplay)
+        local layer = row.ZIndex+1
+        row.Size = UDim2.new(1,0,0,50)
+        local label = Instance.new("TextLabel")
+        label.Text,label.Size,label.Position = text,UDim2.new(1,-82,0,20),UDim2.fromOffset(10,5)
+        label.BackgroundTransparency,label.ZIndex = 1,layer
+        label.Font,label.TextSize,label.TextXAlignment = Style.Font.Control,Style.Size.Body,Enum.TextXAlignment.Left
+        Style.paint(label,"TextColor3","Text")
+        label.Parent = row
+
+        local box = Instance.new("TextBox")
+        box.Name,box.ClearTextOnFocus,box.MultiLine = "Value",false,false
+        box.Size,box.Position = UDim2.fromOffset(60,24),UDim2.new(1,-70,0,3)
+        box.BackgroundTransparency,box.BorderSizePixel,box.ZIndex = 1,0,layer
+        box.Font,box.TextSize,box.TextXAlignment = Style.Font.Body,Style.Size.Detail,Enum.TextXAlignment.Right
+        box.ClipsDescendants = true
+        Style.paint(box,"TextColor3","Accent")
+        Instance.new("UICorner",box).CornerRadius = UDim.new(0,Style.Radius.Control)
+        Parts.input(box)
+        box.Parent = row
+
+        local button = Instance.new("TextButton")
+        button.Name,button.Text,button.AutoButtonColor = "Track","",false
+        button.Size,button.Position = UDim2.new(1,-20,0,24),UDim2.fromOffset(10,26)
+        button.BackgroundTransparency,button.ZIndex,button.Parent = 1,layer,row
+        local rail = panel(button,"Rail",Themes.Track,3)
+        rail.Size,rail.Position,rail.ZIndex = UDim2.new(1,0,0,6),UDim2.fromOffset(0,9),layer
+        Style.paint(rail,"BackgroundColor3","Track")
+        local outline = edge(rail,"Accent",1)
+        Runtime:Connect(button.MouseEnter,function() outline.Transparency=0.4 end)
+        Runtime:Connect(button.MouseLeave,function() outline.Transparency=1 end)
+        local fill = panel(rail,"Progress",Themes.Accent,3)
+        fill.Size,fill.ZIndex = UDim2.fromScale(1,1),layer+1
+        Style.paint(fill,"BackgroundColor3","Accent")
+        local mask = Instance.new("UIGradient",fill)
+        mask.Name = "Boundary"
+        mask.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.4999,0),
+            NumberSequenceKeypoint.new(0.5001,1),NumberSequenceKeypoint.new(1,1)
+        })
+
+        local current = math.clamp(default,low,high)
+        local display = formatValue or tostring
+        local function render()
+            box.Text = display(current)
+            fill.Visible = current>low
+            mask.Enabled = current<high
+            mask.Offset = Vector2.new((current-low)/(high-low)-0.5,0)
         end
-        Runtime:Connect(fill:GetPropertyChangedSignal("Size"),sync)
-        sync()
-        Runtime:Connect(button.MouseEnter,function()
-            TweenService:Create(line,Style.Motion,{Thickness=2,Transparency=0}):Play()
+        local function set(value)
+            current = math.clamp(value,low,high)
+            render()
+            Runtime:Try("interface",callback,current)
+        end
+        local original
+        Runtime:Connect(box.Focused,function()
+            activeSlider = nil
+            original = display(current):match("^[^/]+")
+            box.Text = original
+            box.CursorPosition,box.SelectionStart = #original+1,1
         end)
-        Runtime:Connect(button.MouseLeave,function()
-            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=1}):Play()
+        Runtime:Connect(box.FocusLost,function(_,input)
+            local raw = box.Text:match("^%s*(.-)%s*$")
+            local unchanged = raw==original
+            original = nil
+            if unchanged or (input and input.KeyCode==Enum.KeyCode.Escape) then render() return end
+            local value = tonumber((raw:gsub(",",".")))
+            if not value or value~=value or not raw:match("^[+-]?%d*[,%.]?%d*$") then render() return end
+            set(fromDisplay and fromDisplay(value) or math.round(math.clamp(value,low,high)))
         end)
+        Parts.drag(button,function(percent) set(math.floor(low+(high-low)*percent)) end)
+        render()
+        return {Frame=row,Get=function() return current end,Set=set}
     end
 
     function Parts.input(box)
@@ -6519,74 +6572,8 @@ THE SOFTWARE.
                     return control
                 end
 
-                function SubGroupObj:Slider(stext, smin, smax, sdefault, scallback, sformatter)
-                    local SSFrame = CreateSubElementFrame()
-                    SSFrame.Size = UDim2.new(1, 0, 0, 50)
-                    
-                    local SSLab = Instance.new("TextLabel")
-                    SSLab.Text = stext
-                    SSLab.Size = UDim2.new(1, -82, 0, 20)
-                    SSLab.Position = UDim2.new(0, 10, 0, 5)
-                    SSLab.BackgroundTransparency = 1
-                    SSLab.Font = Style.Font.Control
-                    SSLab.TextColor3 = Themes.Text
-                    SSLab.TextSize = Style.Size.Body
-                    SSLab.TextXAlignment = Enum.TextXAlignment.Left
-                    SSLab.ZIndex = 83
-                    SSLab.Parent = SSFrame
-
-                    local fmt = sformatter or function(v) return tostring(v) end
-                    local SValLab = Instance.new("TextLabel")
-                    SValLab.Text = fmt(sdefault)
-                    SValLab.Size = UDim2.new(0, 60, 0, 20)
-                    SValLab.Position = UDim2.new(1, -70, 0, 5)
-                    SValLab.BackgroundTransparency = 1
-                    SValLab.Font = Style.Font.Body
-                    SValLab.TextColor3 = Themes.TextDim
-                    SValLab.TextSize = Style.Size.Detail
-                    Style.paint(SValLab,"TextColor3","Accent")
-                    SValLab.TextXAlignment = Enum.TextXAlignment.Right
-                    SValLab.ZIndex = 83
-                    SValLab.Parent = SSFrame
-
-                    local STrack = Instance.new("TextButton")
-                    STrack.Text = ""
-                    STrack.Size = UDim2.new(1, -20, 0, 24)
-                    STrack.Position = UDim2.new(0, 10, 0, 25)
-                    STrack.BackgroundColor3 = Themes.Track
-                    STrack.ZIndex = 83
-                    STrack.Parent = SSFrame
-                    local STrC = Instance.new("UICorner"); STrC.CornerRadius = UDim.new(1, 0); STrC.Parent = STrack
-
-                    local SFill = Instance.new("Frame")
-                    SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
-                    Style.paint(SFill,"BackgroundColor3","Accent")
-                    SFill.ZIndex = 84
-                    Parts.slider(STrack,SFill)
-                    local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
-
-                    local sCurrentVal = sdefault
-                    Parts.drag(STrack,function(percent)
-                        local val = math.floor(smin + (smax - smin) * percent)
-                        sCurrentVal = val
-                        SValLab.Text = fmt(val)
-                        SFill.Size = UDim2.new((val-smin)/(smax-smin), 0, 1, 0)
-                        Runtime:Try("interface", scallback, val)
-                    end)
-
-                    local SSliderObj = {
-                        Frame = SSFrame,
-                        Get = function() return sCurrentVal end,
-                        Set = function(val)
-                            val = math.clamp(val, smin, smax)
-                            sCurrentVal = val
-                            local percent = (val - smin) / (smax - smin)
-                            SValLab.Text = fmt(val)
-                            SFill.Size = UDim2.new(percent, 0, 1, 0)
-                            Runtime:Try("interface", scallback, val)
-                        end
-                    }
-                    return SSliderObj
+                function SubGroupObj:Slider(...)
+                    return Parts.slider(CreateSubElementFrame(),...)
                 end
 
                 function SubGroupObj:Dropdown(stext, soptions, sdefault, scallback)
@@ -6957,71 +6944,8 @@ THE SOFTWARE.
                 return ToggleObj
             end
             
-            function GroupObj:Slider(text, min, max, default, callback, valueFormatter)
-                local SFrame = CreateElementFrame()
-                SFrame.Size = UDim2.new(1, 0, 0, 50)
-                
-                local SLab = Instance.new("TextLabel")
-                SLab.Text = text
-                SLab.Size = UDim2.new(1, -82, 0, 20)
-                SLab.Position = UDim2.new(0, 10, 0, 5)
-                SLab.BackgroundTransparency = 1
-                SLab.Font = Style.Font.Control
-                SLab.TextColor3 = Themes.Text
-                SLab.TextSize = Style.Size.Body
-                SLab.TextXAlignment = Enum.TextXAlignment.Left
-                SLab.Parent = SFrame
-                
-                local formatter = valueFormatter or function(v) return tostring(v) end
-
-                local ValLab = Instance.new("TextLabel")
-                ValLab.Text = formatter(default)
-                ValLab.Size = UDim2.new(0, 60, 0, 20) -- Maintained size increase for dual values
-                ValLab.Position = UDim2.new(1, -70, 0, 5)
-                ValLab.BackgroundTransparency = 1
-                ValLab.Font = Style.Font.Body
-                ValLab.TextColor3 = Themes.TextDim
-                ValLab.TextSize = Style.Size.Detail
-                Style.paint(ValLab,"TextColor3","Accent")
-                ValLab.TextXAlignment = Enum.TextXAlignment.Right
-                ValLab.Parent = SFrame
-                
-                local Track = Instance.new("TextButton")
-                Track.Text = ""
-                Track.Size = UDim2.new(1, -20, 0, 24)
-                Track.Position = UDim2.new(0, 10, 0, 25)
-                Track.BackgroundColor3 = Themes.Track
-                Track.Parent = SFrame
-                local TrC = Instance.new("UICorner"); TrC.CornerRadius = UDim.new(1, 0); TrC.Parent = Track
-                
-                local Fill = Instance.new("Frame")
-                Fill.Size = UDim2.new((default - min)/(max - min), 0, 1, 0)
-                Style.paint(Fill,"BackgroundColor3","Accent")
-                Parts.slider(Track,Fill)
-                local FC = Instance.new("UICorner"); FC.CornerRadius = UDim.new(1, 0); FC.Parent = Fill
-                
-                local currentVal = default
-                Parts.drag(Track,function(percent)
-                    local val = math.floor(min + (max - min) * percent)
-                    currentVal = val
-                    ValLab.Text = formatter(val)
-                    Fill.Size = UDim2.new((val-min)/(max-min), 0, 1, 0)
-                    Runtime:Try("interface", callback, val)
-                end)
-
-                local SliderObj = {
-                    Frame = SFrame,
-                    Get = function() return currentVal end,
-                    Set = function(val)
-                        val = math.clamp(val, min, max)
-                        currentVal = val
-                        local percent = (val - min) / (max - min)
-                        ValLab.Text = formatter(val)
-                        Fill.Size = UDim2.new(percent, 0, 1, 0)
-                        Runtime:Try("interface", callback, val)
-                    end
-                }
-                return SliderObj
+            function GroupObj:Slider(...)
+                return Parts.slider(CreateElementFrame(),...)
             end
 
             function GroupObj:Input(text, defaultVal, minVal, maxVal, callback, unitText)
@@ -8385,7 +8309,7 @@ do
         local level = options:Slider("Velocidade / Shift",0,100,50,Flight.setLevel,function(value)
             local speed = Flight.speedAt(value)
             return speed.."/"..(speed*2)
-        end)
+        end,Flight.levelAt)
         ConfigManager:Register("flightLevel",level)
     end)
     ConfigManager:Register("flightEnabled",flightToggle)
@@ -9088,7 +9012,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
             getgenv().FreeShiftLockOffset = v / 10
         end, function(v)
             return string.format("%.1f", v / 10)
-        end)
+        end, function(value) return math.round(math.clamp(value,0,4)*10) end)
         ConfigManager:Register("freeShiftLockOffset", shoulderOffsetSlider)
 
         local crosshairToggle = sub:Toggle("Mira Central (Crosshair)", FreeShiftLockCore:GetShowCrosshair(), function(v)

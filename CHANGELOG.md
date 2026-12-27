@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.1
+
+- As 11 barras aceitam digitação e arraste, com preenchimento contínuo de 6 px e área de interação de 24 px. Enter ou perda de foco confirma o valor dentro dos limites. Esc e texto inválido restauram o valor anterior.
+- A velocidade normal do voo determina o valor com Shift. O deslocamento de ombro aceita vírgula e ponto decimal.
+
 ## 2.18.0
 
 - Random Parts, Suavização e FOV aparecem diretamente abaixo de Aimbot e Aim Assist. Os três ajustes continuam iguais ao trocar de modo. Removidas as duas janelas de configuração de Aim.

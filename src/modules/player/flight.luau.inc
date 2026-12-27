@@ -10,6 +10,11 @@ local Flight = (function()
     function core.speedAt(level)
         return math.round(65 * 2 ^ ((level-50)/25))
     end
+    function core.levelAt(speed)
+        speed = math.round(math.clamp(speed,core.speedAt(0),core.speedAt(100)))
+        if speed==core.speedAt(0) then return 0 end
+        return 50+25*math.log(speed/65)/math.log(2)
+    end
     function core.setLevel(level)
         speed = core.speedAt(level)
     end

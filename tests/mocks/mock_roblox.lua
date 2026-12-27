@@ -479,6 +479,7 @@ end
 _genv.Color3 = Color3
 _genv.ColorSequenceKeypoint = {new=function(t,c) return {Time=t,Value=c} end}
 _genv.ColorSequence = {new=function(a,b) return {Keypoints=b and {a,b} or a} end}
+_genv.NumberSequenceKeypoint = {new=function(t,v) return {Time=t,Value=v} end}
 _genv.NumberSequence = {new=function(a,b) return {Keypoints={a,b}} end}
 
 -- CFrame

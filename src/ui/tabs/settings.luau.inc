@@ -139,7 +139,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
             getgenv().FreeShiftLockOffset = v / 10
         end, function(v)
             return string.format("%.1f", v / 10)
-        end)
+        end, function(value) return math.round(math.clamp(value,0,4)*10) end)
         ConfigManager:Register("freeShiftLockOffset", shoulderOffsetSlider)
 
         local crosshairToggle = sub:Toggle("Mira Central (Crosshair)", FreeShiftLockCore:GetShowCrosshair(), function(v)

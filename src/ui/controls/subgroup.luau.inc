@@ -587,74 +587,8 @@
                     return control
                 end
 
-                function SubGroupObj:Slider(stext, smin, smax, sdefault, scallback, sformatter)
-                    local SSFrame = CreateSubElementFrame()
-                    SSFrame.Size = UDim2.new(1, 0, 0, 50)
-                    
-                    local SSLab = Instance.new("TextLabel")
-                    SSLab.Text = stext
-                    SSLab.Size = UDim2.new(1, -82, 0, 20)
-                    SSLab.Position = UDim2.new(0, 10, 0, 5)
-                    SSLab.BackgroundTransparency = 1
-                    SSLab.Font = Style.Font.Control
-                    SSLab.TextColor3 = Themes.Text
-                    SSLab.TextSize = Style.Size.Body
-                    SSLab.TextXAlignment = Enum.TextXAlignment.Left
-                    SSLab.ZIndex = 83
-                    SSLab.Parent = SSFrame
-
-                    local fmt = sformatter or function(v) return tostring(v) end
-                    local SValLab = Instance.new("TextLabel")
-                    SValLab.Text = fmt(sdefault)
-                    SValLab.Size = UDim2.new(0, 60, 0, 20)
-                    SValLab.Position = UDim2.new(1, -70, 0, 5)
-                    SValLab.BackgroundTransparency = 1
-                    SValLab.Font = Style.Font.Body
-                    SValLab.TextColor3 = Themes.TextDim
-                    SValLab.TextSize = Style.Size.Detail
-                    Style.paint(SValLab,"TextColor3","Accent")
-                    SValLab.TextXAlignment = Enum.TextXAlignment.Right
-                    SValLab.ZIndex = 83
-                    SValLab.Parent = SSFrame
-
-                    local STrack = Instance.new("TextButton")
-                    STrack.Text = ""
-                    STrack.Size = UDim2.new(1, -20, 0, 24)
-                    STrack.Position = UDim2.new(0, 10, 0, 25)
-                    STrack.BackgroundColor3 = Themes.Track
-                    STrack.ZIndex = 83
-                    STrack.Parent = SSFrame
-                    local STrC = Instance.new("UICorner"); STrC.CornerRadius = UDim.new(1, 0); STrC.Parent = STrack
-
-                    local SFill = Instance.new("Frame")
-                    SFill.Size = UDim2.new((sdefault - smin)/(smax - smin), 0, 1, 0)
-                    Style.paint(SFill,"BackgroundColor3","Accent")
-                    SFill.ZIndex = 84
-                    Parts.slider(STrack,SFill)
-                    local SFC = Instance.new("UICorner"); SFC.CornerRadius = UDim.new(1, 0); SFC.Parent = SFill
-
-                    local sCurrentVal = sdefault
-                    Parts.drag(STrack,function(percent)
-                        local val = math.floor(smin + (smax - smin) * percent)
-                        sCurrentVal = val
-                        SValLab.Text = fmt(val)
-                        SFill.Size = UDim2.new((val-smin)/(smax-smin), 0, 1, 0)
-                        Runtime:Try("interface", scallback, val)
-                    end)
-
-                    local SSliderObj = {
-                        Frame = SSFrame,
-                        Get = function() return sCurrentVal end,
-                        Set = function(val)
-                            val = math.clamp(val, smin, smax)
-                            sCurrentVal = val
-                            local percent = (val - smin) / (smax - smin)
-                            SValLab.Text = fmt(val)
-                            SFill.Size = UDim2.new(percent, 0, 1, 0)
-                            Runtime:Try("interface", scallback, val)
-                        end
-                    }
-                    return SSliderObj
+                function SubGroupObj:Slider(...)
+                    return Parts.slider(CreateSubElementFrame(),...)
                 end
 
                 function SubGroupObj:Dropdown(stext, soptions, sdefault, scallback)

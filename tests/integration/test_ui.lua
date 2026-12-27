@@ -383,36 +383,69 @@ local function runUI(setup)
         table.insert(sliders,bar)
         bar.AbsolutePosition=Vector2.new(30,0)
         bar.AbsoluteSize=Vector2.new(180,24)
-        bar.Rail.AbsolutePosition=Vector2.new(36,10)
-        bar.Rail.AbsoluteSize=Vector2.new(168,4)
-        assert(bar.Thumb.Size.X.Offset==12)
+        bar.Rail.AbsolutePosition=Vector2.new(30,9)
+        bar.Rail.AbsoluteSize=Vector2.new(180,6)
+        local fill=bar.Rail.Progress
+        local box=c.Frame.Value
+        assert(not bar:FindFirstChild("Thumb") and bar.Rail.Size.Y.Offset==6 and box:IsA("TextBox"),k)
         bar.MouseEnter:Fire()
-        assert(bar.Thumb.Outline.Thickness==2)
+        assert(bar.Rail.Outline.Transparency<1)
         bar.MouseLeave:Fire()
-        assert(bar.Thumb.Outline.Thickness==1)
+        assert(bar.Rail.Outline.Transparency==1)
         local before=value()
         bar.InputBegan:Fire({UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(-1,0,0)})
         UserInputService.InputChanged:Fire(mouse("MouseMovement",300))
         assert(value()==before,"Entrada inesperada no slider "..k)
         bar.InputBegan:Fire(mouse("MouseButton1",-1))
         local low=value()
-        assert(bar.Thumb.Position.X.Scale==0 and bar.Thumb.Position.X.Offset==0,k)
+        assert(not fill.Visible,k)
         UserInputService.InputChanged:Fire(mouse("MouseMovement",300))
         local high=value()
-        assert(bar.Thumb.Position.X.Scale==1 and bar.Thumb.Position.X.Offset+bar.Thumb.Size.X.Offset==0,k)
+        assert(fill.Visible and not fill.Boundary.Enabled,k)
         assert(low<high,k)
         UserInputService.InputChanged:Fire(mouse("MouseMovement",120))
         assert(math.abs(value()-(low+high)*0.5)<=1,k)
         UserInputService.InputChanged:Fire(mouse("MouseMovement",91))
         local final=value()
-        assert(math.abs(bar.Thumb.Position.X.Scale-(final-low)/(high-low))<0.0001,k)
+        assert(math.abs(fill.Boundary.Offset.X+0.5-(final-low)/(high-low))<0.0001,k)
         UserInputService.InputEnded:Fire(mouse("MouseButton1",120))
         UserInputService.InputChanged:Fire(mouse("MouseMovement",301))
         assert(value()==final,k)
-        bar.InputBegan:Fire(mouse("MouseButton1",36))
+        bar.InputBegan:Fire(mouse("MouseButton1",30))
         UserInputService.WindowFocusReleased:Fire()
         UserInputService.InputChanged:Fire(mouse("MouseMovement",204))
         assert(value()==low,"Arraste continuou sem foco em "..k)
+        local function typeValue(text,enter,key)
+            box.Focused:Fire()
+            box.Text=text
+            box.FocusLost:Fire(enter,key and {KeyCode=key})
+            assert(math.abs(fill.Boundary.Offset.X+0.5-(value()-low)/(high-low))<0.0001,k)
+        end
+        typeValue("9999999",true)
+        assert(value()==high and fill.Visible and not fill.Boundary.Enabled,k)
+        typeValue("-999",false)
+        assert(value()==low and not fill.Visible,k)
+        if k=="flightLevel" then
+            typeValue("200",true)
+            assert(box.Text=="200/400",box.Text)
+        elseif k=="freeShiftLockOffset" then
+            typeValue("2,3",false)
+            assert(box.Text=="2.3" and value()==23,k)
+        elseif k=="aimbotFOV" then
+            typeValue("81",true)
+            typeValue("200",true)
+            assert(value()==200 and box.Text=="200",k)
+        else
+            typeValue(tostring(low+1),false)
+            assert(value()==low+1,k)
+        end
+        local saved,shown=value(),box.Text
+        for _,text in ipairs({"","abc","1.2.3","NaN"}) do
+            typeValue(text,false)
+            assert(value()==saved and box.Text==shown,k)
+        end
+        typeValue("999",false,Enum.KeyCode.Escape)
+        assert(value()==saved,k)
         c.Set(final)
     end
     local function testControl(c,k)
@@ -506,7 +539,7 @@ local function runUI(setup)
             testDropdown(row,c)
         elseif type(original)=="number" then
             local field=row:FindFirstChildOfClass("TextBox")
-            if field then
+            if field and not row:FindFirstChild("Track") then
                 field.Text="75"
                 field.FocusLost:Fire(true)
                 assert(c.Get()==75,k)
@@ -602,6 +635,7 @@ local function runUI(setup)
             gears+=1
         end
     end
+    assert(#sliders==11,#sliders)
     assert(gears==8,gears)
     do
         local parent=controls.aimbotEnabled.Frame.Parent
@@ -1325,7 +1359,7 @@ local function runUI(setup)
         end
         for _,slider in ipairs(sliders) do
             inside(slider)
-            inside(slider.Thumb)
+            inside(slider.Rail)
             assert(slider.Size.Y.Offset>=24,"Faixa de arraste estreita")
         end
         for _,node in ipairs(expected) do

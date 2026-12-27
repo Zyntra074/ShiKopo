@@ -10,7 +10,7 @@ do
         local level = options:Slider("Velocidade / Shift",0,100,50,Flight.setLevel,function(value)
             local speed = Flight.speedAt(value)
             return speed.."/"..(speed*2)
-        end)
+        end,Flight.levelAt)
         ConfigManager:Register("flightLevel",level)
     end)
     ConfigManager:Register("flightEnabled",flightToggle)

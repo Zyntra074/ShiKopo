@@ -252,71 +252,8 @@
                 return ToggleObj
             end
             
-            function GroupObj:Slider(text, min, max, default, callback, valueFormatter)
-                local SFrame = CreateElementFrame()
-                SFrame.Size = UDim2.new(1, 0, 0, 50)
-                
-                local SLab = Instance.new("TextLabel")
-                SLab.Text = text
-                SLab.Size = UDim2.new(1, -82, 0, 20)
-                SLab.Position = UDim2.new(0, 10, 0, 5)
-                SLab.BackgroundTransparency = 1
-                SLab.Font = Style.Font.Control
-                SLab.TextColor3 = Themes.Text
-                SLab.TextSize = Style.Size.Body
-                SLab.TextXAlignment = Enum.TextXAlignment.Left
-                SLab.Parent = SFrame
-                
-                local formatter = valueFormatter or function(v) return tostring(v) end
-
-                local ValLab = Instance.new("TextLabel")
-                ValLab.Text = formatter(default)
-                ValLab.Size = UDim2.new(0, 60, 0, 20) -- Maintained size increase for dual values
-                ValLab.Position = UDim2.new(1, -70, 0, 5)
-                ValLab.BackgroundTransparency = 1
-                ValLab.Font = Style.Font.Body
-                ValLab.TextColor3 = Themes.TextDim
-                ValLab.TextSize = Style.Size.Detail
-                Style.paint(ValLab,"TextColor3","Accent")
-                ValLab.TextXAlignment = Enum.TextXAlignment.Right
-                ValLab.Parent = SFrame
-                
-                local Track = Instance.new("TextButton")
-                Track.Text = ""
-                Track.Size = UDim2.new(1, -20, 0, 24)
-                Track.Position = UDim2.new(0, 10, 0, 25)
-                Track.BackgroundColor3 = Themes.Track
-                Track.Parent = SFrame
-                local TrC = Instance.new("UICorner"); TrC.CornerRadius = UDim.new(1, 0); TrC.Parent = Track
-                
-                local Fill = Instance.new("Frame")
-                Fill.Size = UDim2.new((default - min)/(max - min), 0, 1, 0)
-                Style.paint(Fill,"BackgroundColor3","Accent")
-                Parts.slider(Track,Fill)
-                local FC = Instance.new("UICorner"); FC.CornerRadius = UDim.new(1, 0); FC.Parent = Fill
-                
-                local currentVal = default
-                Parts.drag(Track,function(percent)
-                    local val = math.floor(min + (max - min) * percent)
-                    currentVal = val
-                    ValLab.Text = formatter(val)
-                    Fill.Size = UDim2.new((val-min)/(max-min), 0, 1, 0)
-                    Runtime:Try("interface", callback, val)
-                end)
-
-                local SliderObj = {
-                    Frame = SFrame,
-                    Get = function() return currentVal end,
-                    Set = function(val)
-                        val = math.clamp(val, min, max)
-                        currentVal = val
-                        local percent = (val - min) / (max - min)
-                        ValLab.Text = formatter(val)
-                        Fill.Size = UDim2.new(percent, 0, 1, 0)
-                        Runtime:Try("interface", callback, val)
-                    end
-                }
-                return SliderObj
+            function GroupObj:Slider(...)
+                return Parts.slider(CreateElementFrame(),...)
             end
 
             function GroupObj:Input(text, defaultVal, minVal, maxVal, callback, unitText)

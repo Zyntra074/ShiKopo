@@ -215,31 +215,79 @@
         end)
     end
 
-    function Parts.slider(button,fill)
-        button.BackgroundTransparency = 1
-        button.AutoButtonColor = false
-        local rail = panel(button,"Rail",Themes.Track,2)
-        rail.Size = UDim2.new(1,-12,0,4)
-        rail.Position = UDim2.fromOffset(6,10)
-        fill.Name = "Progress"
-        fill.BorderSizePixel = 0
-        fill.Parent = rail
-        local thumb = panel(button,"Thumb",Themes.White,6)
-        thumb.ZIndex = fill.ZIndex+1
-        thumb.Size = UDim2.fromOffset(12,12)
-        local line = edge(thumb,"Accent",1)
-        local function sync()
-            local fraction = fill.Size.X.Scale
-            thumb.Position = UDim2.new(fraction,-12*fraction,0,6)
+    function Parts.slider(row,text,low,high,default,callback,formatValue,fromDisplay)
+        local layer = row.ZIndex+1
+        row.Size = UDim2.new(1,0,0,50)
+        local label = Instance.new("TextLabel")
+        label.Text,label.Size,label.Position = text,UDim2.new(1,-82,0,20),UDim2.fromOffset(10,5)
+        label.BackgroundTransparency,label.ZIndex = 1,layer
+        label.Font,label.TextSize,label.TextXAlignment = Style.Font.Control,Style.Size.Body,Enum.TextXAlignment.Left
+        Style.paint(label,"TextColor3","Text")
+        label.Parent = row
+
+        local box = Instance.new("TextBox")
+        box.Name,box.ClearTextOnFocus,box.MultiLine = "Value",false,false
+        box.Size,box.Position = UDim2.fromOffset(60,24),UDim2.new(1,-70,0,3)
+        box.BackgroundTransparency,box.BorderSizePixel,box.ZIndex = 1,0,layer
+        box.Font,box.TextSize,box.TextXAlignment = Style.Font.Body,Style.Size.Detail,Enum.TextXAlignment.Right
+        box.ClipsDescendants = true
+        Style.paint(box,"TextColor3","Accent")
+        Instance.new("UICorner",box).CornerRadius = UDim.new(0,Style.Radius.Control)
+        Parts.input(box)
+        box.Parent = row
+
+        local button = Instance.new("TextButton")
+        button.Name,button.Text,button.AutoButtonColor = "Track","",false
+        button.Size,button.Position = UDim2.new(1,-20,0,24),UDim2.fromOffset(10,26)
+        button.BackgroundTransparency,button.ZIndex,button.Parent = 1,layer,row
+        local rail = panel(button,"Rail",Themes.Track,3)
+        rail.Size,rail.Position,rail.ZIndex = UDim2.new(1,0,0,6),UDim2.fromOffset(0,9),layer
+        Style.paint(rail,"BackgroundColor3","Track")
+        local outline = edge(rail,"Accent",1)
+        Runtime:Connect(button.MouseEnter,function() outline.Transparency=0.4 end)
+        Runtime:Connect(button.MouseLeave,function() outline.Transparency=1 end)
+        local fill = panel(rail,"Progress",Themes.Accent,3)
+        fill.Size,fill.ZIndex = UDim2.fromScale(1,1),layer+1
+        Style.paint(fill,"BackgroundColor3","Accent")
+        local mask = Instance.new("UIGradient",fill)
+        mask.Name = "Boundary"
+        mask.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.4999,0),
+            NumberSequenceKeypoint.new(0.5001,1),NumberSequenceKeypoint.new(1,1)
+        })
+
+        local current = math.clamp(default,low,high)
+        local display = formatValue or tostring
+        local function render()
+            box.Text = display(current)
+            fill.Visible = current>low
+            mask.Enabled = current<high
+            mask.Offset = Vector2.new((current-low)/(high-low)-0.5,0)
         end
-        Runtime:Connect(fill:GetPropertyChangedSignal("Size"),sync)
-        sync()
-        Runtime:Connect(button.MouseEnter,function()
-            TweenService:Create(line,Style.Motion,{Thickness=2,Transparency=0}):Play()
+        local function set(value)
+            current = math.clamp(value,low,high)
+            render()
+            Runtime:Try("interface",callback,current)
+        end
+        local original
+        Runtime:Connect(box.Focused,function()
+            activeSlider = nil
+            original = display(current):match("^[^/]+")
+            box.Text = original
+            box.CursorPosition,box.SelectionStart = #original+1,1
         end)
-        Runtime:Connect(button.MouseLeave,function()
-            TweenService:Create(line,Style.Motion,{Thickness=1,Transparency=1}):Play()
+        Runtime:Connect(box.FocusLost,function(_,input)
+            local raw = box.Text:match("^%s*(.-)%s*$")
+            local unchanged = raw==original
+            original = nil
+            if unchanged or (input and input.KeyCode==Enum.KeyCode.Escape) then render() return end
+            local value = tonumber((raw:gsub(",",".")))
+            if not value or value~=value or not raw:match("^[+-]?%d*[,%.]?%d*$") then render() return end
+            set(fromDisplay and fromDisplay(value) or math.round(math.clamp(value,low,high)))
         end)
+        Parts.drag(button,function(percent) set(math.floor(low+(high-low)*percent)) end)
+        render()
+        return {Frame=row,Get=function() return current end,Set=set}
     end
 
     function Parts.input(box)
