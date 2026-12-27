@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.15.8
+# Infraestrutura de testes — ShiKopo 2.15.9
 
 Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.8: [reports/2.15.8-contato/](../reports/2.15.8-contato/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.9: [reports/2.15.9-user/](../reports/2.15.9-user/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -26,10 +26,6 @@ LUAU_BIN e LUAU_COMPILER permitem usar instalações existentes. Se o compilador
 
 run_all.py grava logs e results.json em .test-results, ou na pasta passada por --output. Ele também verifica a sintaxe Python e confere a distribuição contra src/manifest.txt. Os fragmentos compartilham escopo e são compilados juntos em ShiKopo.lua. Os simuladores ficam em tests/mocks/ e os cenários em tests/integration/.
 
-## Fling na aba User
-
-A interface verifica o interruptor único, ausência do serviço, versão anterior, permissão e desligamento. A etapa fling simula contatos simultâneos, repetição, distância, assento, respawn, remoção e autorização. A simulação mede o impulso solicitado, sem reproduzir a trajetória física no Roblox.
-
 ## Visibilidade da Outline
 
 A integração alterna Menu e Minimizar em seis ciclos. Confere ocultação durante a abertura, descarte do modelo ao fechar, redimensionamento com o painel oculto, preferência preservada, contagem de conexões e reabertura sem duplicação.
@@ -48,8 +44,6 @@ O simulador interpola posição e orientação em CFrame.Lerp. A integração ve
 
 ## Suítes presentes
 
-A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integração. O cenário simula autorização, instalação única do painel, ausência de PlayerGui e saída durante a espera. Não há conexão com servidor publicado.
-
 | Suíte | Casos | Alcance |
 |---|---:|---|
 | run_tests.py | 18 | Tipos, instâncias, serviços e primitivas do mock |
@@ -59,7 +53,7 @@ A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integraç
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
 | test_hub.py + test_cases.lua | 99 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 190 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
+Os 190 casos da tabela são complementados por dois testes de montagem e pela suíte de interface. O verificador nativo compila cinco arquivos Lua/Luau.
 
 ### Interface
 
@@ -85,7 +79,7 @@ O simulador injeta intervalos de renderização e latências conhecidas e confer
 
 A busca global é exercitada nas cinco páginas com nomes alternativos, termos combinados, erros de digitação, uso de controles nos resultados e restauração da página.
 
-A suíte injeta alturas diferentes nos 20 grupos e confere nove resoluções, de 568 × 320 a 1920 × 1080. Também confere a margem direita inicial e a altura constante ao filtrar nas cinco abas. Verifica as cinco páginas pela posição dos grupos e altura da coluna mais longa. As outras 21 áreas de rolagem usam UIListLayout e recebem eventos de crescimento e redução.
+A suíte injeta alturas diferentes nos 19 grupos e confere nove resoluções, de 568 × 320 a 1920 × 1080. Também confere a margem direita inicial e a altura constante ao filtrar nas cinco abas. Verifica as cinco páginas pela posição dos grupos e altura da coluna mais longa. As outras 21 áreas de rolagem usam UIListLayout e recebem eventos de crescimento e redução.
 
 O serviço GuiService simulado recebe áreas livres sintéticas. Os testes conferem o posicionamento da barra em 1919 × 1079, o deslocamento lateral e o retorno para baixo dos botões nativos quando falta espaço. Também conferem a altura das listas vazias e do painel. Nas cinco listas múltiplas, a suíte verifica cor, ordem, reabertura, desmarcação e restauração por código.
 

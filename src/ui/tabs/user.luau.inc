@@ -23,33 +23,6 @@ do
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
 
-    do
-        local fling = User:Group("Fling",2)
-        local remote,toggle
-        local function stop()
-            local previous=remote
-            remote=nil
-            if previous and previous.Parent then previous:FireServer(false) end
-        end
-        toggle=fling:Toggle("Fling por contato",false,function(enabled)
-            if not enabled then stop(); return end
-            local event=game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoFling")
-            if not event or not event:IsA("RemoteEvent") or event:GetAttribute("ContactMode")~=true then
-                toggle.Set(false)
-                Notify("Fling por contato indisponível. Atualize o servidor da experiência.")
-                return
-            end
-            if not studioTest and event:GetAttribute("AdminUserId")~=player.UserId then
-                toggle.Set(false)
-                Notify("Fling disponível apenas para o administrador da experiência.")
-                return
-            end
-            event:FireServer(true)
-            remote=event
-        end)
-        Runtime:AddCleanup(stop)
-    end
-
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
 

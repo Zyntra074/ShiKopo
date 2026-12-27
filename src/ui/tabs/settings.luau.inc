@@ -47,7 +47,7 @@ end)
 if not ok then warn("ShiKopo: "..tostring(err)) end
 ]==]
     local function schedule(request)
-        if flingPanel then return true end
+        if studioTest then return true end
         local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
             or (fluxus and fluxus.queue_on_teleport)
         if type(queue)~="function" then return false,"Fila de teleporte indisponível." end

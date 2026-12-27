@@ -17,8 +17,7 @@ if not player then return end
 
 local playerGui = player:WaitForChild("PlayerGui", 10)
 if not playerGui then return end
-local flingPanel = studioTest or (script and script.Name == "ShiKopoFlingClient")
-local guiRoot = flingPanel and playerGui or game:GetService("CoreGui")
+local guiRoot = studioTest and playerGui or game:GetService("CoreGui")
 
 -- Ciclo de vida e orçamento de trabalho compartilhados (sem dependências remotas).
 local env = getgenv()
@@ -33,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.8", Alive = true, Initializing = true,
+    Version = "2.15.9", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8350,33 +8349,6 @@ do
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
 
-    do
-        local fling = User:Group("Fling",2)
-        local remote,toggle
-        local function stop()
-            local previous=remote
-            remote=nil
-            if previous and previous.Parent then previous:FireServer(false) end
-        end
-        toggle=fling:Toggle("Fling por contato",false,function(enabled)
-            if not enabled then stop(); return end
-            local event=game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoFling")
-            if not event or not event:IsA("RemoteEvent") or event:GetAttribute("ContactMode")~=true then
-                toggle.Set(false)
-                Notify("Fling por contato indisponível. Atualize o servidor da experiência.")
-                return
-            end
-            if not studioTest and event:GetAttribute("AdminUserId")~=player.UserId then
-                toggle.Set(false)
-                Notify("Fling disponível apenas para o administrador da experiência.")
-                return
-            end
-            event:FireServer(true)
-            remote=event
-        end)
-        Runtime:AddCleanup(stop)
-    end
-
     -- >>> SUB-TAB: TP
     local TP = User:Group("TP")
 
@@ -8975,7 +8947,7 @@ end)
 if not ok then warn("ShiKopo: "..tostring(err)) end
 ]==]
     local function schedule(request)
-        if flingPanel then return true end
+        if studioTest then return true end
         local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
             or (fluxus and fluxus.queue_on_teleport)
         if type(queue)~="function" then return false,"Fila de teleporte indisponível." end

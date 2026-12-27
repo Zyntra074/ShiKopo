@@ -17,8 +17,7 @@ if not player then return end
 
 local playerGui = player:WaitForChild("PlayerGui", 10)
 if not playerGui then return end
-local flingPanel = studioTest or (script and script.Name == "ShiKopoFlingClient")
-local guiRoot = flingPanel and playerGui or game:GetService("CoreGui")
+local guiRoot = studioTest and playerGui or game:GetService("CoreGui")
 
 -- Ciclo de vida e orçamento de trabalho compartilhados (sem dependências remotas).
 local env = getgenv()
@@ -33,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.8", Alive = true, Initializing = true,
+    Version = "2.15.9", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,

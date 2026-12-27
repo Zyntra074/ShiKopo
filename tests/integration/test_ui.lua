@@ -180,7 +180,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,4,3,4,6}
+    local groups={3,3,3,4,6}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -218,7 +218,7 @@ local function runUI(setup)
         assert(corner.BottomLeftRadius==corner.TopLeftRadius and corner.BottomRightRadius==corner.TopRightRadius)
         assert(shell.Content.BackgroundTransparency==1 and shell.Content.Position.Y.Offset==6)
     end
-    print("[PASS] Cinco abas e 20 categorias")
+    print("[PASS] Cinco abas e 19 categorias")
     do
         trigger(main,"Combate")
         local a,b,c=pages[1]["Aimbot Principal"].Eye,pages[1].Hitbox.Eye,pages[1].AutoShot.Eye
@@ -730,33 +730,7 @@ local function runUI(setup)
         assert(not CoreGui:FindFirstChild("ClickTPPLScreenOverlay"))
     end
     trigger(main,"User")
-    do
-        local group=pages[2].Fling
-        local buttons=matching(group,wired)
-        assert(#buttons==1 and not group:FindFirstChildOfClass("ScrollingFrame"))
-        local button=buttons[1]
-        click(button)
-        assert(not button.CheckBox.Check.Visible)
-        local remote=Instance.new("RemoteEvent",game:GetService("ReplicatedStorage"))
-        remote.Name="ShiKopoFling"
-        local admin,contact,calls=-1,false,{}
-        function remote:GetAttribute(name)
-            if name=="ContactMode" then return contact end
-            if name=="AdminUserId" then return admin end
-        end
-        function remote:FireServer(value) table.insert(calls,value) end
-        click(button)
-        assert(not button.CheckBox.Check.Visible and #calls==0)
-        contact=true
-        click(button)
-        assert(not button.CheckBox.Check.Visible and #calls==0)
-        admin=Players.LocalPlayer.UserId
-        click(button)
-        assert(button.CheckBox.Check.Visible and calls[1]==true)
-        click(button)
-        assert(not button.CheckBox.Check.Visible and calls[2]==false)
-        print("[PASS] Fling por contato com um único interruptor e sem alvo manual")
-    end
+    assert(controls.antiFlingEnabled.Frame:IsDescendantOf(pages[2]["Proteção"]))
     actions(pages[2])
     trigger(main,"Local")
     trigger(main,"Restaurar cursor")
@@ -1266,10 +1240,6 @@ local function runUI(setup)
             assert(group.Size.X.Scale==(wide and 0.5 or 1),group.Name)
             for k=1,j-1 do distinct(group,pageGroups[i][k]) end
             bottom=math.max(bottom,y+height)
-        end
-        if i==2 then
-            local shield,fling=pages[i]["Proteção"],pages[i].Fling
-            assert(fling.Position.X.Scale==shield.Position.X.Scale and fling.Position.Y.Offset>shield.Position.Y.Offset)
         end
         assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+6,tabs[i])
     end

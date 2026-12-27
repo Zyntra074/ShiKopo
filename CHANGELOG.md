@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.9
+
+- Removidos o grupo Fling e o componente de servidor. Anti-Fling permanece em User → Proteção com a configuração anterior.
+
 ## 2.15.8
 
 - Fling por contato substitui a seleção manual por um interruptor. Atualize o script do servidor junto com o painel.
