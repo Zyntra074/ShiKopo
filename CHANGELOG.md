@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.18.2
+
+- Os números das 11 barras podem ser editados no ponto do clique, sem fundo, borda de foco ou seleção automática. A velocidade de voo mantém a posição do cursor ao ocultar o valor com Shift.
+
 ## 2.18.1
 
 - As 11 barras aceitam digitação e arraste, com preenchimento contínuo de 6 px e área de interação de 24 px. Enter ou perda de foco confirma o valor dentro dos limites. Esc e texto inválido restauram o valor anterior.

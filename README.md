@@ -1,4 +1,4 @@
-# ShiKopo 2.18.1
+# ShiKopo 2.18.2
 
 ## Interface para desktop
 
@@ -22,11 +22,11 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Três pontos** abrem os ajustes de cada controle. Uma caixa preenchida com o centro escuro indica uma opção ativa.
 - **Favoritos** abre o painel de acesso rápido pela barra superior. Clique com o botão direito no nome de um interruptor e use a estrela. O fundo escuro indica a área de clique. O contador mostra os itens disponíveis. Arraste pelo nome para reordenar.
 - **Listas** destacam a seleção ao abrir.
-- **Barras** permitem arrastar ou clicar no número e digitar. Enter ou um clique fora confirma. Esc cancela. O valor fica entre o mínimo e o máximo de cada barra. No voo, edite a velocidade normal. No ombro, use vírgula ou ponto para os décimos.
+- **Barras** permitem arrastar ou clicar entre os dígitos e editar sem selecionar o número inteiro. Enter ou um clique fora confirma. Esc cancela. O valor fica entre o mínimo e o máximo de cada barra. No voo, edite a velocidade normal. No ombro, use vírgula ou ponto para os décimos.
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.1-barras/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.2-edicao/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

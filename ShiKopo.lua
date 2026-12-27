@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.18.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.18.2", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -4338,8 +4338,6 @@ function VoidLib:CreateWindow()
         box.Font,box.TextSize,box.TextXAlignment = Style.Font.Body,Style.Size.Detail,Enum.TextXAlignment.Right
         box.ClipsDescendants = true
         Style.paint(box,"TextColor3","Accent")
-        Instance.new("UICorner",box).CornerRadius = UDim.new(0,Style.Radius.Control)
-        Parts.input(box)
         box.Parent = row
 
         local button = Instance.new("TextButton")
@@ -4379,8 +4377,11 @@ function VoidLib:CreateWindow()
         Runtime:Connect(box.Focused,function()
             activeSlider = nil
             original = display(current):match("^[^/]+")
-            box.Text = original
-            box.CursorPosition,box.SelectionStart = #original+1,1
+            if box.Text~=original then
+                local caret = box.CursorPosition
+                box.Text = original
+                if caret>0 then box.CursorPosition = math.min(caret,#original+1) end
+            end
         end)
         Runtime:Connect(box.FocusLost,function(_,input)
             local raw = box.Text:match("^%s*(.-)%s*$")

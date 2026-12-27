@@ -416,7 +416,10 @@ local function runUI(setup)
         UserInputService.InputChanged:Fire(mouse("MouseMovement",204))
         assert(value()==low,"Arraste continuou sem foco em "..k)
         local function typeValue(text,enter,key)
+            box.CursorPosition,box.SelectionStart=2,-1
             box.Focused:Fire()
+            assert(box.BackgroundTransparency==1 and box.BorderSizePixel==0 and not box:FindFirstChildOfClass("UIStroke"),k)
+            assert(box.CursorPosition==2 and box.SelectionStart==-1 and not box.ClearTextOnFocus,k)
             box.Text=text
             box.FocusLost:Fire(enter,key and {KeyCode=key})
             assert(math.abs(fill.Boundary.Offset.X+0.5-(value()-low)/(high-low))<0.0001,k)
@@ -432,6 +435,16 @@ local function runUI(setup)
             typeValue("2,3",false)
             assert(box.Text=="2.3" and value()==23,k)
         elseif k=="aimbotFOV" then
+            c.Set(130)
+            box.CursorPosition,box.SelectionStart=3,-1
+            box.Focused:Fire()
+            assert(box.Text=="130" and box.CursorPosition==3 and box.SelectionStart==-1)
+            local index=box.CursorPosition
+            box.Text=box.Text:sub(1,index-2)..box.Text:sub(index)
+            assert(box.Text=="10")
+            box.Text=box.Text:sub(1,1).."8"..box.Text:sub(2)
+            box.FocusLost:Fire(true)
+            assert(value()==180 and box.Text=="180")
             typeValue("81",true)
             typeValue("200",true)
             assert(value()==200 and box.Text=="200",k)

@@ -232,8 +232,6 @@
         box.Font,box.TextSize,box.TextXAlignment = Style.Font.Body,Style.Size.Detail,Enum.TextXAlignment.Right
         box.ClipsDescendants = true
         Style.paint(box,"TextColor3","Accent")
-        Instance.new("UICorner",box).CornerRadius = UDim.new(0,Style.Radius.Control)
-        Parts.input(box)
         box.Parent = row
 
         local button = Instance.new("TextButton")
@@ -273,8 +271,11 @@
         Runtime:Connect(box.Focused,function()
             activeSlider = nil
             original = display(current):match("^[^/]+")
-            box.Text = original
-            box.CursorPosition,box.SelectionStart = #original+1,1
+            if box.Text~=original then
+                local caret = box.CursorPosition
+                box.Text = original
+                if caret>0 then box.CursorPosition = math.min(caret,#original+1) end
+            end
         end)
         Runtime:Connect(box.FocusLost,function(_,input)
             local raw = box.Text:match("^%s*(.-)%s*$")
