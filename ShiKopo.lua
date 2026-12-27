@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.6", Alive = true, Initializing = true,
+    Version = "2.15.7", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -8350,36 +8350,61 @@ do
     local protection = User:Group("Proteção",2)
     ConfigManager:Register("antiFlingEnabled",protection:Toggle("Anti-Fling",false,enableAntiFling))
 
-    if flingPanel then
+    do
         local fling = User:Group("Fling",2)
         local prompt = "Selecione um jogador"
         local function names(leaving)
-            local options = {prompt}
+            local options = {}
             for _,other in ipairs(Players:GetPlayers()) do
                 if other ~= player and other ~= leaving then
                     table.insert(options,other.Name)
                 end
             end
+            table.sort(options)
+            table.insert(options,1,prompt)
             return options
         end
         local target
         local picker = fling:Dropdown("Alvo do Fling",names(),prompt,function(name)
-            target = Players:FindFirstChild(name)
+            target = name~=prompt and Players:FindFirstChild(name) or nil
         end)
         Runtime:Connect(Players.PlayerAdded,function() picker:Refresh(names()) end)
         Runtime:Connect(Players.PlayerRemoving,function(other)
             if target == other then picker.Set(prompt) end
             picker:Refresh(names(other))
         end)
+        local nextRequest = 0
         fling:Button("Lançar jogador",function()
-            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoFling")
-            if not target or target.Parent ~= Players then
-                warn("Fling: selecione outro jogador.")
-            elseif not remote or not remote:IsA("RemoteEvent") then
-                warn("Fling: instale Fling.server.luau em ServerScriptService.")
-            else
-                remote:FireServer(target)
+            if not target or target==player or target.Parent~=Players or not target:IsA("Player") then
+                Notify("Fling: selecione outro jogador.")
+                return
             end
+            local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ShiKopoFling")
+            if not remote or not remote:IsA("RemoteEvent") then
+                Notify("Fling indisponível. Esta experiência não tem o servidor do ShiKopo.")
+                return
+            end
+            local admin = remote:GetAttribute("AdminUserId")
+            if not studioTest and admin~=player.UserId and not (admin==nil and flingPanel) then
+                Notify("Fling disponível apenas para o administrador da experiência.")
+                return
+            end
+            local now = os.clock()
+            if now<nextRequest then
+                Notify("Fling: aguarde dois segundos entre lançamentos.")
+                return
+            end
+            for _,participant in ipairs({player,target}) do
+                local character = participant.Character
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                if not humanoid or humanoid.Health<=0 or humanoid.Sit or not root or not root:IsA("BasePart") or root.Anchored then
+                    Notify("Fling: os dois jogadores precisam estar de pé.")
+                    return
+                end
+            end
+            nextRequest = now+2
+            remote:FireServer(target)
         end)
     end
 

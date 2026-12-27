@@ -19,6 +19,7 @@ local function signal()
 end
 game.PlayerRemoving = signal()
 local remote = {OnServerEvent=signal()}
+function remote:SetAttribute(name,value) self[name]=value end
 local Instance = {new=function() return remote end}
 local Vector3 = {new=vector.create}
 local typeof = function(v) return type(v)=="table" and "Instance" or type(v) end
@@ -32,7 +33,7 @@ run()
 assert(not remote.Parent)
 game.CreatorType = "User"
 run()
-assert(remote.Parent == game)
+assert(remote.Parent == game and remote.AdminUserId == 42)
 local hits = 0
 local function player(x)
     local part = {Position=vector.create(x,0,0),AssemblyMass=2,IsA=function() return true end}
@@ -73,6 +74,7 @@ assert(hits == 2 and body.impulse == vector.create(0,170,-90))
 game.CreatorType = "Group"
 override = 11
 run()
+assert(remote.AdminUserId == 11)
 remote.OnServerEvent.fire(a,b)
 assert(hits == 2)
 remote.OnServerEvent.fire(c,b)

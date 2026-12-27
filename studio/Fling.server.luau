@@ -15,6 +15,7 @@ end
 local Players = game:GetService("Players")
 local remote = Instance.new("RemoteEvent")
 remote.Name = "ShiKopoFling"
+if not studio then remote:SetAttribute("AdminUserId",adminId) end
 local nextLaunch = {}
 
 local function activeRoot(player)

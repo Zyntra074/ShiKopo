@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.7
+
+- User mostra Fling abaixo de Proteção com lista de jogadores e botão de lançamento. O painel informa quando falta o serviço ou a permissão da conta. A autorização permanece no servidor.
+
 ## 2.15.6
 
 - Menu e Minimizar ocultam a Outline junto com o painel principal. Reabrir o painel restaura a prévia apenas se a opção continuar marcada.

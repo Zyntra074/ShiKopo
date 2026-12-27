@@ -180,7 +180,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,3,3,4,6}
+    local groups={3,4,3,4,6}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -218,7 +218,7 @@ local function runUI(setup)
         assert(corner.BottomLeftRadius==corner.TopLeftRadius and corner.BottomRightRadius==corner.TopRightRadius)
         assert(shell.Content.BackgroundTransparency==1 and shell.Content.Position.Y.Offset==6)
     end
-    print("[PASS] Cinco abas e 19 categorias")
+    print("[PASS] Cinco abas e 20 categorias")
     do
         trigger(main,"Combate")
         local a,b,c=pages[1]["Aimbot Principal"].Eye,pages[1].Hitbox.Eye,pages[1].AutoShot.Eye
@@ -730,6 +730,54 @@ local function runUI(setup)
         assert(not CoreGui:FindFirstChild("ClickTPPLScreenOverlay"))
     end
     trigger(main,"User")
+    do
+        local group=pages[2].Fling
+        local prompt="Selecione um jogador"
+        local function launch() trigger(group,"Lançar jogador") end
+        local function notice(text)
+            local messages=game:GetService("StarterGui")._notifications
+            assert(messages[#messages].Text:find(text,1,true),messages[#messages].Text)
+        end
+        launch()
+        notice("selecione outro")
+        trigger(group,prompt)
+        local list=matching(group,function(o) return o:IsA("ScrollingFrame") end)[1]
+        for _,item in ipairs(list:GetChildren()) do
+            assert(not item:IsA("TextButton") or label(item)~=Players.LocalPlayer.Name)
+        end
+        trigger(list,prompt)
+        local other=MockRoblox.createMockPlayer("VisitanteFling",7654322)
+        trigger(group,prompt)
+        trigger(list,other.Name)
+        launch()
+        notice("indisponível")
+        local remote=Instance.new("RemoteEvent",game:GetService("ReplicatedStorage"))
+        remote.Name="ShiKopoFling"
+        local admin,calls=-1,0
+        function remote:GetAttribute(name) assert(name=="AdminUserId"); return admin end
+        function remote:FireServer(target) assert(target==other); calls+=1 end
+        launch()
+        notice("administrador")
+        admin=Players.LocalPlayer.UserId
+        other.Character.Humanoid.Sit=true
+        launch()
+        notice("de pé")
+        other.Character.Humanoid.Sit=false
+        launch()
+        launch()
+        assert(calls==1)
+        notice("dois segundos")
+        tickUI(2.1)
+        launch()
+        assert(calls==2)
+        Players.PlayerRemoving:Fire(other)
+        other:Destroy()
+        launch()
+        notice("selecione outro")
+        assert(find(group,prompt) and calls==2)
+        remote:Destroy()
+        print("[PASS] User Fling: seleção, permissão, espera e saída do jogador")
+    end
     actions(pages[2])
     trigger(main,"Local")
     trigger(main,"Restaurar cursor")
@@ -1240,6 +1288,10 @@ local function runUI(setup)
             for k=1,j-1 do distinct(group,pageGroups[i][k]) end
             bottom=math.max(bottom,y+height)
         end
+        if i==2 then
+            local shield,fling=pages[i]["Proteção"],pages[i].Fling
+            assert(fling.Position.X.Scale==shield.Position.X.Scale and fling.Position.Y.Offset>shield.Position.Y.Offset)
+        end
         assert(hasRight==wide and pages[i].CanvasSize.Y.Offset==bottom+6,tabs[i])
     end
     local sizes={{1920,1080},{1366,768},{1024,768},{800,600},{776,600},{775,600},{640,480},{635,431},{568,320}}
@@ -1365,7 +1417,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==26)
+    assert(#scrollers+#pages==27)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")
