@@ -1,4 +1,4 @@
-# ShiKopo 2.18.4
+# ShiKopo 2.18.5
 
 ## Interface para desktop
 
@@ -26,7 +26,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.4-figura/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.5-painel/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -82,7 +82,7 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 ## Funcionalidades
 
 - Respawn na posição de morte, com cancelamento por personagem e estado.
-- **Combate → Aim** mantém Aimbot e Aim Assist com atalhos independentes (M2 por padrão). Ativar um desliga o outro. Suavização e FOV continuam no painel principal. O bonequinho abre uma prévia visual com seis regiões e percentuais ilustrativos. A seleção dura apenas na sessão e não altera a mira. Random Parts fica abaixo da figura e mantém o comportamento anterior. A suavização vai de 1 a 20 e começa em 3. Valores maiores tornam a resposta mais gradual. As exceções do ícone de olho e as marcações da lista continuam compartilhadas.
+- **Combate → Aim** mantém Aimbot e Aim Assist com atalhos independentes (M2 por padrão). Ativar um desliga o outro. Suavização e FOV continuam no painel principal. O bonequinho abre uma aba de 184 px com seis regiões. A aba mostra a quantidade marcada ou, com Random Parts ligado, a porcentagem ilustrativa por região. A seleção dura apenas na sessão e não altera a mira. Random Parts fica abaixo da figura e mantém o comportamento anterior. A suavização vai de 1 a 20 e começa em 3. Valores maiores tornam a resposta mais gradual. As exceções do ícone de olho e as marcações da lista continuam compartilhadas.
 - Expansão de partes R6/R15 com restauração das propriedades.
 - AutoShot e Auto Click com atalhos de teclado ou mouse e liberação de entrada ao desligar.
 - ESP de caixas, nomes, vida, linhas e inventário.

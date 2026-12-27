@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.5
+
+- Painel de partes com o mesmo fundo do HUB, largura de 184 px e figura menor.
+- A legenda mostra a quantidade de partes marcadas. Com Random Parts ligado, mostra a divisão percentual ilustrativa. A seleção permanece visual.
+
 ## 2.18.4
 
 - O ícone de figura no grupo Aim abre uma prévia lateral com seis regiões e cores do tema. Os percentuais ilustram a divisão em partes iguais e não representam o comportamento da mira.

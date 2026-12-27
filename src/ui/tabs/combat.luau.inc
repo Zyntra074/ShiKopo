@@ -24,9 +24,10 @@ do
     ConfigManager:Register("aimAssistEnabled",assistToggle)
 
     local preview = AimbotGroup:Lists("Partes do corpo",true)
-    preview:FigurePreview()
+    local updateSummary = preview:FigurePreview(getgenv().RandomParts or false)
     ConfigManager:Register("aimbotRandomParts",preview:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
         getgenv().RandomParts = v
+        updateSummary(v)
     end))
     ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)
         AimbotCore:SetSmoothness(v)

@@ -602,14 +602,29 @@ local function runUI(setup)
             assert(visible(sheet) and controls.aimbotRandomParts.Frame:IsDescendantOf(sheet))
             local figure=sheet:FindFirstChild("Silhouette",true)
             local parts=matching(figure,wired)
-            assert(#parts==6 and figure.Summary.Text:find("16,67%%"))
+            assert(gui.Drawer.Size.X.Offset==184 and gui.Drawer.Size.Y.Offset<=275)
+            assert(sheet.BackgroundColor3==main.BackgroundColor3 and sheet.Content["Partes do corpo"].BackgroundTransparency==1)
+            local random=controls.aimbotRandomParts
+            local before=random.Get()
+            random.Set(false)
+            assert(#parts==6 and figure.Summary.Text:find("6 partes marcadas"))
+            random.Set(true)
+            assert(figure.Summary.Text:find("16,67%%"))
             for index,part in ipairs(parts) do
                 click(part)
                 if index==2 then assert(figure.Summary.Text:find("25%%")) end
-                if index==4 then assert(figure.Summary.Text:find("50%%")) end
+                if index==4 then
+                    assert(figure.Summary.Text:find("50%%"))
+                    random.Set(false)
+                    assert(figure.Summary.Text:find("2 partes marcadas"))
+                end
+                if index==5 then assert(figure.Summary.Text:find("1 parte marcada")) end
             end
             assert(figure.Summary.Text:find("Nenhuma"))
+            random.Set(true)
+            assert(figure.Summary.Text:find("Nenhuma"))
             for _,part in ipairs(parts) do click(part) end
+            random.Set(before)
             exercise(sheet)
             click(icon)
             tickUI(0.2)

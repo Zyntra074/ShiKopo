@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.18.4", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.18.5", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -5269,7 +5269,8 @@ THE SOFTWARE.
 
         function Drawer.attach(owner,title,body,figure)
             -- UICorner belongs to the sliding shell. Keep scrolling inside its rim.
-            local shell = panel(mask,(figure and "Figure_" or "Lists_")..owner.Name,Themes.Sidebar,0)
+            local shell = panel(mask,(figure and "Figure_" or "Lists_")..owner.Name,figure and Themes.Background or Themes.Sidebar,0)
+            if figure then body.BackgroundTransparency=1 end
             shell.Visible = false
             shell.Size = UDim2.new(1,0,1,0)
             local scroll = Instance.new("ScrollingFrame")
@@ -5300,7 +5301,7 @@ THE SOFTWARE.
             end
             Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
             align()
-            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,lids=figure and figureIcon(eye) or drawEye(eye)}
+            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,width=figure and 184 or nil,lids=figure and figureIcon(eye) or drawEye(eye)}
             paint(item)
             Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
                 if current==item then layout() end
@@ -5904,28 +5905,34 @@ THE SOFTWARE.
                 return EFrame
             end
 
-            function GroupObj:FigurePreview()
+            function GroupObj:FigurePreview(random)
                 local row = CreateElementFrame()
                 row.Name = "Silhouette"
-                row.Size = UDim2.new(1,0,0,264)
+                row.Size = UDim2.new(1,0,0,200)
                 local summary = Instance.new("TextLabel")
                 summary.Name = "Summary"
-                summary.Size = UDim2.new(1,0,0,40)
-                summary.Position = UDim2.fromOffset(0,224)
+                summary.Size = UDim2.new(1,0,0,34)
+                summary.Position = UDim2.fromOffset(0,166)
                 summary.Font,summary.TextSize = Style.Font.Body,12
                 summary.BackgroundTransparency = 1
                 Style.paint(summary,"TextColor3","TextDim")
                 summary.Parent = row
                 local count = 6
                 local function refresh()
-                    local suffix = count==0 and "Nenhuma parte"
-                        or string.format("%.2f%% por parte",100/count):gsub("%.00%%","%%"):gsub("%.",",")
-                    summary.Text = "Prévia visual · "..suffix.."\nNão altera a mira"
+                    local status
+                    if count==0 then
+                        status = "Nenhuma parte marcada"
+                    elseif random then
+                        status = string.format("%.2f%% por parte",100/count):gsub("%.00%%","%%"):gsub("%.",",")
+                    else
+                        status = count==1 and "1 parte marcada" or count.." partes marcadas"
+                    end
+                    summary.Text = status.."\nNão altera a mira"
                 end
                 for _,rect in ipairs({
-                    {"Cabeça",-19,8,38,38},{"Torso",-34,52,68,84},
-                    {"Braço direito",-66,52,26,62},{"Braço esquerdo",40,52,26,62},
-                    {"Perna direita",-34,142,31,74},{"Perna esquerda",3,142,31,74}
+                    {"Cabeça",-14,4,28,28},{"Torso",-26,37,52,64},
+                    {"Braço direito",-52,37,21,49},{"Braço esquerdo",31,37,21,49},
+                    {"Perna direita",-26,106,24,55},{"Perna esquerda",2,106,24,55}
                 }) do
                     local part = Instance.new("TextButton")
                     part.Name,part.Text = rect[1],""
@@ -5953,6 +5960,10 @@ THE SOFTWARE.
                     part.Parent = row
                 end
                 refresh()
+                return function(enabled)
+                    random = enabled
+                    refresh()
+                end
             end
 
             -- Criador de Hubs Secundários (Sub-Windows/Modais Arrastáveis com Engrenagem)
@@ -8275,9 +8286,10 @@ do
     ConfigManager:Register("aimAssistEnabled",assistToggle)
 
     local preview = AimbotGroup:Lists("Partes do corpo",true)
-    preview:FigurePreview()
+    local updateSummary = preview:FigurePreview(getgenv().RandomParts or false)
     ConfigManager:Register("aimbotRandomParts",preview:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
         getgenv().RandomParts = v
+        updateSummary(v)
     end))
     ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)
         AimbotCore:SetSmoothness(v)

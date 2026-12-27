@@ -232,7 +232,8 @@ THE SOFTWARE.
 
         function Drawer.attach(owner,title,body,figure)
             -- UICorner belongs to the sliding shell. Keep scrolling inside its rim.
-            local shell = panel(mask,(figure and "Figure_" or "Lists_")..owner.Name,Themes.Sidebar,0)
+            local shell = panel(mask,(figure and "Figure_" or "Lists_")..owner.Name,figure and Themes.Background or Themes.Sidebar,0)
+            if figure then body.BackgroundTransparency=1 end
             shell.Visible = false
             shell.Size = UDim2.new(1,0,1,0)
             local scroll = Instance.new("ScrollingFrame")
@@ -263,7 +264,7 @@ THE SOFTWARE.
             end
             Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
             align()
-            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,lids=figure and figureIcon(eye) or drawEye(eye)}
+            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,width=figure and 184 or nil,lids=figure and figureIcon(eye) or drawEye(eye)}
             paint(item)
             Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
                 if current==item then layout() end
