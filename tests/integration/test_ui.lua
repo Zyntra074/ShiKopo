@@ -21,6 +21,7 @@ local function runUI(setup)
             local obj=new(kind,...)
             if kind=="Sound" then
                 MockRoblox.music=obj
+                obj.IsLoaded=true
                 function obj:Play()
                     if not MockRoblox.started then assert(not game:GetService("CoreGui"):FindFirstChild("ShiKopoGui")) end
                     MockRoblox.started=true
@@ -145,18 +146,26 @@ local function runUI(setup)
         tickUI(1/60)
     end
     assert(not gui:FindFirstChild("Loading") and bar.Visible)
-    local previous=MockRoblox.music.Volume
-    assert(previous==0.30 and r.Jobs.MusicFade)
-    for frame=1,210 do
+    local audio=assert(MockRoblox.music)
+    assert(audio.IsPlaying and not audio.Looped and audio.Volume==0.30 and r.Jobs.MusicFade)
+    local previous=audio.Volume
+    for frame=1,90 do
         tickUI(1/60)
-        local level=MockRoblox.music.Volume
-        assert(level<previous and level>=0.10)
-        if frame==105 then assert(math.abs(level-0.20)<0.00001) end
-        previous=level
+        assert(audio.Volume<previous and audio.Volume>0)
+        previous=audio.Volume
     end
-    assert(not r.Jobs.MusicFade)
-    assert(MockRoblox.music.Volume==0.10)
-    print("[PASS] Volume de 10% a 30% em 1,5 s e retorno a 10% em 3,5 s")
+    audio.TimePosition=16.5
+    tickUI(1/60)
+    local exitVolume=audio.Volume
+    assert(not r.Jobs.MusicFade and exitVolume>0)
+    audio.TimePosition=17.75
+    tickUI(1/60)
+    assert(math.abs(audio.Volume-exitVolume/2)<0.00001)
+    audio.TimePosition=19
+    tickUI(1/60)
+    assert(audio.stopped and not audio.IsPlaying and not audio.Parent and audio.Volume==0)
+    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade)
+    print("[PASS] Abertura de 13 a 19 s com redução final e descarte")
     print("[PASS] Abertura automática, cinco etapas, progresso crescente e logo no cabeçalho")
     assert(main.Visible and not gui:FindFirstChild("WelcomeOverlay"))
     assert(not main:FindFirstChild("GroupCount"))
@@ -993,18 +1002,6 @@ local function runUI(setup)
         click(bar.Players)
         print("[PASS] Jogadores, arraste, marcações e restauração da câmera")
     end
-    local audio=assert(MockRoblox.music)
-    assert(audio.IsPlaying and not audio.Looped and audio.Volume==0.10 and audio.TimePosition==13)
-    audio.TimePosition=16.5
-    tickUI(0.1)
-    audio.TimePosition=17.75
-    tickUI(0.1)
-    assert(math.abs(audio.Volume-0.05)<0.00001)
-    audio.TimePosition=19
-    tickUI(0.1)
-    assert(audio.stopped and not audio.IsPlaying and not audio.Parent and audio.Volume==0)
-    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade)
-    print("[PASS] Abertura de 13 a 19 s sem player manual")
     print("[PASS] Barra compacta, quatro rótulos e três áreas livres no topo")
     click(bar.Menu)
     assert(not visible(main) and visible(bar))

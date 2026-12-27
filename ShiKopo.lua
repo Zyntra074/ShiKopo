@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.2", Alive = true, Initializing = true,
+    Version = "2.15.3", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -334,8 +334,9 @@ do
         local sound = self.sound
         self.sound,self.exitLevel = nil,nil
         self.volume = 0
+        if not sound then return end
         sound.Volume = 0
-        sound:Stop()
+        if sound.IsPlaying then sound:Stop() end
         Runtime:Release(sound)
     end
 
@@ -350,7 +351,7 @@ do
 
     function Music:start()
         if self.sound or not Runtime.Alive then return end
-        Runtime:SetJob("MusicWaitVolume",false)
+        local opened = os.clock()
         local sound = Runtime:Own(Instance.new("Sound"))
         local started = pcall(function()
             sound.Name = "ShiKopoMusic"
@@ -358,17 +359,33 @@ do
             sound.Volume = self.volume/100
             sound.SoundId = self.soundId
             sound.Parent = game:GetService("SoundService")
-            sound.TimePosition = self.startSeconds
-            sound:Play()
         end)
         if not started then
             Runtime:Release(sound)
             return
         end
         self.sound = sound
-        -- Use the track clock so buffering does not consume the outro.
-        Runtime:SetJob("MusicExit",true,RunService.Heartbeat,0,function()
-            local position = sound.TimePosition
+        local playing = false
+        local function update()
+            local elapsed = os.clock()-opened
+            if elapsed>=self.stopSeconds-self.startSeconds then
+                self:stop()
+                return
+            end
+            if not playing then
+                if elapsed>=self.introDuration then
+                    self:stop()
+                    return
+                end
+                if not sound.IsLoaded then return end
+                local ok = pcall(function()
+                    sound.TimePosition = self.startSeconds+elapsed
+                    sound:Play()
+                end)
+                if not ok then self:stop(); return end
+                playing = true
+            end
+            local position = math.max(sound.TimePosition,self.startSeconds+elapsed)
             if position>=self.stopSeconds then
                 self:stop()
                 return
@@ -381,16 +398,9 @@ do
             local remaining = (self.stopSeconds-position)/(self.stopSeconds-self.fadeSeconds)
             self.volume = self.exitLevel*smooth(remaining)
             sound.Volume = self.volume/100
-        end)
-        Runtime:Delay(15,function()
-            if self.sound==sound and not sound.IsLoaded then
-                Runtime:SetJob("MusicExit",false)
-                Runtime:SetJob("MusicFade",false)
-                self.exitLevel = nil
-                self.sound = nil
-                Runtime:Release(sound)
-            end
-        end)
+        end
+        Runtime:SetJob("MusicExit",true,RunService.Heartbeat,0,update)
+        update()
     end
 
     function Music:fadeTo(target,duration)
@@ -415,17 +425,6 @@ do
     if not Music:muted() then
         Music:start()
         if Music.sound then Music:fadeTo(30,Music.introDuration) end
-    else
-        -- Keep the six-second clip intact while the user adjusts the game volume.
-        local elapsed = 0
-        Runtime:SetJob("MusicWaitVolume",true,RunService.Heartbeat,0.25,function(dt)
-            elapsed += dt
-            if elapsed>=15 then
-                Runtime:SetJob("MusicWaitVolume",false)
-            elseif not Music:muted() then
-                Music:start()
-            end
-        end)
     end
 end
 -- [0] MOUSE UNLOCKER CORE (Aggressive Modal Fix)
@@ -3985,11 +3984,7 @@ function VoidLib:CreateWindow()
             Main.Visible = true
             desk.bar.Visible = true
             Music:fadeTo(10,3.5)
-            if Runtime.Jobs.MusicWaitVolume then
-                Notify("Roblox no mudo. Aumente o volume do jogo para ouvir a abertura.")
-            else
-                Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
-            end
+            Notify("ShiKopo " .. Runtime.Version .. " pronto. Use Menu na barra superior.")
         end)
     end
 

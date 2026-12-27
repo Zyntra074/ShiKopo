@@ -1152,7 +1152,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.3" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
@@ -1170,12 +1170,15 @@ test("ShiKopo aparece no menu, carregamento e notificações",function()
     for _,notice in ipairs(notices) do assert(notice.Title=="ShiKopo") end
 end)
 
-test("Abertura aguarda o volume do Roblox sem alterar a preferência do jogador",function()
-    local settings={MasterVolume=0}
+local function introAudio(volume,loaded)
+    local settings={MasterVolume=volume}
     local saved=_G.UserSettings
-    _G.UserSettings=function() return {GetService=function() return settings end} end
-    local plays=0
-    local function audio()
+    local audio={plays=0}
+    _G.UserSettings=function()
+        if volume==nil then error("Acesso restrito") end
+        return {GetService=function() return settings end}
+    end
+    local r=setup({BeforeBoot=function()
         local service=Instance.new("Folder")
         local getService=game.GetService
         function game:GetService(name)
@@ -1186,31 +1189,58 @@ test("Abertura aguarda o volume do Roblox sem alterar a preferência do jogador"
         Instance.new=function(kind,...)
             local obj=new(kind,...)
             if kind=="Sound" then
+                audio.sound=obj
+                obj.IsLoaded=loaded
                 function obj:Play()
-                    plays+=1
-                    assert(self.TimePosition==13 and self.Volume==0.1)
-                    self.IsPlaying,self.IsLoaded=true,true
+                    audio.plays+=1
+                    audio.start=self.TimePosition
+                    self.IsPlaying=true
                 end
+                function obj:Stop() self.IsPlaying=false end
             end
             return obj
         end
-    end
-    local r=setup({BeforeBoot=audio})
-    MockRoblox.advance(2)
-    assert(r.Gui.Main.Visible and not r.Gui:FindFirstChild("MusicPlayer"))
-    assert(r.Jobs.MusicWaitVolume and settings.MasterVolume==0 and plays==0)
-    settings.MasterVolume=0.4
-    MockRoblox.advance(1)
-    assert(plays==1 and not r.Jobs.MusicWaitVolume and r.Jobs.MusicExit)
-    assert(settings.MasterVolume==0.4)
-    settings.MasterVolume=0
-    r=setup({BeforeBoot=audio})
-    MockRoblox.advance(16)
-    assert(not r.Jobs.MusicWaitVolume and plays==1)
-    settings.MasterVolume=0.3
-    MockRoblox.advance(1)
-    assert(plays==1)
+    end})
     _G.UserSettings=saved
+    return r,audio,settings
+end
+test("Volume zero não agenda vinheta ao tirar o mudo",function()
+    local r,audio,settings=introAudio(0,true)
+    assert(settings.MasterVolume==0 and not audio.sound and not r.Jobs.MusicWaitVolume)
+    settings.MasterVolume=0.4
+    MockRoblox.advance(16)
+    assert(r.Gui.Main.Visible and not r.Jobs.MusicExit and not r.Jobs.MusicFade)
+    assert(settings.MasterVolume==0.4 and audio.plays==0 and r.FailureSerial==0)
+    for _,notice in ipairs(game:GetService("StarterGui")._notifications) do
+        assert(not notice.Text:find("Aumente o volume"))
+    end
+end)
+test("Vinheta termina em seis segundos mesmo com relógio da faixa parado",function()
+    local r,audio,settings=introAudio(0.5,true)
+    assert(audio.plays==1 and audio.start==13)
+    settings.MasterVolume=0
+    MockRoblox.advance(6.1)
+    settings.MasterVolume=1
+    MockRoblox.advance(1)
+    assert(audio.plays==1 and not audio.sound.Parent and not audio.sound.IsPlaying)
+    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade and r.FailureSerial==0)
+end)
+test("Vinheta ignora carregamento concluído depois da abertura",function()
+    local r,audio=introAudio(0.5,false)
+    MockRoblox.advance(1.6)
+    audio.sound.IsLoaded=true
+    MockRoblox.advance(2)
+    assert(r.Gui.Main.Visible and not audio.sound.Parent and audio.plays==0)
+    assert(not r.Jobs.MusicExit and not r.Jobs.MusicFade and r.FailureSerial==0)
+end)
+test("Carregamento curto acompanha a abertura com MasterVolume restrito",function()
+    local r,audio=introAudio(nil,false)
+    MockRoblox.advance(0.5)
+    audio.sound.IsLoaded=true
+    MockRoblox.advance(0.1)
+    assert(audio.plays==1 and audio.start>=13.5 and audio.start<13.55)
+    MockRoblox.advance(6)
+    assert(not audio.sound.Parent and audio.plays==1 and r.FailureSerial==0)
 end)
 
 test("Importa configuração e favoritos antigos preservando os originais",function()

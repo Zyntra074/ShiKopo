@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.3
+
+- A vinheta pertence apenas à abertura. Aumentar o volume do Roblox não dispara a música. Removidos o aviso para tirar o mudo e a espera de 15 segundos.
+- Carregamento curto acompanha o tempo da abertura. A reprodução expira em seis segundos mesmo que a faixa trave.
+
 ## 2.15.2
 
 - O Aimbot interrompe comandos para personagens mortos, substituídos ou fora do FOV no primeiro quadro em que detecta a mudança.

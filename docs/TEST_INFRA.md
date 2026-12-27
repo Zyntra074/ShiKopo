@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.15.2
+# Infraestrutura de testes — ShiKopo 2.15.3
 
 Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.2: [reports/2.15.2-camera/](../reports/2.15.2-camera/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.3: [reports/2.15.3-abertura/](../reports/2.15.3-abertura/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -41,9 +41,9 @@ A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integraç
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 91 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 94 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 182 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
+Os 185 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
 
 ### Interface
 
@@ -51,7 +51,7 @@ Os 182 casos da tabela são complementados por dois testes de montagem e pelas s
 
 A suíte confere a troca de extensões durante a animação, a altura das listas, o arraste, o encaixe nas bordas e a remoção de atalhos após salvar e carregar. A simulação não reproduz a prioridade do menu nativo do Roblox sobre Esc.
 
-O teste de áudio simula o volume geral zerado, a volta do volume dentro do prazo e o início manual depois da espera de 15 segundos.
+A integração simula início no mudo, aumento posterior do volume, acesso restrito a MasterVolume, carregamento curto e tardio e relógio da faixa parado.
 
 O teste de inicialização cobre -2147483648, zero, 480, 144, 240, leitura ausente, primeiro clique e saída do jogador.
 
@@ -81,7 +81,7 @@ O simulador define GuiButton.Selected como booleano. A suíte verifica o marcado
 
 A abertura é verificada a 60 Hz e 30 Hz simulados. Os testes cobrem a sequência das abas, o avanço até 100%, a abertura automática e o cancelamento ao encerrar durante a animação. Os tweens são aplicados instantaneamente no simulador.
 
-O simulador verifica o SoundId, o título da faixa, o início em 13 segundos e a saída entre 16,5 e 19 segundos com Stop e reinício manual, a subida de 10% a 30% em 1,5 s e o retorno a 10% em 3,5 s, pausa, retomada e descarte. A integração também cobre a indisponibilidade do SoundService. O simulador não reproduz áudio real.
+O teste da interface verifica SoundId, início em 13 segundos, subida de 10% a 30%, redução após a abertura do painel, saída final a partir de 16,5 segundos e descarte aos 19 segundos. O simulador não reproduz áudio real.
 
 ## Integração
 

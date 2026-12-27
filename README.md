@@ -1,4 +1,4 @@
-# ShiKopo 2.15.2
+# ShiKopo 2.15.3
 
 ## User → Fling na experiência publicada
 
@@ -32,7 +32,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.2-camera/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.3-abertura/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -46,7 +46,7 @@ A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `S
 
 ## Som de abertura
 
-O trecho de abertura toca uma vez, dos 13 aos 19 segundos da faixa Roblox 126967842691483. O volume sobe de 10% para 30% em 1,5 s e volta a 10% em 3,5 s ao abrir o painel. Aos 16,5 s da faixa, começa a redução final até o silêncio. Se o jogo estiver no mudo, o Hub espera até 15 segundos sem alterar o volume do Roblox.
+A vinheta usa o trecho de 13 a 19 segundos da faixa Roblox 126967842691483. O volume do Sound sobe de 10% a 30% em 1,5 s e começa a diminuir quando o painel aparece. A saída final começa aos 16,5 s da faixa. A vinheta respeita o volume geral do Roblox. Se o Hub detectar volume zero na inicialização, pula a vinheta. Aumentar o volume não inicia uma nova reprodução. Se a faixa não estiver pronta em 1,5 s, a abertura segue sem som.
 
 ## Usar a versão corrigida
 
@@ -164,7 +164,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 182 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 185 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 
