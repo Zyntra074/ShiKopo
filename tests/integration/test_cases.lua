@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==67)
+    assert(count(r.ConfigManager.Controls)==68)
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -84,6 +84,15 @@ test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn"
     MockRoblox.advance(0.1)
     assert(overlay.Box.Visible and overlay.Box:FindFirstChildOfClass("UIStroke").Color:ToHex()=="F08040")
     assert(overlay.NameTag.TextColor3:ToHex()=="ABCDEF" and overlay.Tracer.BackgroundColor3:ToHex()=="123456")
+    local previewTeam=Instance.new("Team",game:GetService("Teams"))
+    previewTeam.TeamColor=BrickColor.new("Bright blue")
+    user.Neutral=false
+    user.Team=previewTeam
+    set(r,"espTeamColors",true)
+    MockRoblox.advance(0.1)
+    assert(overlay.Box:FindFirstChildOfClass("UIStroke").Color==previewTeam.TeamColor.Color)
+    assert(overlay.NameTag.TextColor3==previewTeam.TeamColor.Color and overlay.Tracer.BackgroundColor3==previewTeam.TeamColor.Color)
+    set(r,"espTeamColors",false)
     local function checkBox()
         local box=overlay.Box
         assert(math.abs(box.Size.X.Offset-box.Size.Y.Offset*0.6)<=0.50001,"Outline aspect ratio")
@@ -546,6 +555,52 @@ test("ESP aloca apenas cinco desenhos sem inventário",function()
     assert(not box.Visible and tag.Visible and line.Visible)
     r.Modules.ESPCore:SetEnabled(false)
     assert(not r.Jobs.ESP)
+end)
+test("ESP segue TeamColor, troca de time, mudança de cor e neutralidade",function()
+    local r=setup()
+    local p=MockRoblox.createMockPlayer("Azul",1001,"Policia","Bright blue",Vector3.new(0,3,-30))
+    p.Neutral=false
+    assert(not r.ConfigManager.Controls.espTeamColors.Get())
+    for _,key in ipairs({"espBox","espNames","espTracers","espTeamColors","espEnabled"}) do set(r,key,true) end
+    local function check(offset,color)
+        MockRoblox.advance(0.1)
+        for _,index in ipairs({1,2,5}) do
+            local drawing=Drawing._activeObjects[index+offset]
+            assert(drawing.Visible and drawing.Color:ToHex()==color:ToHex(),index)
+        end
+    end
+    check(0,p.Team.TeamColor.Color)
+    local q=MockRoblox.createMockPlayer("Vermelho",1002,"Criminosos","Bright red",Vector3.new(2,3,-30))
+    q.Neutral=false
+    check(5,q.Team.TeamColor.Color)
+    check(0,p.Team.TeamColor.Color)
+    p.Team=q.Team
+    check(0,q.Team.TeamColor.Color)
+    q.Team.TeamColor=BrickColor.new(Color3.fromRGB(255,128,0))
+    check(0,q.Team.TeamColor.Color)
+    check(5,q.Team.TeamColor.Color)
+    p.Neutral=true
+    check(0,Color3.new(1,1,1))
+    q.Team.Parent=nil
+    check(5,Color3.new(1,1,1))
+    assert(r.FailureSerial==0)
+end)
+test("Cor do time preserva cores fixas e RGB ao salvar e carregar",function()
+    local r=setup()
+    local c=r.ConfigManager.Controls
+    set(r,"espBoxColor","112233")
+    set(r,"espNamesRGB",true)
+    assert(r.Jobs.PaletteRGB)
+    set(r,"espTeamColors",true)
+    assert(not r.Jobs.PaletteRGB and c.espNamesRGB.Get())
+    assert(r.ConfigManager:Save())
+    set(r,"espTeamColors",false)
+    set(r,"espBoxColor","ABCDEF")
+    set(r,"espNamesRGB",false)
+    assert(r.ConfigManager:Load())
+    assert(c.espTeamColors.Get() and not r.Jobs.PaletteRGB and c.espNamesRGB.Get())
+    set(r,"espTeamColors",false)
+    assert(r.Jobs.PaletteRGB and getgenv().ESPBoxColor:ToHex()=="112233")
 end)
 test("ESP cria inventário somente sob demanda",function()
     local r=setup()
@@ -1152,7 +1207,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.3" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.4" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

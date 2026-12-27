@@ -265,13 +265,46 @@
                         if enabled then animate() else control.paint(Color3.fromHex(control.Get())) end
                         sync(control)
                     end
-                    return {sync=sync,cycle=cycle,open=function(control)
+                    return {sync=sync,cycle=cycle,close=close,open=function(control)
+                        if control.locked then return end
                         if active==control then close() return end
                         active,h=control,0
                         sync(control)
                         panel.Visible=true
                         place()
                     end}
+                end
+
+                function SubGroupObj:ColorLock(toggle,colors)
+                    local hint=Instance.new("TextLabel")
+                    hint.Name="TeamColorHint"
+                    hint.Position=UDim2.fromOffset(6,2)
+                    hint.Size=UDim2.new(1,-44,0,36)
+                    hint.ZIndex=96
+                    hint.BorderSizePixel=0
+                    hint.Font,hint.TextSize=Style.Font.Control,12
+                    hint.TextWrapped=true
+                    hint.Visible=false
+                    Style.paint(hint,"TextColor3","Text")
+                    Style.paint(hint,"BackgroundColor3","Sidebar")
+                    hint.Parent=Header
+                    local function hide() hint.Visible=false end
+                    local function show()
+                        hint.Text=toggle.Get() and "Cores manuais e RGB bloqueados. Desative Cor do time para editar."
+                            or "Usa as cores dos times e bloqueia a edição manual e o RGB."
+                        hint.Visible=true
+                    end
+                    Runtime:Connect(toggle.Frame.MouseEnter,show)
+                    Runtime:Connect(toggle.Frame.MouseLeave,hide)
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),hide)
+                    for _,color in ipairs(colors) do
+                        Runtime:Connect(color.Frame.MouseEnter,function() if toggle.Get() then show() end end)
+                        Runtime:Connect(color.Frame.MouseLeave,hide)
+                    end
+                    return function(value)
+                        for _,color in ipairs(colors) do color.lock(value) end
+                        if hint.Visible then show() end
+                    end
                 end
 
                 function SubGroupObj:Color(toggle,callback)
@@ -293,8 +326,17 @@
                     local fixed,enabled = "FFFFFF",false
                     control.RGB = {Frame=chip,Get=function() return enabled end,Set=function(value)
                         enabled=value==true
-                        picker.cycle(control,enabled)
+                        picker.cycle(control,enabled and not control.locked)
                     end}
+                    function control.lock(value)
+                        control.locked=value
+                        if value then picker.close() end
+                        chip.BackgroundTransparency=value and 0.8 or 0
+                        chip.Text=value and "×" or ""
+                        chip.TextSize=16
+                        chip.TextColor3=Themes.Text
+                        picker.cycle(control,enabled and not value)
+                    end
                     function control.Get() return fixed end
                     function control.Validate(value)
                         return type(value)=="string" and value:match("^%s*#?%x%x%x%x%x%x%s*$")~=nil

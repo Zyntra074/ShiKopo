@@ -9,6 +9,12 @@ local ESPCore = (function()
     local LocalPlayer = Players.LocalPlayer
     local ESPCore = {}
     local isEnabled = false
+    local neutral = Color3.new(1,1,1)
+    function ESPCore.TeamColor(target)
+        if not getgenv().ESPTeamColors then return nil end
+        local team = TeamManager.GetValidTeam(target)
+        return team and team.TeamColor and team.TeamColor.Color or neutral
+    end
 
     local drawingPool = {Boxes = {}, NameTags = {}, HealthBars = {}, Tracers = {}}
     local playerDrawings = {}
@@ -132,9 +138,10 @@ local ESPCore = (function()
                             local boxWidth = boxHeight * 0.6
                             local boxPos = Vector2.new(rootPos.X - boxWidth/2, headPos.Y)
                             local env = getgenv()
+                            local teamColor = ESPCore.TeamColor(player)
                             drawings.Box.Visible = env.ESPBox==true
                             if drawings.Box.Visible then
-                                drawings.Box.Color = env.ESPBoxColor
+                                drawings.Box.Color = teamColor or env.ESPBoxColor
                                 drawings.Box.Size = Vector2.new(boxWidth, boxHeight)
                                 drawings.Box.Position = boxPos
                             end
@@ -143,7 +150,7 @@ local ESPCore = (function()
                                 drawings.NameTag.Visible = true
                                 drawings.NameTag.Text = player.Name
                                 drawings.NameTag.Size = nameFontSize
-                                drawings.NameTag.Color = env.ESPNamesColor
+                                drawings.NameTag.Color = teamColor or env.ESPNamesColor
                                 drawings.NameTag.Position = Vector2.new(rootPos.X, headPos.Y - (nameFontSize + 3))
                             else
                                 drawings.NameTag.Visible = false
@@ -257,7 +264,7 @@ local ESPCore = (function()
 
                             if getgenv().ESPTracers then
                                 drawings.Tracer.Visible = true
-                                drawings.Tracer.Color = env.ESPTracersColor
+                                drawings.Tracer.Color = teamColor or env.ESPTracersColor
                                 drawings.Tracer.From = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y) -- Bottom Center
                                 drawings.Tracer.To = Vector2.new(rootPos.X, rootPos.Y) -- To RootPart
                             else

@@ -116,13 +116,14 @@
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            stroke.Color = env.ESPBoxColor
+            local teamColor = ESPCore.TeamColor(player)
+            stroke.Color = teamColor or env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)
             tag.Visible = env.ESPNames==true
             if tag.Visible then
                 tag.TextSize = fontSize
-                tag.TextColor3 = env.ESPNamesColor
+                tag.TextColor3 = teamColor or env.ESPNamesColor
                 tag.Size = UDim2.fromOffset(156,tag.TextSize+3)
                 tag.Position = UDim2.fromOffset(2,math.max(0,top-tag.TextSize-5))
             end
@@ -137,7 +138,7 @@
             tracer.Visible = env.ESPTracers==true
             if tracer.Visible then
                 local dx,dy = rootX-80,rootY-220
-                tracer.BackgroundColor3 = env.ESPTracersColor
+                tracer.BackgroundColor3 = teamColor or env.ESPTracersColor
                 tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
                 tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)
                 tracer.Rotation = math.deg(math.atan2(dy,dx))

@@ -14,11 +14,18 @@ do
         sub:SetTitle("ESP")
         sub:SetWidth(320)
         local env = getgenv()
+        local colors,lockColors = {},nil
+        local teamColors = sub:Toggle("Cor do time",env.ESPTeamColors==true,function(value)
+            env.ESPTeamColors=value
+            lockColors(value)
+        end)
+        ConfigManager:Register("espTeamColors",teamColors)
         local function coloredToggle(label,key,field)
             local toggle = sub:Toggle(label,env[field]==true,function(v) env[field]=v end)
             ConfigManager:Register(key,toggle)
             local colorKey = field.."Color"
             local color = sub:Color(toggle,function(value) env[colorKey]=value end)
+            table.insert(colors,color)
             ConfigManager:Register(key.."Color",color)
             ConfigManager:Register(key.."RGB",color.RGB)
         end
@@ -31,6 +38,9 @@ do
         ConfigManager:Register("espHealth", espHealthToggle)
 
         coloredToggle("Linhas (Tracers)","espTracers","ESPTracers")
+
+        lockColors=sub:ColorLock(teamColors,colors)
+        lockColors(teamColors.Get())
 
         local espInventoryToggle = sub:Toggle("Mostrar Inventário (Barra)", (getgenv().ESPInventory or false), function(v)
             getgenv().ESPInventory = v

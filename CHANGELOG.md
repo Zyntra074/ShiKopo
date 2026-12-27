@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.4
+
+- Adicionada a opção Cor do time nas configurações do ESP. Box, nomes, linhas e prévia seguem a equipe atual.
+- A paleta manual e o RGB ficam bloqueados com aviso ao passar o mouse. Desligar a opção restaura as escolhas anteriores.
+
 ## 2.15.3
 
 - A vinheta pertence apenas à abertura. Aumentar o volume do Roblox não dispara a música. Removidos o aviso para tirar o mudo e a espera de 15 segundos.

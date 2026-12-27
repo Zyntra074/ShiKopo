@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.3", Alive = true, Initializing = true,
+    Version = "2.15.4", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -1439,6 +1439,12 @@ local ESPCore = (function()
     local LocalPlayer = Players.LocalPlayer
     local ESPCore = {}
     local isEnabled = false
+    local neutral = Color3.new(1,1,1)
+    function ESPCore.TeamColor(target)
+        if not getgenv().ESPTeamColors then return nil end
+        local team = TeamManager.GetValidTeam(target)
+        return team and team.TeamColor and team.TeamColor.Color or neutral
+    end
 
     local drawingPool = {Boxes = {}, NameTags = {}, HealthBars = {}, Tracers = {}}
     local playerDrawings = {}
@@ -1562,9 +1568,10 @@ local ESPCore = (function()
                             local boxWidth = boxHeight * 0.6
                             local boxPos = Vector2.new(rootPos.X - boxWidth/2, headPos.Y)
                             local env = getgenv()
+                            local teamColor = ESPCore.TeamColor(player)
                             drawings.Box.Visible = env.ESPBox==true
                             if drawings.Box.Visible then
-                                drawings.Box.Color = env.ESPBoxColor
+                                drawings.Box.Color = teamColor or env.ESPBoxColor
                                 drawings.Box.Size = Vector2.new(boxWidth, boxHeight)
                                 drawings.Box.Position = boxPos
                             end
@@ -1573,7 +1580,7 @@ local ESPCore = (function()
                                 drawings.NameTag.Visible = true
                                 drawings.NameTag.Text = player.Name
                                 drawings.NameTag.Size = nameFontSize
-                                drawings.NameTag.Color = env.ESPNamesColor
+                                drawings.NameTag.Color = teamColor or env.ESPNamesColor
                                 drawings.NameTag.Position = Vector2.new(rootPos.X, headPos.Y - (nameFontSize + 3))
                             else
                                 drawings.NameTag.Visible = false
@@ -1687,7 +1694,7 @@ local ESPCore = (function()
 
                             if getgenv().ESPTracers then
                                 drawings.Tracer.Visible = true
-                                drawings.Tracer.Color = env.ESPTracersColor
+                                drawings.Tracer.Color = teamColor or env.ESPTracersColor
                                 drawings.Tracer.From = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y) -- Bottom Center
                                 drawings.Tracer.To = Vector2.new(rootPos.X, rootPos.Y) -- To RootPart
                             else
@@ -6112,13 +6119,46 @@ THE SOFTWARE.
                         if enabled then animate() else control.paint(Color3.fromHex(control.Get())) end
                         sync(control)
                     end
-                    return {sync=sync,cycle=cycle,open=function(control)
+                    return {sync=sync,cycle=cycle,close=close,open=function(control)
+                        if control.locked then return end
                         if active==control then close() return end
                         active,h=control,0
                         sync(control)
                         panel.Visible=true
                         place()
                     end}
+                end
+
+                function SubGroupObj:ColorLock(toggle,colors)
+                    local hint=Instance.new("TextLabel")
+                    hint.Name="TeamColorHint"
+                    hint.Position=UDim2.fromOffset(6,2)
+                    hint.Size=UDim2.new(1,-44,0,36)
+                    hint.ZIndex=96
+                    hint.BorderSizePixel=0
+                    hint.Font,hint.TextSize=Style.Font.Control,12
+                    hint.TextWrapped=true
+                    hint.Visible=false
+                    Style.paint(hint,"TextColor3","Text")
+                    Style.paint(hint,"BackgroundColor3","Sidebar")
+                    hint.Parent=Header
+                    local function hide() hint.Visible=false end
+                    local function show()
+                        hint.Text=toggle.Get() and "Cores manuais e RGB bloqueados. Desative Cor do time para editar."
+                            or "Usa as cores dos times e bloqueia a edição manual e o RGB."
+                        hint.Visible=true
+                    end
+                    Runtime:Connect(toggle.Frame.MouseEnter,show)
+                    Runtime:Connect(toggle.Frame.MouseLeave,hide)
+                    Runtime:Connect(SubWindowFrame:GetPropertyChangedSignal("Visible"),hide)
+                    for _,color in ipairs(colors) do
+                        Runtime:Connect(color.Frame.MouseEnter,function() if toggle.Get() then show() end end)
+                        Runtime:Connect(color.Frame.MouseLeave,hide)
+                    end
+                    return function(value)
+                        for _,color in ipairs(colors) do color.lock(value) end
+                        if hint.Visible then show() end
+                    end
                 end
 
                 function SubGroupObj:Color(toggle,callback)
@@ -6140,8 +6180,17 @@ THE SOFTWARE.
                     local fixed,enabled = "FFFFFF",false
                     control.RGB = {Frame=chip,Get=function() return enabled end,Set=function(value)
                         enabled=value==true
-                        picker.cycle(control,enabled)
+                        picker.cycle(control,enabled and not control.locked)
                     end}
+                    function control.lock(value)
+                        control.locked=value
+                        if value then picker.close() end
+                        chip.BackgroundTransparency=value and 0.8 or 0
+                        chip.Text=value and "×" or ""
+                        chip.TextSize=16
+                        chip.TextColor3=Themes.Text
+                        picker.cycle(control,enabled and not value)
+                    end
                     function control.Get() return fixed end
                     function control.Validate(value)
                         return type(value)=="string" and value:match("^%s*#?%x%x%x%x%x%x%s*$")~=nil
@@ -7334,13 +7383,14 @@ THE SOFTWARE.
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            stroke.Color = env.ESPBoxColor
+            local teamColor = ESPCore.TeamColor(player)
+            stroke.Color = teamColor or env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)
             tag.Visible = env.ESPNames==true
             if tag.Visible then
                 tag.TextSize = fontSize
-                tag.TextColor3 = env.ESPNamesColor
+                tag.TextColor3 = teamColor or env.ESPNamesColor
                 tag.Size = UDim2.fromOffset(156,tag.TextSize+3)
                 tag.Position = UDim2.fromOffset(2,math.max(0,top-tag.TextSize-5))
             end
@@ -7355,7 +7405,7 @@ THE SOFTWARE.
             tracer.Visible = env.ESPTracers==true
             if tracer.Visible then
                 local dx,dy = rootX-80,rootY-220
-                tracer.BackgroundColor3 = env.ESPTracersColor
+                tracer.BackgroundColor3 = teamColor or env.ESPTracersColor
                 tracer.Position = UDim2.fromOffset(80+dx/2,220+dy/2)
                 tracer.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.5)
                 tracer.Rotation = math.deg(math.atan2(dy,dx))
@@ -8638,11 +8688,18 @@ do
         sub:SetTitle("ESP")
         sub:SetWidth(320)
         local env = getgenv()
+        local colors,lockColors = {},nil
+        local teamColors = sub:Toggle("Cor do time",env.ESPTeamColors==true,function(value)
+            env.ESPTeamColors=value
+            lockColors(value)
+        end)
+        ConfigManager:Register("espTeamColors",teamColors)
         local function coloredToggle(label,key,field)
             local toggle = sub:Toggle(label,env[field]==true,function(v) env[field]=v end)
             ConfigManager:Register(key,toggle)
             local colorKey = field.."Color"
             local color = sub:Color(toggle,function(value) env[colorKey]=value end)
+            table.insert(colors,color)
             ConfigManager:Register(key.."Color",color)
             ConfigManager:Register(key.."RGB",color.RGB)
         end
@@ -8655,6 +8712,9 @@ do
         ConfigManager:Register("espHealth", espHealthToggle)
 
         coloredToggle("Linhas (Tracers)","espTracers","ESPTracers")
+
+        lockColors=sub:ColorLock(teamColors,colors)
+        lockColors(teamColors.Get())
 
         local espInventoryToggle = sub:Toggle("Mostrar Inventário (Barra)", (getgenv().ESPInventory or false), function(v)
             getgenv().ESPInventory = v

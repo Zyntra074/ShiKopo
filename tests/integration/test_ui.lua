@@ -571,7 +571,30 @@ local function runUI(setup)
                 assert(visible(picker) and picker.Hex.Text=="#FFFFFF")
                 click(controls.espBoxColor.Frame)
                 assert(picker.Hex.Text=="#0077CC")
+                local row=controls.espTeamColors.Frame
+                local switch=find(row,"")
+                local hint=sub.Header.TeamColorHint
+                row.MouseEnter:Fire()
+                assert(visible(hint) and hint.Text:find("RGB"))
+                click(switch)
+                assert(not visible(picker) and hint.Text:find("bloqueados"))
+                row.MouseLeave:Fire()
+                assert(not hint.Visible)
+                for _,key in ipairs({"espBoxColor","espNamesColor","espTracersColor"}) do
+                    local chip=controls[key].Frame
+                    chip.MouseEnter:Fire()
+                    assert(visible(hint))
+                    click(chip)
+                    assert(not visible(picker))
+                    chip.MouseLeave:Fire()
+                end
+                picker.Hex.Text="#000000"
+                picker.Hex.FocusLost:Fire(true)
+                click(switch)
+                click(controls.espBoxColor.Frame)
+                assert(visible(picker) and picker.Hex.Text=="#0077CC" and not hint.Visible)
                 controls.espBoxColor.Set("FFFFFF")
+                print("[PASS] Cor do time bloqueia as três paletas, explica o bloqueio e restaura a cor")
             end
             trigger(sub,"X")
             tickUI()
