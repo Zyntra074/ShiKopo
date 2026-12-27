@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.5", Alive = true, Initializing = true,
+    Version = "2.15.6", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -7572,7 +7572,7 @@ THE SOFTWARE.
         -- Find the nearest unobstructed rectangle. While dragging, the pointer
         -- must cross the far edge of a blocker before the preview can pass it.
         local function layout()
-            if not dirty then return end
+            if not dirty or not active or not Main.Visible then return end
             dirty = false
             local w,h = viewport()
             local origin = ScreenGui.AbsolutePosition
@@ -7697,7 +7697,9 @@ THE SOFTWARE.
             if input.UserInputType==Enum.UserInputType.MouseButton1 then release() end
         end)
         Runtime:Connect(UIS.WindowFocusReleased,release)
-        function Window:PreviewAvatar(enabled)
+        local requested = false
+        local function syncPreview()
+            local enabled = requested and Main.Visible
             if active==enabled then return end
             active=enabled
             release()
@@ -7716,6 +7718,11 @@ THE SOFTWARE.
             table.insert(watches,Runtime:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"),invalidate))
             layout()
             renderOrbit()
+        end
+        Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),syncPreview)
+        function Window:PreviewAvatar(enabled)
+            requested = enabled==true
+            syncPreview()
         end
     end
     function desk.mountPlayers(bar,tool)

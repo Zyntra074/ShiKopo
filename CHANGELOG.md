@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.6
+
+- Menu e Minimizar ocultam a Outline junto com o painel principal. Reabrir o painel restaura a prévia apenas se a opção continuar marcada.
+
 ## 2.15.5
 
 - Reconectar mantém Autoexecutar script na chegada, aceita a cópia local na pasta ShiKopo ou na raiz e informa quando a reabertura está indisponível.

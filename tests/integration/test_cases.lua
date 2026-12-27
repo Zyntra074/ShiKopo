@@ -19,9 +19,8 @@ test("Inicializa cinco abas e todos os contratos",function()
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
-test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn",function()
-    local bounds=Vector3.new(4,6,2)
-    local r=setup({BeforeBoot=function()
+local function setupOutline(getBounds)
+    return setup({BeforeBoot=function()
         local new=Instance.new
         Instance.new=function(kind,...)
             local obj=new(kind,...)
@@ -29,12 +28,46 @@ test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn"
                 function obj:PivotTo(cf) self.pivot=cf end
                 function obj:GetBoundingBox()
                     assert(self.PrimaryPart and self.pivot)
-                    return CFrame.new(0,0,0),bounds
+                    return CFrame.new(0,0,0),getBounds and getBounds() or Vector3.new(4,6,2)
                 end
             end
             return obj
         end
     end})
+end
+test("Outline acompanha Menu e Minimizar sem perder preferência ou acumular modelos",function()
+    local r=setupOutline()
+    local gui=r.Gui
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    local main,card=gui.Main,gui.AvatarPreview
+    local scene=card.Outline.Avatar.Scene
+    local option=r.ConfigManager.Controls.avatarPreviewEnabled
+    set(r,"avatarPreviewEnabled",true)
+    assert(not main.Visible and not card.Visible,"Outline durante carregamento")
+    MockRoblox.advance(2)
+    assert(main.Visible and card.Visible and #scene:GetChildren()==1)
+    local connections=r:GetDiagnostics().Connections
+    for i=1,6 do
+        local button=i%2==1 and main.Minimize or gui.TopBar.Menu
+        button.MouseButton1Click:Fire()
+        assert(not main.Visible and not card.Visible and option.Get(),"Outline após fechar")
+        gui.AbsoluteSize=Vector2.new(1280+i,720)
+        MockRoblox.advance(0.3)
+        assert(not card.Visible and #scene:GetChildren()==0)
+        gui.TopBar.Menu.MouseButton1Click:Fire()
+        MockRoblox.advance(0.3)
+        assert(main.Visible and card.Visible and #scene:GetChildren()==1)
+        assert(r:GetDiagnostics().Connections<=connections)
+    end
+    r.ToggleMenu()
+    set(r,"avatarPreviewEnabled",false)
+    r.ToggleMenu()
+    MockRoblox.advance(0.3)
+    assert(main.Visible and not card.Visible and #scene:GetChildren()==0 and r.FailureSerial==0)
+end)
+test("Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn",function()
+    local bounds=Vector3.new(4,6,2)
+    local r=setupOutline(function() return bounds end)
     local gui=r.Gui
     gui.AbsoluteSize=Vector2.new(1280,720)
     MockRoblox.advance(2)
@@ -1276,7 +1309,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.5" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.6" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do
