@@ -10,6 +10,11 @@ def generate(source: Path, ui: bool = False) -> str:
     code=source.read_text(encoding="utf-8")
     suite="test_ui.lua" if ui else "test_cases.lua"
     cases=(ROOT/"tests/integration"/suite).read_text(encoding="utf-8")
+    delimiter="===="
+    while "]"+delimiter+"]" in code:
+        delimiter+="="
+    if not ui:
+        cases="local bundledSource=["+delimiter+"["+code+"]"+delimiter+"]\n"+cases
     return (
         'local _G=getfenv(0)\n_G.warn=function(...) end\n'
         'local function createMock()\n'+mock+'\nend\n'

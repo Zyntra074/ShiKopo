@@ -1,4 +1,4 @@
-# ShiKopo 2.15.4
+# ShiKopo 2.15.5
 
 ## User → Fling na experiência publicada
 
@@ -33,17 +33,17 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.4-cores/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.5-reconexao/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
-O arquivo principal agora é **[ShiKopo.lua](ShiKopo.lua)**, anteriormente chamado RespawnHUD.lua. Atualize referências e links que ainda apontem para o nome anterior. Para reexecução após teleporte, use uma cópia atualizada em `ShiKopo/ShiKopo.lua`.
+O arquivo principal agora é **[ShiKopo.lua](ShiKopo.lua)**, anteriormente chamado RespawnHUD.lua. Atualize referências e links que ainda apontem para o nome anterior. Para reabrir após teleporte, consulte a seção Reconectar.
 
 ## Nome e arquivos anteriores
 
 O hub agora se chama **ShiKopo**, incluindo menu, notificações e diagnóstico. As novas configurações e favoritos ficam em `ShiKopo/`. Quando há arquivos em `DreeZyHub/` e o destino ainda não existe, a inicialização copia `Config.json`, `Config.json.bak` e `Favorites.json` sem remover os originais. Os arquivos novos têm prioridade; o carregamento de configurações continua manual. Falhas na importação são registradas no diagnóstico.
 
-A cópia de reexecução após teleporte deve ser atualizada pelo usuário em `ShiKopo/ShiKopo.lua`; código antigo não é importado automaticamente.
+O Hub não baixa scripts nem substitui arquivos locais durante a reconexão.
 
 ## Som de abertura
 
@@ -119,7 +119,11 @@ O carregamento aceita JSON legado e Base64 legado. Valores são validados antes 
 
 ## Reconectar
 
-Em **Configs → Servidores**, o botão **Reconectar** solicita a troca de sessão mesmo se a opção automática estiver indisponível. Nesse caso, o painel avisa que vai reconectar sem reexecução e preserva a preferência salva. Se a chamada de teleporte falhar imediatamente, o painel mostra o erro.
+Em **Configs → Servidores**, ative **Autoexecutar script** e clique em **Reconectar**. A opção acompanha a viagem e permanece ligada na chegada. O carregamento das demais configurações continua manual.
+
+Na execução por arquivo, mantenha a mesma versão do Hub em `ShiKopo/ShiKopo.lua` ou `ShiKopo.lua` na raiz de arquivos do ambiente. O primeiro caminho tem prioridade. É necessário suporte à fila de teleporte, à leitura local e à execução de Luau no destino. O marcador de versão verifica compatibilidade e não autentica o arquivo. Use apenas sua cópia de confiança.
+
+A reabertura depende dos dados da viagem iniciada pelo botão e do mesmo PlaceId. Não se aplica a abrir o Roblox do zero, sair pelo menu ou entrar em outra experiência. Se faltar a cópia compatível ou o agendamento falhar, o Hub informa o motivo e permite reconectar sem reabrir. Em experiências com o painel instalado pelo servidor, a distribuição continua sob controle do servidor.
 
 ## Fluxo de manutenção
 
@@ -165,7 +169,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 187 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 189 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 

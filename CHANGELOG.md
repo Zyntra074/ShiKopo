@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.5
+
+- Reconectar mantém Autoexecutar script na chegada, aceita a cópia local na pasta ShiKopo ou na raiz e informa quando a reabertura está indisponível.
+- A fila usa um identificador por viagem. Testes cobrem duas reconexões, fila recusada e falha de teleporte.
+
 ## 2.15.4
 
 - Adicionada a opção Cor do time nas configurações do ESP. Box, nomes, linhas e prévia seguem a equipe atual.

@@ -1044,6 +1044,75 @@ test("Cinquenta alternâncias não acumulam jobs",function()
     MockRoblox.advance(1)
     assert(count(r.Jobs)==0 and #r.Errors==0)
 end)
+local function reconnect(r)
+    local group=r.ConfigManager.Controls.autoReexecuteReload.Frame.Parent
+    for _,button in ipairs(group:GetDescendants()) do
+        if button:IsA("TextButton") and button.Text=="Reconectar" then
+            button.MouseButton1Click:Fire()
+            assert(r.FailureSerial==0,r.Errors[1])
+            return
+        end
+    end
+    error("Botão de reconexão ausente")
+end
+test("Reconectar reabre o pacote local duas vezes e mantém a opção",function()
+    local r=setup()
+    local queue={}
+    local function install()
+        _G.queue_on_teleport=function(code) table.insert(queue,code) end
+        writefile("ShiKopo.lua",bundledSource)
+    end
+    install()
+    r.ConfigManager.Controls.autoReexecuteReload.Set(true)
+    for i=1,2 do
+        if i==2 then enemy() end
+        reconnect(r)
+        reconnect(r)
+        local data=MockRoblox.departure
+        local notices=StarterGui._notifications
+        assert(data and #queue==i and #MockRoblox.Teleports==1,notices[#notices].Text)
+        assert((type(MockRoblox.Teleports[1])=="table")==(i==2))
+        assert(#queue[i]<4096)
+        r:Destroy()
+        _G.MockRoblox=createMock()
+        extendMock()
+        install()
+        local run=assert(loadstring(queue[i]))
+        MockRoblox.arrival={ShiKopoRequest="outra",ShiKopoPlace=game.PlaceId}
+        run()
+        assert(not getgenv().ShiKopoRuntime)
+        MockRoblox.arrival=data
+        run()
+        r=assert(getgenv().ShiKopoRuntime,"Hub ausente na chegada")
+        MockRoblox.advance(2)
+        assert(r.Alive and r.Gui.Main.Visible and r.ConfigManager.Controls.autoReexecuteReload.Get())
+        run()
+        assert(getgenv().ShiKopoRuntime==r and r.FailureSerial==0)
+    end
+    r.ConfigManager.Controls.autoReexecuteReload.Set(false)
+    reconnect(r)
+    assert(#queue==2 and not MockRoblox.departure)
+    _G.queue_on_teleport=nil
+end)
+test("Reconectar informa cópia inválida ou fila recusada e libera nova tentativa",function()
+    local r=setup()
+    local calls=0
+    _G.queue_on_teleport=function() calls+=1; return false end
+    r.ConfigManager.Controls.autoReexecuteReload.Set(true)
+    writefile("ShiKopo/ShiKopo.lua","-- arquivo antigo")
+    reconnect(r)
+    assert(not MockRoblox.departure and calls==0)
+    writefile("ShiKopo/ShiKopo.lua",bundledSource)
+    reconnect(r)
+    assert(not MockRoblox.departure and calls==1)
+    _G.queue_on_teleport=function() calls+=1 end
+    reconnect(r)
+    local old=assert(MockRoblox.departure)
+    game:GetService("TeleportService").TeleportInitFailed:Fire(Players.LocalPlayer,nil,"recusado",game.PlaceId)
+    reconnect(r)
+    assert(MockRoblox.departure.ShiKopoRequest~=old.ShiKopoRequest and calls==3)
+    _G.queue_on_teleport=nil
+end)
 test("Reexecução substitui a instância anterior",function()
     local first=setup()
     first.Modules.AimbotCore:SetEnabled(true)
@@ -1207,7 +1276,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.4" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.5" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -1708,11 +1708,9 @@ function HttpService:JSONDecode(str)
     return jsonDecode(str)
 end
 function HttpService:GenerateGUID(wrap)
-    local guid = string.format("%08x-%04x-4%03x-%04x-%012x",
-        math.random(0, 0xFFFFFFFF), math.random(0, 0xFFFF),
-        math.random(0, 0xFFF), math.random(0x8000, 0xBFFF),
-        math.random(0, 0xFFFFFFFFFFFF)
-    )
+    local guid = ("xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx"):gsub("x",function()
+        return string.format("%x",math.random(0,15))
+    end)
     if wrap then return "{" .. guid .. "}" end
     return guid
 end

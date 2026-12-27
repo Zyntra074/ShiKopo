@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.15.4
+# Infraestrutura de testes — ShiKopo 2.15.5
 
 Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.4: [reports/2.15.4-cores/](../reports/2.15.4-cores/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.5: [reports/2.15.5-reconexao/](../reports/2.15.5-reconexao/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -26,6 +26,10 @@ LUAU_BIN e LUAU_COMPILER permitem usar instalações existentes. Se o compilador
 
 run_all.py grava logs e results.json em .test-results, ou na pasta passada por --output. Ele também verifica a sintaxe Python e confere a distribuição contra src/manifest.txt. Os fragmentos compartilham escopo e são compilados juntos em ShiKopo.lua. Os simuladores ficam em tests/mocks/ e os cenários em tests/integration/.
 
+## Reconexão
+
+O simulador fornece o conteúdo completo da distribuição ao sistema de arquivos virtual. Dois testes cobrem o botão Reconectar, duas sessões sucessivas, destino incorreto, clique repetido, opção desligada, arquivo antigo, fila recusada e nova tentativa após TeleportInitFailed. A fila e os dados da viagem são simulados. Não há conexão a um servidor real.
+
 ## Cores de equipe
 
 A integração verifica um time único, dois jogadores de equipes distintas, troca de time, alteração de TeamColor, neutralidade, remoção da equipe e prévia do avatar. A interface verifica o aviso ao passar o mouse, o fechamento do seletor e o bloqueio das três paletas. Salvar e carregar preserva a cor fixa e o estado RGB.
@@ -45,9 +49,9 @@ A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integraç
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 96 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 98 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 187 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
+Os 189 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
 
 ### Interface
 

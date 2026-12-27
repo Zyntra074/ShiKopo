@@ -65,9 +65,16 @@ function VirtualInputManager:SendKeyEvent(down,key)
     if down then UserInputService.InputBegan:Fire(input,false) else UserInputService.InputEnded:Fire(input,false) end
 end
 function VirtualInputManager:SendMouseMoveEvent() end
-local TeleportService={}
-function TeleportService:Teleport(place) table.insert(MockRoblox.Teleports,place) end
-function TeleportService:TeleportToPlaceInstance(place,job) table.insert(MockRoblox.Teleports,{place,job}) end
+local TeleportService={TeleportInitFailed=MockRoblox.createSignal()}
+function TeleportService:GetLocalPlayerTeleportData() return MockRoblox.arrival end
+function TeleportService:Teleport(place,who,data)
+    table.insert(MockRoblox.Teleports,place)
+    MockRoblox.departure=data
+end
+function TeleportService:TeleportToPlaceInstance(place,job,who,spawn,data)
+    table.insert(MockRoblox.Teleports,{place,job})
+    MockRoblox.departure=data
+end
 local VirtualUser={}
 function VirtualUser:CaptureController() end
 function VirtualUser:ClickButton2() end

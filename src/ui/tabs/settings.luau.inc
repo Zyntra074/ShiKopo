@@ -6,43 +6,106 @@ do
     local theme = appearance:Dropdown("Tema", Style.Names, Style.Names[1], Style.apply)
     ConfigManager:Register("uiTheme", theme)
 
-    local autoReexecuteReload = false
+    local teleport = game:GetService("TeleportService")
+    local arrived,data = pcall(function() return teleport:GetLocalPlayerTeleportData() end)
+    local autoReexecuteReload = arrived and type(data)=="table" and data.ShiKopoPlace==game.PlaceId
+        and type(data.ShiKopoRequest)=="string"
+    local pending,preparing
+    local function failed(message)
+        pending=nil
+        Notify("Falha ao iniciar a reconexão. "..tostring(message))
+    end
+    if teleport.TeleportInitFailed then
+        Runtime:Connect(teleport.TeleportInitFailed,function(who,_,message,place)
+            if pending and who==player and place==game.PlaceId then failed(message) end
+        end)
+    end
 
-    local ServerGroup = Settings:Group("Servidores",2)
-    ServerGroup:ActionButton("Reload no Server", "Reload", function()
-        local TeleportService = game:GetService("TeleportService")
-        local Players = game:GetService("Players")
-        local LocalPlayer = Players.LocalPlayer
-
-        local message = "Reconectando..."
-        if autoReexecuteReload then
-            local ok,scheduled = pcall(function()
-                local queueTeleport=queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport or (fluxus and fluxus.queue_on_teleport)
-                if not queueTeleport or not isfile or not readfile or not isfile("ShiKopo/ShiKopo.lua") then
-                    return false
+    -- A fila recebe só o caminho local e a identificação desta viagem.
+    local reopen = [==[
+local request,path,place,version=%q,%q,%s,%q
+local players=game:GetService("Players")
+local deadline=os.clock()+45
+while not game:IsLoaded() or not players.LocalPlayer do
+    if os.clock()>=deadline then warn("ShiKopo: tempo de carregamento esgotado.") return end
+    task.wait(0.1)
+end
+if game.PlaceId~=place then return end
+local data=game:GetService("TeleportService"):GetLocalPlayerTeleportData()
+if type(data)~="table" or data.ShiKopoRequest~=request or data.ShiKopoPlace~=place then return end
+local env=getgenv and getgenv() or _G
+if not players.LocalPlayer:WaitForChild("PlayerGui",15) then warn("ShiKopo: PlayerGui indisponível.") return end
+local ok,err=pcall(function()
+    local source=readfile(path)
+    assert(#source<=2097152 and source:find(version,1,true),"cópia local alterada")
+    local start,reason=loadstring(source)
+    assert(start,reason)
+    if env.ShiKopoRuntime and env.ShiKopoRuntime.Alive then return end
+    local runtime=start()
+    assert(runtime and runtime.Alive,"falha na inicialização")
+end)
+if not ok then warn("ShiKopo: "..tostring(err)) end
+]==]
+    local function schedule(request)
+        if flingPanel then return true end
+        local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
+            or (fluxus and fluxus.queue_on_teleport)
+        if type(queue)~="function" then return false,"Fila de teleporte indisponível." end
+        if type(readfile)~="function" or type(loadstring)~="function" then return false,"Leitura ou execução local indisponível." end
+        local marker='Version = "'..Runtime.Version..'"'
+        local reason="Falta ShiKopo/ShiKopo.lua."
+        for _,path in ipairs({"ShiKopo/ShiKopo.lua","ShiKopo.lua"}) do
+            local ok,source=pcall(readfile,path)
+            if ok and type(source)=="string" then
+                if #source<=2097152 and source:find(marker,1,true) and source:find("-- ShiKopo.lua",1,true)==1 then
+                    local valid,compiled=pcall(loadstring,source)
+                    if valid and type(compiled)=="function" then
+                        local result=queue(string.format(reopen,request,path,string.format("%.0f",game.PlaceId),marker))
+                        return result~=false,"A fila recusou a reabertura."
+                    end
                 end
-                local source=readfile("ShiKopo/ShiKopo.lua")
-                assert(#source<=2*1024*1024,"Cópia local excede o limite")
-                queueTeleport("repeat task.wait() until game:IsLoaded(); local chunk,err=loadstring("..string.format("%q",source).."); assert(chunk,err); chunk()")
-                return true
-            end)
-            if not ok or not scheduled then
-                message = "Reconectando sem reexecução automática."
+                reason="Atualize ShiKopo.lua para "..Runtime.Version.."."
             end
         end
-        Notify(message)
-        local connected,err = pcall(function()
-            if #Runtime:GetPlayers() <= 1 then
-                TeleportService:Teleport(game.PlaceId, LocalPlayer)
+        return false,reason
+    end
+    local ServerGroup = Settings:Group("Servidores",2)
+    ServerGroup:ActionButton("Reload no Server", "Reload", function()
+        if pending or preparing then return end
+        preparing=true
+        local message = "Reconectando..."
+        local travel
+        if autoReexecuteReload then
+            local ok,scheduled,reason=pcall(function()
+                local request=HttpService:GenerateGUID(false)
+                local accepted,why=schedule(request)
+                if accepted then travel={ShiKopoRequest=request,ShiKopoPlace=game.PlaceId} end
+                return accepted,why
+            end)
+            if not ok or not scheduled then
+                message="Reconectando sem reexecução. "..(ok and reason or "Falha ao preparar o Hub.")
             else
-                TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+                message="Reconectando com o ShiKopo..."
+            end
+        end
+        preparing=false
+        if not Runtime.Alive then return end
+        if travel then pending=travel end
+        Notify(message)
+        local connected,err=pcall(function()
+            if #Players:GetPlayers()<=1 or game.JobId=="" then
+                teleport:Teleport(game.PlaceId,player,travel)
+            else
+                teleport:TeleportToPlaceInstance(game.PlaceId,game.JobId,player,nil,travel)
             end
         end)
         if not connected then
-            Notify("Falha ao iniciar a reconexão. "..tostring(err))
+            failed(err)
+        elseif travel then
+            Runtime:Delay(30,function() if pending==travel then pending=nil end end)
         end
     end, false)
-    local autoToggle = ServerGroup:Toggle("Autoexecutar script",false,function(v)
+    local autoToggle = ServerGroup:Toggle("Autoexecutar script",autoReexecuteReload,function(v)
         autoReexecuteReload = v
     end)
     ConfigManager:Register("autoReexecuteReload",autoToggle)
