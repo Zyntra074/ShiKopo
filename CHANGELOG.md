@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.4
+
+- O ícone de figura no grupo Aim abre uma prévia lateral com seis regiões e cores do tema. Os percentuais ilustram a divisão em partes iguais e não representam o comportamento da mira.
+- Random Parts passou para baixo da figura e manteve sua configuração anterior e o suporte a Favoritos.
+
 ## 2.18.3
 
 - As 11 barras mostram um cursor após o último dígito e no campo vazio. O indicador desaparece ao mover o cursor para dentro do número, selecionar texto ou sair da edição.

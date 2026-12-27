@@ -219,9 +219,20 @@ THE SOFTWARE.
             end
         end
 
-        function Drawer.attach(owner,title,body)
+        local function figureIcon(button)
+            local pieces = {}
+            for _,rect in ipairs({{11,2,4,4},{10,7,6,7},{7,7,2,6},{17,7,2,6},{10,15,2,5},{14,15,2,5}}) do
+                local part = panel(button,"Segment",Themes.TextDim,1)
+                part.Position = UDim2.fromOffset(rect[1],rect[2])
+                part.Size = UDim2.fromOffset(rect[3],rect[4])
+                table.insert(pieces,part)
+            end
+            return pieces
+        end
+
+        function Drawer.attach(owner,title,body,figure)
             -- UICorner belongs to the sliding shell. Keep scrolling inside its rim.
-            local shell = panel(mask,"Lists_"..owner.Name,Themes.Sidebar,0)
+            local shell = panel(mask,(figure and "Figure_" or "Lists_")..owner.Name,Themes.Sidebar,0)
             shell.Visible = false
             shell.Size = UDim2.new(1,0,1,0)
             local scroll = Instance.new("ScrollingFrame")
@@ -237,7 +248,7 @@ THE SOFTWARE.
             body.Position = UDim2.fromOffset(6,0)
             body.Size = UDim2.new(1,-12,0,Style.Gap.Header+Style.Gap.Inset)
             local eye = Instance.new("TextButton")
-            eye.Name = "Eye"
+            eye.Name = figure and "Figure" or "Eye"
             eye.Text = ""
             eye.Size = UDim2.fromOffset(26,22)
             eye.BackgroundTransparency = 1
@@ -248,11 +259,11 @@ THE SOFTWARE.
             corner.CornerRadius = UDim.new(0,4)
             corner.Parent = eye
             local function align()
-                eye.Position = UDim2.fromOffset(14+math.min(title.TextBounds.X,154),0)
+                eye.Position = figure and UDim2.new(1,-38,0,0) or UDim2.fromOffset(14+math.min(title.TextBounds.X,154),0)
             end
             Runtime:Connect(title:GetPropertyChangedSignal("TextBounds"),align)
             align()
-            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,lids=drawEye(eye)}
+            local item = {owner=owner,body=body,shell=shell,scroll=scroll,eye=eye,lids=figure and figureIcon(eye) or drawEye(eye)}
             paint(item)
             Runtime:Connect(body:GetPropertyChangedSignal("Size"),function()
                 if current==item then layout() end

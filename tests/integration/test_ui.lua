@@ -592,6 +592,29 @@ local function runUI(setup)
         trigger(main,name)
         local page=pages[i]
         exercise(page)
+        if i==1 then
+            local icon=page["Aimbot Principal"].Figure
+            icon.MouseEnter:Fire()
+            assert(icon.BackgroundTransparency<1)
+            icon.MouseLeave:Fire()
+            click(icon)
+            local sheet=gui.Drawer["Figure_Aimbot Principal"]
+            assert(visible(sheet) and controls.aimbotRandomParts.Frame:IsDescendantOf(sheet))
+            local figure=sheet:FindFirstChild("Silhouette",true)
+            local parts=matching(figure,wired)
+            assert(#parts==6 and figure.Summary.Text:find("16,67%%"))
+            for index,part in ipairs(parts) do
+                click(part)
+                if index==2 then assert(figure.Summary.Text:find("25%%")) end
+                if index==4 then assert(figure.Summary.Text:find("50%%")) end
+            end
+            assert(figure.Summary.Text:find("Nenhuma"))
+            for _,part in ipairs(parts) do click(part) end
+            exercise(sheet)
+            click(icon)
+            tickUI(0.2)
+            assert(not visible(sheet))
+        end
         local eyes=matching(page,function(o) return o.Name=="Eye" end)
         assert(#eyes==(i==1 and 3 or i==2 and 1 or 0))
         for _,eye in ipairs(eyes) do
@@ -672,7 +695,7 @@ local function runUI(setup)
         local parent=controls.aimbotEnabled.Frame.Parent
         local rows=parent:GetChildren()
         local previous=0
-        for _,key in ipairs({"aimbotEnabled","aimAssistEnabled","aimbotRandomParts","aimSmoothness","aimbotFOV"}) do
+        for _,key in ipairs({"aimbotEnabled","aimAssistEnabled","aimSmoothness","aimbotFOV"}) do
             local index=assert(table.find(rows,controls[key].Frame),key)
             assert(index>previous,key)
             previous=index
@@ -703,6 +726,16 @@ local function runUI(setup)
     for i,name in ipairs(tabs) do
         trigger(main,name)
         local page=pages[i]
+        if i==1 then
+            local icon=page["Aimbot Principal"].Figure
+            click(icon)
+            click(controls.aimbotRandomParts.Frame.FavoriteTarget,true)
+            assert(menu.Visible)
+            trigger(menu,"★")
+            press("MouseButton1")
+            favorites+=1
+            if visible(gui.Drawer["Figure_Aimbot Principal"]) then click(icon) end
+        end
         for _,obj in ipairs(page:GetDescendants()) do
             if obj.Name=="FavoriteTarget" then
                 click(obj,true)

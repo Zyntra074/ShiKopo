@@ -23,7 +23,9 @@ do
     end)
     ConfigManager:Register("aimAssistEnabled",assistToggle)
 
-    ConfigManager:Register("aimbotRandomParts",AimbotGroup:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
+    local preview = AimbotGroup:Lists("Partes do corpo",true)
+    preview:FigurePreview()
+    ConfigManager:Register("aimbotRandomParts",preview:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
         getgenv().RandomParts = v
     end))
     ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)

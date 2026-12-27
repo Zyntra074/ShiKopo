@@ -516,7 +516,7 @@
             GroupFrame.ClipsDescendants = true -- Fix animation overflow
             GroupFrame.Name = text
             if owner then
-                Drawer.attach(owner.frame,owner.title,GroupFrame)
+                Drawer.attach(owner.frame,owner.title,GroupFrame,owner.figure)
                 table.insert(TabObj.Details[owner.frame],GroupFrame)
             else
                 GroupFrame.Parent = TabPage
@@ -565,8 +565,8 @@
 
             local entry = not owner and Search.register(TabObj,GroupFrame,GTitle,Container,fitGroup)
             local GroupObj = {ConfigPrefix=owner and owner.frame.Name or text}
-            function GroupObj:Lists(heading)
-                return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle})
+            function GroupObj:Lists(heading,figure)
+                return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle,figure=figure})
             end
 
             -- Helper for Element Backgrounds
@@ -585,6 +585,57 @@
                     AttachSocketInteractions(EFrame, modName)
                 end
                 return EFrame
+            end
+
+            function GroupObj:FigurePreview()
+                local row = CreateElementFrame()
+                row.Name = "Silhouette"
+                row.Size = UDim2.new(1,0,0,264)
+                local summary = Instance.new("TextLabel")
+                summary.Name = "Summary"
+                summary.Size = UDim2.new(1,0,0,40)
+                summary.Position = UDim2.fromOffset(0,224)
+                summary.Font,summary.TextSize = Style.Font.Body,12
+                summary.BackgroundTransparency = 1
+                Style.paint(summary,"TextColor3","TextDim")
+                summary.Parent = row
+                local count = 6
+                local function refresh()
+                    local suffix = count==0 and "Nenhuma parte"
+                        or string.format("%.2f%% por parte",100/count):gsub("%.00%%","%%"):gsub("%.",",")
+                    summary.Text = "Prévia visual · "..suffix.."\nNão altera a mira"
+                end
+                for _,rect in ipairs({
+                    {"Cabeça",-19,8,38,38},{"Torso",-34,52,68,84},
+                    {"Braço direito",-66,52,26,62},{"Braço esquerdo",40,52,26,62},
+                    {"Perna direita",-34,142,31,74},{"Perna esquerda",3,142,31,74}
+                }) do
+                    local part = Instance.new("TextButton")
+                    part.Name,part.Text = rect[1],""
+                    part.Size = UDim2.fromOffset(rect[4],rect[5])
+                    part.Position = UDim2.new(0.5,rect[2],0,rect[3])
+                    part.BorderSizePixel,part.AutoButtonColor = 0,false
+                    Instance.new("UICorner",part).CornerRadius = UDim.new(0,4)
+                    local outline = Instance.new("UIStroke",part)
+                    outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                    Style.paint(outline,"Color","TextDim")
+                    local selected = true
+                    local function draw()
+                        Style.paint(part,"BackgroundColor3",selected and "Accent" or "Field")
+                        outline.Transparency = selected and 1 or 0
+                    end
+                    Runtime:Connect(part.MouseEnter,function() outline.Transparency=0; outline.Thickness=2 end)
+                    Runtime:Connect(part.MouseLeave,function() outline.Thickness=1; draw() end)
+                    Runtime:Connect(part.MouseButton1Click,function()
+                        selected = not selected
+                        count += selected and 1 or -1
+                        draw()
+                        refresh()
+                    end)
+                    draw()
+                    part.Parent = row
+                end
+                refresh()
             end
 
             -- Criador de Hubs Secundários (Sub-Windows/Modais Arrastáveis com Engrenagem)
