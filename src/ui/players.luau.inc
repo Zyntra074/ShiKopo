@@ -50,7 +50,7 @@
         local ally = button(card,"Ally","Aliado",12,132,178)
         local enemy = button(card,"Enemy","Inimigo",12,172,178)
         -- Personal notes only. Never override the game team or TeamManager.
-        local rows,marks = {},{}
+        local rows,marks = {},Runtime.Marks
         local selected,watching,camera,original,subject
         local function humanoid(p)
             return p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -127,7 +127,8 @@
         Runtime:Connect(Players.PlayerRemoving,function(p)
             if selected==p then stop() selected=nil end
             if rows[p] then rows[p]:Destroy() end
-            rows[p],marks[p] = nil,nil
+            rows[p] = nil
+            Runtime:SetMark(p,nil)
             arrange()
         end)
         Runtime:Connect(watch.MouseButton1Click,function()
@@ -143,7 +144,7 @@
         for _,b in ipairs({ally,enemy}) do
             Runtime:Connect(b.MouseButton1Click,function()
                 if not selected or selected==player then return end
-                if marks[selected]==b.Text then marks[selected]=nil else marks[selected]=b.Text end
+                Runtime:SetMark(selected,marks[selected]~=b.Text and b.Text or nil)
                 refresh()
             end)
         end

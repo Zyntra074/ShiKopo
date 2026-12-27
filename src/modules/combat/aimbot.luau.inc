@@ -32,6 +32,7 @@ local AimbotCore = (function()
     end
     local function allowed(target)
         if not target or target == player or not target.Parent then return false end
+        if Runtime.Marks[target]=="Aliado" then return false end
         if getgenv().TeamCheck and TeamManager.IsAlly(target) then return false end
         if ignoredPlayers[target.Name] or ignoredPlayers[target.DisplayName] then return false end
         if target.Team and ignoredTeams[target.Team.Name] then return false end
@@ -66,9 +67,9 @@ local AimbotCore = (function()
         if head and table.find(candidates,head) and math.random() < 0.35 then return head end
         return candidates[math.random(1, #candidates)]
     end
-    local function findTarget(camera,center,fov)
+    local function findTarget(camera,center,fov,enemiesOnly)
         local candidates = {}
-        for _,target in ipairs(Runtime:GetPlayers()) do
+        for _,target in pairs(enemiesOnly and Runtime.Enemies or Runtime:GetPlayers()) do
             if allowed(target) then
                 local character = target.Character
                 local part = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
@@ -76,7 +77,12 @@ local AimbotCore = (function()
                 if delta then table.insert(candidates,{Target=target,Distance=delta.Magnitude}) end
             end
         end
-        table.sort(candidates,function(a,b) return a.Distance<b.Distance end)
+        table.sort(candidates,function(a,b)
+            local enemyA,enemyB = Runtime.Enemies[a.Target],Runtime.Enemies[b.Target]
+            if (enemyA~=nil) ~= (enemyB~=nil) then return enemyA~=nil end
+            if a.Distance==b.Distance then return a.Target.UserId<b.Target.UserId end
+            return a.Distance<b.Distance
+        end)
         for _,candidate in ipairs(candidates) do
             local part = choosePart(candidate.Target.Character,camera,center,fov)
             if part then return candidate.Target,part end
@@ -117,8 +123,15 @@ local AimbotCore = (function()
         end
         if now>=nextScan then
             nextScan = now+0.1
-            if not currentTarget or not visible(currentPart,currentTarget.Character,camera) then
-                currentTarget,currentPart = findTarget(camera,center,fov)
+            local valid = currentTarget and visible(currentPart,currentTarget.Character,camera)
+            local target,part
+            if not valid then
+                target,part = findTarget(camera,center,fov)
+            elseif not Runtime.Enemies[currentTarget] and next(Runtime.Enemies) then
+                target,part = findTarget(camera,center,fov,true)
+            end
+            if not valid or target then
+                currentTarget,currentPart = target,part
                 delta = nil
                 if currentTarget and (getgenv().RandomParts or getgenv().LegitMode) then
                     nextSwitch = now+0.15+math.random()*0.25

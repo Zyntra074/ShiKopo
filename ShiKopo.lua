@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.9", Alive = true, Initializing = true,
+    Version = "2.16.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -817,6 +817,7 @@ local AimbotCore = (function()
     end
     local function allowed(target)
         if not target or target == player or not target.Parent then return false end
+        if Runtime.Marks[target]=="Aliado" then return false end
         if getgenv().TeamCheck and TeamManager.IsAlly(target) then return false end
         if ignoredPlayers[target.Name] or ignoredPlayers[target.DisplayName] then return false end
         if target.Team and ignoredTeams[target.Team.Name] then return false end
@@ -851,9 +852,9 @@ local AimbotCore = (function()
         if head and table.find(candidates,head) and math.random() < 0.35 then return head end
         return candidates[math.random(1, #candidates)]
     end
-    local function findTarget(camera,center,fov)
+    local function findTarget(camera,center,fov,enemiesOnly)
         local candidates = {}
-        for _,target in ipairs(Runtime:GetPlayers()) do
+        for _,target in pairs(enemiesOnly and Runtime.Enemies or Runtime:GetPlayers()) do
             if allowed(target) then
                 local character = target.Character
                 local part = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
@@ -861,7 +862,12 @@ local AimbotCore = (function()
                 if delta then table.insert(candidates,{Target=target,Distance=delta.Magnitude}) end
             end
         end
-        table.sort(candidates,function(a,b) return a.Distance<b.Distance end)
+        table.sort(candidates,function(a,b)
+            local enemyA,enemyB = Runtime.Enemies[a.Target],Runtime.Enemies[b.Target]
+            if (enemyA~=nil) ~= (enemyB~=nil) then return enemyA~=nil end
+            if a.Distance==b.Distance then return a.Target.UserId<b.Target.UserId end
+            return a.Distance<b.Distance
+        end)
         for _,candidate in ipairs(candidates) do
             local part = choosePart(candidate.Target.Character,camera,center,fov)
             if part then return candidate.Target,part end
@@ -902,8 +908,15 @@ local AimbotCore = (function()
         end
         if now>=nextScan then
             nextScan = now+0.1
-            if not currentTarget or not visible(currentPart,currentTarget.Character,camera) then
-                currentTarget,currentPart = findTarget(camera,center,fov)
+            local valid = currentTarget and visible(currentPart,currentTarget.Character,camera)
+            local target,part
+            if not valid then
+                target,part = findTarget(camera,center,fov)
+            elseif not Runtime.Enemies[currentTarget] and next(Runtime.Enemies) then
+                target,part = findTarget(camera,center,fov,true)
+            end
+            if not valid or target then
+                currentTarget,currentPart = target,part
                 delta = nil
                 if currentTarget and (getgenv().RandomParts or getgenv().LegitMode) then
                     nextSwitch = now+0.15+math.random()*0.25
@@ -1742,6 +1755,67 @@ local ESPCore = (function()
     return ESPCore
 end)()
 
+do
+    local markers = {}
+    local colors = {Aliado=Color3.fromRGB(40,135,255), Inimigo=Color3.fromRGB(255,45,45)}
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
+
+    local function visibleTorso(character,camera,throughWalls)
+        if not camera or not character or not character:IsDescendantOf(workspace) then return end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or humanoid.Health<=0 then return end
+        local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+            or character:FindFirstChild("HumanoidRootPart")
+        if not torso or not torso:IsA("BasePart") then return end
+        local point,onScreen = camera:WorldToViewportPoint(torso.Position)
+        if not onScreen or point.Z<=0 then return end
+        if not throughWalls then
+            local origin = camera.CFrame.Position
+            local hit = workspace:Raycast(origin,torso.Position-origin,params)
+            if hit and not hit.Instance:IsDescendantOf(character) then return end
+        end
+        return torso
+    end
+
+    local function update()
+        local camera,throughWalls = workspace.CurrentCamera,ESPCore:IsEnabled()
+        if camera and not throughWalls then params.FilterDescendantsInstances = {camera,player.Character} end
+        for target,gui in pairs(markers) do
+            local torso = visibleTorso(target.Character,camera,throughWalls)
+            gui.Adornee = torso
+            gui.Enabled = torso~=nil
+        end
+    end
+
+    function Runtime:SetMark(target,mark)
+        if target==player or self.Marks[target]==mark then return end
+        self.Marks[target] = mark
+        self.Enemies[target] = mark=="Inimigo" and target or nil
+        local gui = markers[target]
+        if not mark then
+            self:Release(gui)
+            markers[target] = nil
+        else
+            if not gui then
+                gui = self:Own(Instance.new("BillboardGui"))
+                gui.Name = "ShiKopoMark"..target.UserId
+                gui.Size = UDim2.fromOffset(8,8)
+                gui.Enabled,gui.AlwaysOnTop,gui.ResetOnSpawn = false,true,false
+                gui.LightInfluence = 0
+                local dot = Instance.new("Frame")
+                dot.Name,dot.Size,dot.BorderSizePixel = "Dot",UDim2.fromScale(1,1),0
+                Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
+                dot.Parent = gui
+                gui.Parent = playerGui
+                markers[target] = gui
+            end
+            gui.Dot.BackgroundColor3 = colors[mark]
+        end
+        self:SetJob("PlayerMarkers",next(markers)~=nil,RunService.Heartbeat,"ESP",update)
+    end
+end
 -- [5] HIGH ALERT CORE (Directional Threat Pulse - Estilo COD Warzone)
 local HighAlertCore = (function()
     if not Drawing then return {
@@ -7776,7 +7850,7 @@ THE SOFTWARE.
         local ally = button(card,"Ally","Aliado",12,132,178)
         local enemy = button(card,"Enemy","Inimigo",12,172,178)
         -- Personal notes only. Never override the game team or TeamManager.
-        local rows,marks = {},{}
+        local rows,marks = {},Runtime.Marks
         local selected,watching,camera,original,subject
         local function humanoid(p)
             return p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -7853,7 +7927,8 @@ THE SOFTWARE.
         Runtime:Connect(Players.PlayerRemoving,function(p)
             if selected==p then stop() selected=nil end
             if rows[p] then rows[p]:Destroy() end
-            rows[p],marks[p] = nil,nil
+            rows[p] = nil
+            Runtime:SetMark(p,nil)
             arrange()
         end)
         Runtime:Connect(watch.MouseButton1Click,function()
@@ -7869,7 +7944,7 @@ THE SOFTWARE.
         for _,b in ipairs({ally,enemy}) do
             Runtime:Connect(b.MouseButton1Click,function()
                 if not selected or selected==player then return end
-                if marks[selected]==b.Text then marks[selected]=nil else marks[selected]=b.Text end
+                Runtime:SetMark(selected,marks[selected]~=b.Text and b.Text or nil)
                 refresh()
             end)
         end

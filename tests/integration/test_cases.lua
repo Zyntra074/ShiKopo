@@ -525,6 +525,70 @@ for _,scenario in ipairs(scenarios) do
         end
     end)
 end
+test("Lista: aliado excluído e inimigo substitui neutro dentro do raio",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    local left=MockRoblox.createMockPlayer("Left",1001,nil,"Bright red",Vector3.new(-2,8.5,-30))
+    local right=MockRoblox.createMockPlayer("Right",1002,nil,"Bright red",Vector3.new(4,8.5,-30))
+    local last
+    _G.mousemoverel=function(dx) last=dx end
+    function UserInputService:GetMouseLocation() return Vector2.new(960,540) end
+    local function expect(direction)
+        last=nil
+        MockRoblox.advance(0.25)
+        assert(r.FailureSerial==0,r.Errors[1])
+        assert(direction==0 and not last or last and last*direction>0,tostring(direction).." vs "..tostring(last))
+    end
+    a:SetCursorAim(true)
+    a:SetFOV(100)
+    a:SetEnabled(true)
+    r:SetMark(right,"Aliado")
+    MockRoblox.input("MouseButton2",true)
+    expect(-1)
+    r:SetMark(right,"Inimigo")
+    expect(1)
+    r:SetMark(right,"Aliado")
+    expect(-1)
+    r:SetMark(left,"Aliado")
+    expect(0)
+    r:SetMark(left,nil)
+    r:SetMark(right,"Inimigo")
+    expect(1)
+    a:SetFilters({Players={Right=true}})
+    expect(-1)
+end)
+test("Lista: ponto no torso respeita paredes, ESP e remoção",function()
+    local r=setup()
+    local p=MockRoblox.createMockPlayer("Visitante",1001,nil,"Bright red",Vector3.new(2,8.5,-30))
+    local torso=Instance.new("Part",p.Character)
+    torso.Name,torso.Position="Torso",p.Character.HumanoidRootPart.Position
+    r:SetMark(p,"Aliado")
+    MockRoblox.advance(0.2)
+    assert(r.FailureSerial==0,r.Errors[1])
+    local gui=game:GetService("Players").LocalPlayer.PlayerGui.ShiKopoMark1001
+    assert(gui.Enabled and gui.Adornee==torso and gui.Dot.BackgroundColor3.B>gui.Dot.BackgroundColor3.R)
+    r:SetMark(p,"Inimigo")
+    assert(gui.Dot.BackgroundColor3.R>gui.Dot.BackgroundColor3.B)
+    MockRoblox.RaycastHit={Instance=Instance.new("Part",workspace)}
+    MockRoblox.advance(0.2)
+    assert(not gui.Enabled)
+    r.Modules.ESPCore:SetEnabled(true)
+    MockRoblox.advance(0.2)
+    assert(gui.Enabled)
+    torso.Position=Vector3.new(0,3,80)
+    MockRoblox.advance(0.2)
+    assert(not gui.Enabled)
+    r.Modules.ESPCore:SetEnabled(false)
+    MockRoblox.RaycastHit=nil
+    p.Character=MockRoblox.createMockCharacter("Visitante",Vector3.new(0,3,-30),p.TeamColor)
+    local upper=Instance.new("Part",p.Character)
+    upper.Name,upper.Position="UpperTorso",p.Character.HumanoidRootPart.Position
+    MockRoblox.advance(0.2)
+    assert(gui.Enabled and gui.Adornee==upper)
+    game:GetService("Players").PlayerRemoving:Fire(p)
+    assert(not gui.Parent and not r.Jobs.PlayerMarkers and not r.Enemies[p] and not r.Marks[p])
+    assert(r.FailureSerial==0,r.Errors[1])
+end)
 test("Filtro de amigos usa cache e guarda false",function()
     local r=setup()
     local e=enemy()
@@ -1309,7 +1373,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.9" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.16.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.16.0
+
+- A lista de jogadores compartilha as marcações com o Aimbot. Aliados são excluídos. Um inimigo elegível tem prioridade mesmo quando a mira já acompanha um neutro.
+- Pontos de 8 px no torso identificam aliados em azul e inimigos em vermelho. Com o ESP desligado, obstáculos entre câmera e torso ocultam o ponto. Voltar a Neutro ou sair da partida remove o marcador.
+- Testes de integração e interface cobrem seleção, troca de alvo, marcações, oclusão, renascimento e remoção.
+
 ## 2.15.9
 
 - Removidos o grupo Fling e o componente de servidor. Anti-Fling permanece em User → Proteção com a configuração anterior.

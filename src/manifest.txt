@@ -12,6 +12,7 @@ modules/combat/hitbox.luau.inc
 modules/combat/auto_shot.luau.inc
 modules/combat/auto_clicker.luau.inc
 modules/visual/esp.luau.inc
+modules/visual/markers.luau.inc
 modules/visual/high_alert.luau.inc
 modules/visual/minimap.luau.inc
 modules/player/shift_lock.luau.inc
