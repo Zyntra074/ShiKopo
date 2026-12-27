@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.15.1
+# Infraestrutura de testes — ShiKopo 2.15.2
 
 Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.1: [reports/2.15.1-persistencia/](../reports/2.15.1-persistencia/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.15.2: [reports/2.15.2-camera/](../reports/2.15.2-camera/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -26,6 +26,10 @@ LUAU_BIN e LUAU_COMPILER permitem usar instalações existentes. Se o compilador
 
 run_all.py grava logs e results.json em .test-results, ou na pasta passada por --output. Ele também verifica a sintaxe Python e confere a distribuição contra src/manifest.txt. Os fragmentos compartilham escopo e são compilados juntos em ShiKopo.lua. Os simuladores ficam em tests/mocks/ e os cenários em tests/integration/.
 
+## Câmera e cursor
+
+O simulador interpola posição e orientação em CFrame.Lerp. A integração verifica a direção da câmera durante 18 quadros e exige zero falhas no runtime. Treze cenários de cursor registram comandos simulados após interrupção, morte, troca de personagem e saída do FOV. Um caso separado cobre a interpolação de meia volta.
+
 ## Suítes presentes
 
 A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integração. O cenário simula autorização, instalação única do painel, ausência de PlayerGui e saída durante a espera. Não há conexão com servidor publicado.
@@ -37,9 +41,9 @@ A etapa fling executa tests/fling.py com o mesmo interpretador Luau da integraç
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 77 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 91 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 168 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
+Os 182 casos da tabela são complementados por dois testes de montagem e pelas suítes de interface e servidor. O verificador nativo compila seis arquivos Lua/Luau.
 
 ### Interface
 

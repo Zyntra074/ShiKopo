@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.2
+
+- O Aimbot interrompe comandos para personagens mortos, substituídos ou fora do FOV no primeiro quadro em que detecta a mudança.
+- O simulador implementa CFrame.Lerp e verifica a orientação da câmera e os erros de execução. A integração ganhou 14 casos.
+
 ## 2.15.1
 
 - Configurações e backups usam a mesma validação antes de aplicar ou substituir dados. Atalhos inválidos retornam erro e versões futuras são preservadas.

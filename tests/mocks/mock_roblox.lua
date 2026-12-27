@@ -590,6 +590,39 @@ function CFrame.lookAt(at, target)
     return cf
 end
 
+-- Interpolate translation and rotate around the relative shortest axis.
+function CFrame:Lerp(goal,alpha)
+    if alpha==0 then return self end
+    if alpha==1 then return goal end
+    local r=self:Inverse()*goal
+    local x,y,z=r._m21-r._m12,r._m02-r._m20,r._m10-r._m01
+    local length=math.sqrt(x*x+y*y+z*z)
+    local cosine=math.clamp((r._m00+r._m11+r._m22-1)/2,-1,1)
+    local angle=math.atan2(length/2,cosine)*alpha
+    if length<1e-8 then
+        if cosine>0 then
+            x,y,z=1,0,0
+        elseif r._m00>=r._m11 and r._m00>=r._m22 then
+            x,y,z=2*(1+r._m00),r._m01+r._m10,r._m02+r._m20
+        elseif r._m11>=r._m22 then
+            x,y,z=r._m01+r._m10,2*(1+r._m11),r._m12+r._m21
+        else
+            x,y,z=r._m02+r._m20,r._m12+r._m21,2*(1+r._m22)
+        end
+        length=math.sqrt(x*x+y*y+z*z)
+    end
+    x,y,z=x/length,y/length,z/length
+    local c,s=math.cos(angle),math.sin(angle)
+    local t=1-c
+    local result=self*CFrame.new(0,0,0,
+        c+x*x*t,x*y*t-z*s,x*z*t+y*s,
+        y*x*t+z*s,c+y*y*t,y*z*t-x*s,
+        z*x*t-y*s,z*y*t+x*s,c+z*z*t)
+    local pos=self.Position:Lerp(goal.Position,alpha)
+    result._x,result._y,result._z=pos.X,pos.Y,pos.Z
+    return result
+end
+
 function CFrame:GetComponents()
     return self._x, self._y, self._z,
            self._m00, self._m01, self._m02,

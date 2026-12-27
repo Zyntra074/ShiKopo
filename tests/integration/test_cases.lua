@@ -407,14 +407,82 @@ test("Filtro de FOV descarta antes do raycast",function()
     MockRoblox.advance(1)
     assert(MockRoblox.Counters.Raycasts==0)
 end)
-test("Aquisição visível funciona com linha livre",function()
+test("Aquisição visível orienta a câmera sem erros no runtime",function()
     local r=setup()
-    enemy()
+    local target=enemy()
+    local cam=workspace.CurrentCamera
+    local start=cam.CFrame
+    local direction=(target.Character.Head.Position-start.Position).Unit
+    getgenv().AimbotEasing=0.5
     r.Modules.AimbotCore:SetEnabled(true)
     MockRoblox.input("MouseButton2",true)
-    MockRoblox.advance(0.3)
+    MockRoblox.advance(1/60)
+    assert(cam.CFrame.LookVector:Dot(direction)>start.LookVector:Dot(direction))
+    MockRoblox.advance(17/60)
+    assert(r.FailureSerial==0,r.Errors[1])
+    assert(sameVector(cam.CFrame.Position,start.Position) and cam.CFrame.LookVector:Dot(direction)>0.99999)
     assert(MockRoblox.Counters.Raycasts>0 and MockRoblox.Counters.Raycasts<20)
 end)
+test("CFrame.Lerp interpola posição e rotação inclusive meia volta",function()
+    setup()
+    local start=CFrame.new()
+    local goal=CFrame.new(2,4,6)*CFrame.Angles(0,math.pi,0)
+    local mid=start:Lerp(goal,0.5)
+    assert(sameVector(mid.Position,Vector3.new(1,2,3)))
+    assert(math.abs(mid.LookVector.X)>0.99999 and math.abs(mid.LookVector.Z)<1e-6)
+    assert(math.abs(mid.LookVector:Dot(mid.UpVector))<1e-6)
+    assert(sameVector(start:Lerp(start,0.5).LookVector,start.LookVector))
+    assert(start:Lerp(goal,0)==start and start:Lerp(goal,1)==goal)
+end)
+local scenarios={
+    {"perda de foco",function() UserInputService.WindowFocusReleased:Fire() end},
+    {"soltar botão",function() MockRoblox.input("MouseButton2",false) end},
+    {"desativar",function(a) a:SetEnabled(false) end},
+    {"morte",function(_,p) p.Character.Humanoid.Health=0 end},
+    {"respawn com modelo anterior",function(_,p)
+        p.Character=MockRoblox.createMockCharacter("New",Vector3.new(-2,8.5,-30))
+    end,true},
+    {"respawn após destruir modelo",function(_,p)
+        p.Character:Destroy()
+        p.Character=MockRoblox.createMockCharacter("New",Vector3.new(-2,8.5,-30))
+    end,true},
+    {"saída do FOV",function(_,p) p.Character.Head.Position=Vector3.new(30,10,-30) end},
+    {"troca após morte",function(_,p)
+        MockRoblox.createMockPlayer("Two",1002,nil,"Bright red",Vector3.new(-2,8.5,-30))
+        p.Character.Humanoid.Health=0
+    end,true},
+    {"filtro",function(a) a:IgnorePlayer("One") end},
+    {"troca de tecla",function(a) a:SetTriggerKey(Enum.KeyCode.F) end},
+    {"entrada consumida",nil,false,true},
+    {"sem câmera",function() workspace.CurrentCamera=nil end},
+    {"encerramento",function(_,_,r) r:Destroy() end},
+}
+for _,scenario in ipairs(scenarios) do
+    test("Aimbot no cursor — "..scenario[1],function()
+        local r=setup()
+        local a=r.Modules.AimbotCore
+        local p=MockRoblox.createMockPlayer("One",1001,nil,"Bright red",Vector3.new(2,8.5,-30))
+        local steps={}
+        _G.mousemoverel=function(dx) table.insert(steps,dx) end
+        function UserInputService:GetMouseLocation() return Vector2.new(960,540) end
+        a:SetCursorAim(true)
+        a:SetFOV(100)
+        a:SetEnabled(true)
+        MockRoblox.input("MouseButton2",true,scenario[4])
+        MockRoblox.advance(1/60)
+        if scenario[4] then assert(#steps==0) else assert(#steps==1 and steps[1]>0) end
+        table.clear(steps)
+        if scenario[2] then scenario[2](a,p,r) end
+        MockRoblox.advance(0.5)
+        assert(r.FailureSerial==0,r.Errors[1])
+        if scenario[3] then
+            assert(#steps>0)
+            for _,dx in ipairs(steps) do assert(dx<0,"Comando para personagem anterior") end
+        else
+            assert(#steps==0,"Comando após interrupção")
+        end
+    end)
+end
 test("Filtro de amigos usa cache e guarda false",function()
     local r=setup()
     local e=enemy()
@@ -1084,7 +1152,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.15.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.15.2" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

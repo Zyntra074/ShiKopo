@@ -1,4 +1,4 @@
-# ShiKopo 2.15.1
+# ShiKopo 2.15.2
 
 ## User → Fling na experiência publicada
 
@@ -32,7 +32,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.1-persistencia/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.15.2-camera/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -74,7 +74,7 @@ Os três pontos mostram a velocidade normal e a acelerada em studs/s. O controle
 | Equilibrado, padrão | 30/s | 20/s | 20/s | 10/s | 300 |
 | Alta atualização | 60/s | 30/s | 30/s | 20/s | 600 |
 
-São limites de atualização, não garantias de FPS. A câmera do Aimbot e o Shift Lock continuam acompanhando os quadros do cliente enquanto habilitados. Aquisição/validação de alvo usa intervalo próprio de aproximadamente 100 ms, e consultas de visibilidade repetidas têm cache curto.
+São limites de atualização, não garantias de FPS. A câmera do Aimbot e o Shift Lock continuam acompanhando os quadros do cliente enquanto habilitados. A aquisição e a verificação de visibilidade ocorrem em intervalos de aproximadamente 100 ms. A cada quadro ativo, o Aimbot confere vida, filtros, vínculo da parte com o personagem atual e FOV antes de mover a câmera ou o cursor. Após perder o alvo, aguarda a próxima busca.
 
 - Recursos desligados não mantêm seus jobs de atualização por quadro.
 - Neve decorativa começa desligada; pode ser ativada em Configs.
@@ -164,7 +164,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 168 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 182 casos funcionais e de sintaxe, dois testes de montagem, compilação de seis arquivos Lua/Luau e as suítes de interface e servidor. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 

@@ -33,7 +33,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.15.1", Alive = true, Initializing = true,
+    Version = "2.15.2", Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -804,7 +804,7 @@ local AimbotCore = (function()
     local function visible(part, character, camera)
         if not part or not part.Parent or not camera then return false end
         local cached, now = visibility[part], os.clock()
-        if cached and cached.Character == character and now - cached.Time < 0.05 then return cached.Value end
+        if cached and cached.Character == character and cached.Camera == camera and now - cached.Time < 0.05 then return cached.Value end
         local _, onScreen = camera:WorldToViewportPoint(part.Position)
         local value = false
         if onScreen then
@@ -814,7 +814,7 @@ local AimbotCore = (function()
             local hit = workspace:Raycast(camera.CFrame.Position, part.Position-camera.CFrame.Position, params)
             value = hit == nil or (hit.Instance and hit.Instance:IsDescendantOf(character)) or false
         end
-        visibility[part] = {Time=now, Character=character, Value=value}
+        visibility[part] = {Time=now, Camera=camera, Character=character, Value=value}
         return value
     end
     local function allowed(target)
@@ -825,53 +825,50 @@ local AimbotCore = (function()
         if target.TeamColor and ignoredTeams[tostring(target.TeamColor)] then return false end
         if ignoredPlayers["Amigos"] and Runtime:IsFriend(target) then return false end
         local char = target.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not char or not char:IsDescendantOf(workspace) then return false end
+        local hum = char:FindFirstChildOfClass("Humanoid")
         return hum ~= nil and hum.Health > 0
     end
-    local function choosePart(character, camera)
+    local function origin(camera)
+        return cursor and UserInputService:GetMouseLocation() or camera.ViewportSize/2
+    end
+    local function project(part,camera,center,fov)
+        local point,onScreen = camera:WorldToViewportPoint(part.Position)
+        if not onScreen or point.Z<=0 then return nil end
+        local delta = Vector2.new(point.X,point.Y)-center
+        if delta.Magnitude<=fov then return delta end
+    end
+    local function choosePart(character, camera, center, fov)
         local candidates = {}
         local random = getgenv().RandomParts or getgenv().LegitMode
         for _, name in ipairs(parts) do
             local part = character:FindFirstChild(name)
-            if part and part:IsA("BasePart") and visible(part, character, camera) then
+            if part and part:IsA("BasePart") and project(part,camera,center,fov) and visible(part, character, camera) then
                 if not random then return part end
                 table.insert(candidates, part)
             end
         end
         if #candidates == 0 then return nil end
         local head = character:FindFirstChild("Head")
-        if head and visible(head, character, camera) and math.random() < 0.35 then return head end
+        if head and table.find(candidates,head) and math.random() < 0.35 then return head end
         return candidates[math.random(1, #candidates)]
     end
-    local function origin(camera)
-        return cursor and UserInputService:GetMouseLocation() or camera.ViewportSize/2
-    end
-    local function findTarget(camera)
-        local best, distance, center = nil, math.huge, origin(camera)
-        local fov = Core:GetFOV()
+    local function findTarget(camera,center,fov)
         local candidates = {}
-        for _, target in ipairs(Runtime:GetPlayers()) do
+        for _,target in ipairs(Runtime:GetPlayers()) do
             if allowed(target) then
                 local character = target.Character
                 local part = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
-                if part then
-                    local point, onScreen = camera:WorldToViewportPoint(part.Position)
-                    if onScreen then
-                        local delta = (Vector2.new(point.X, point.Y)-center).Magnitude
-                        -- Filtro 2D barato antes de qualquer consulta de visibilidade.
-                        if delta <= fov then table.insert(candidates, {Target=target, Distance=delta}) end
-                    end
-                end
+                local delta = part and part:IsA("BasePart") and project(part,camera,center,fov)
+                if delta then table.insert(candidates,{Target=target,Distance=delta.Magnitude}) end
             end
         end
-        table.sort(candidates, function(a,b) return a.Distance < b.Distance end)
-        for _, candidate in ipairs(candidates) do
-            if candidate.Distance < distance then
-                local part = choosePart(candidate.Target.Character, camera)
-                if part then best, distance, currentPart = candidate.Target, candidate.Distance, part; break end
-            end
+        table.sort(candidates,function(a,b) return a.Distance<b.Distance end)
+        for _,candidate in ipairs(candidates) do
+            local part = choosePart(candidate.Target.Character,camera,center,fov)
+            if part then return candidate.Target,part end
         end
-        return best
+        return nil,nil
     end
     local function ensureCircle()
         if circle or not Drawing then return end
@@ -896,34 +893,43 @@ local AimbotCore = (function()
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
-        local now = os.clock()
-        if now >= nextScan then
-            nextScan = now + 0.1
-            if not allowed(currentTarget) or not currentPart or not currentPart.Parent
-                or not visible(currentPart, currentTarget.Character, camera) then
-                currentTarget, currentPart = nil, nil
-                currentTarget = findTarget(camera)
+        local now,center,fov = os.clock(),origin(camera),Core:GetFOV()
+        local delta
+        if currentTarget then
+            local character = currentTarget.Character
+            if allowed(currentTarget) and currentPart and currentPart:IsDescendantOf(character) then
+                delta = project(currentPart,camera,center,fov)
+            end
+            if not delta then currentTarget,currentPart = nil,nil end
+        end
+        if now>=nextScan then
+            nextScan = now+0.1
+            if not currentTarget or not visible(currentPart,currentTarget.Character,camera) then
+                currentTarget,currentPart = findTarget(camera,center,fov)
+                delta = nil
+                if currentTarget and (getgenv().RandomParts or getgenv().LegitMode) then
+                    nextSwitch = now+0.15+math.random()*0.25
+                end
             end
         end
-        if not currentTarget or not currentPart or not currentPart.Parent then return end
-        if now >= nextSwitch and (getgenv().RandomParts or getgenv().LegitMode) then
-            currentPart = choosePart(currentTarget.Character, camera)
-            nextSwitch = now + 0.15 + math.random()*0.25
-            if not currentPart then return end
+        if not currentTarget then return end
+        if now>=nextSwitch and (getgenv().RandomParts or getgenv().LegitMode) then
+            currentPart = choosePart(currentTarget.Character,camera,center,fov)
+            nextSwitch = now+0.15+math.random()*0.25
+            if not currentPart then currentTarget=nil; return end
+            delta = nil
         end
+        delta = delta or project(currentPart,camera,center,fov)
+        if not delta then return end
         local smooth = getgenv().AimAssistMode and 1/math.max(1,tonumber(getgenv().AimbotSmoothness) or 10)
             or math.clamp(tonumber(getgenv().AimbotEasing) or 1,0.01,1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
         if cursor then
-            local point, onScreen = camera:WorldToViewportPoint(currentPart.Position)
-            if onScreen then
-                local mousePos = UserInputService:GetMouseLocation()
-                local delta = (Vector2.new(point.X,point.Y)-mousePos)*smooth
-                if mousemoverel then mousemoverel(delta.X,delta.Y)
-                elseif mousemoveabs then mousemoveabs(mousePos.X+delta.X,mousePos.Y+delta.Y)
-                elseif inputManager then inputManager:SendMouseMoveEvent(mousePos.X+delta.X,mousePos.Y+delta.Y,game) end
-            end
+            delta = delta*smooth
+            if mousemoverel then mousemoverel(delta.X,delta.Y)
+            elseif mousemoveabs then mousemoveabs(center.X+delta.X,center.Y+delta.Y)
+            elseif inputManager then inputManager:SendMouseMoveEvent(center.X+delta.X,center.Y+delta.Y,game) end
         else
             camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
         end
@@ -951,7 +957,7 @@ local AimbotCore = (function()
     function Core:IgnoreTeam(name) ignoredTeams[name]=true; nextScan=0 end
     function Core:UnignoreTeam(name) ignoredTeams[name]=nil; nextScan=0 end
     function Core:GetFilters() return {Players=ignoredPlayers,Teams=ignoredTeams} end
-    function Core:SetFilters(value) ignoredPlayers=value.Players or {}; ignoredTeams=value.Teams or {}; currentTarget=nil; nextScan=0 end
+    function Core:SetFilters(value) ignoredPlayers=value.Players or {}; ignoredTeams=value.Teams or {}; currentTarget,currentPart=nil,nil; nextScan=0 end
     Runtime:Connect(UserInputService.InputBegan,function(input,gpe)
         if gpe or getgenv().IsBindingKey or not enabled then return end
         if Runtime:Matches(input,aimKey) then
