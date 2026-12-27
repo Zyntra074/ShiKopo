@@ -1,4 +1,4 @@
-# ShiKopo 2.16.0
+# ShiKopo 2.17.0
 
 ## Interface para desktop
 
@@ -12,7 +12,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Visual → ESP Jogadores → ESP → Cor do time** usa a cor definida pela experiência para a caixa, o nome e as linhas. A opção começa desligada. Ao ativá-la, as amostras exibem × e o RGB fica pausado. Passe o mouse sobre a opção ou uma amostra para ver o motivo. Desative para recuperar a paleta anterior. Jogadores neutros ou sem time válido aparecem em branco.
 - **Visual → ESP Jogadores → Outline** abre uma prévia 3D do seu avatar, mesmo com o ESP desligado. Fechar pelo Menu ou minimizar o painel oculta a prévia sem desmarcar Outline. Ela volta ao reabrir o painel se a opção continuar ativa. Com **ESP** ativo, a prévia acompanha as opções de Box, nomes, vida, linhas e inventário. Sem opções ativas, nenhuma marcação aparece. Os nomes usam tamanho 12. Clique na amostra de Box, nomes ou linhas para escolher uma cor ou digitar seis dígitos hexadecimais com ou sem #. Confirme com Enter ou saindo do campo. O botão **RGB** alterna as cores em ciclos de seis segundos e bloqueia a edição manual até ser desligado. A última cor fixa fica salva por componente. O inventário só aparece quando há ferramentas equipadas ou na mochila. O avatar gira em sentido horário. Arraste com o botão esquerdo sobre o modelo para girar e inclinar. Após quatro segundos sem movimento manual, a câmera volta à altura central e o giro é retomado. Arraste pelo cabeçalho ou pelas bordas para mover a janela. Para trocar de lado, leve o cursor além da borda oposta do painel que bloqueia a passagem. A prévia diminui ou se oculta quando falta espaço e volta automaticamente. A cópia é atualizada ao renascer ou trocar acessórios.
 - **FPS e ping** aparecem no topo mesmo com o menu minimizado. Arraste com o botão esquerdo para mover apenas na horizontal. O contador para a 8 px da barra e salta quando o cursor cruza a borda oposta. O contador mostra a média de FPS em intervalos de aproximadamente 250 ms e a latência de rede em milissegundos. Um traço indica leitura indisponível.
-- **Jogadores** abre uma janela abaixo da barra. Arraste pelo título e selecione alguém na lista à esquerda. Espectar acompanha o personagem, inclusive após renascer. Feche a janela ou clique em Parar de espectar para voltar. O Aimbot ignora aliados (ponto azul) e prioriza inimigos (ponto vermelho) sobre neutros dentro do raio. Os filtros de equipe, amigos e visibilidade continuam valendo. Os pontos aparecem no torso e só ficam visíveis através de paredes com o ESP ligado. As marcações duram até a saída do jogador. Clique novamente na mesma marcação para removê-la.
+- **Jogadores** abre uma janela abaixo da barra. Arraste pelo título e selecione alguém na lista à esquerda. Espectar acompanha o personagem, inclusive após renascer. Feche a janela ou clique em Parar de espectar para voltar. Cada modo de Aim ignora aliados (ponto azul) e prioriza inimigos (ponto vermelho) sobre neutros dentro do raio. Os filtros de equipe, amigos e visibilidade continuam valendo. Os pontos aparecem no torso e só ficam visíveis através de paredes com o ESP ligado. As marcações duram até a saída do jogador. Clique novamente na mesma marcação para removê-la.
 - **Barra superior** mostra Menu, Favoritos, Buscar e Jogadores. Passe o mouse sobre um deles para ver o nome. A altura permanece estável ao abrir listas, filtrar ou trocar de aba.
 - **Configs → Aparência → Tema** aplica Iris (violeta), Jade (verde) ou Rosa na hora. Salve a configuração para guardar a escolha. Perfis antigos continuam válidos.
 - **Buscar no Hub** pesquisa nas cinco páginas. Digite “renascer” para encontrar uma opção, “Gerenciamento” para ver a categoria inteira ou “visual radar” para combinar página e nome. Os resultados mostram a página de origem e permitem usar os controles diretamente.
@@ -22,10 +22,10 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Três pontos** abrem os ajustes de cada controle. Uma caixa preenchida com o centro escuro indica uma opção ativa.
 - **Favoritos** abre o painel de acesso rápido pela barra superior. Clique com o botão direito no nome de um interruptor e use a estrela. O fundo escuro indica a área de clique. O contador mostra os itens disponíveis. Arraste pelo nome para reordenar.
 - **Listas** destacam a seleção ao abrir. Nos controles deslizantes, o marcador acompanha o valor exibido.
-- **Listas** ficam no olho de TP, Aimbot, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
+- **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.16.0-jogadores/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.17.0-aim/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -67,7 +67,7 @@ Os três pontos mostram a velocidade normal e a acelerada em studs/s. O controle
 | Equilibrado, padrão | 30/s | 20/s | 20/s | 10/s | 300 |
 | Alta atualização | 60/s | 30/s | 30/s | 20/s | 600 |
 
-São limites de atualização, não garantias de FPS. A câmera do Aimbot e o Shift Lock continuam acompanhando os quadros do cliente enquanto habilitados. A aquisição e a verificação de visibilidade ocorrem em intervalos de aproximadamente 100 ms. A cada quadro ativo, o Aimbot confere vida, filtros, vínculo da parte com o personagem atual e FOV antes de mover a câmera ou o cursor. Após perder o alvo, aguarda a próxima busca.
+São limites de atualização, não garantias de FPS. A câmera do Aimbot e o Shift Lock continuam acompanhando os quadros do cliente enquanto habilitados. A aquisição e a verificação de visibilidade ocorrem em intervalos de aproximadamente 100 ms. A cada quadro ativo, o Aimbot confere vida, filtros, vínculo da parte com o personagem atual e FOV antes de mover a câmera. Após perder o alvo, aguarda a próxima busca.
 
 - Recursos desligados não mantêm seus jobs de atualização por quadro.
 - Neve decorativa começa desligada; pode ser ativada em Configs.
@@ -81,7 +81,7 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 ## Funcionalidades
 
 - Respawn na posição de morte, com cancelamento por personagem e estado.
-- Aimbot de câmera/cursor com FOV, suavização, partes aleatórias e filtros.
+- **Combate → Aim** agrupa Aimbot e Aim Assist. Cada linha tem atalho próprio (M2 por padrão), FOV e configurações. Ativar uma desliga a outra. Aimbot mantém Humanizar e Suavização (Easing). Aim Assist usa Suavidade de 1 a 20. Os dois compartilham as exceções do ícone de olho e as marcações da lista.
 - Expansão de partes R6/R15 com restauração das propriedades.
 - AutoShot e Auto Click com atalhos de teclado ou mouse e liberação de entrada ao desligar.
 - ESP de caixas, nomes, vida, linhas e inventário.
@@ -105,7 +105,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 68 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 66 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Se o principal estiver ilegível ou contiver valores inválidos, o Hub tenta o backup e informa a recuperação. Uma versão desconhecida do arquivo principal bloqueia o carregamento e a gravação. Favoritos inválidos abrem como lista vazia e o arquivo é preservado até a próxima edição. Não há garantia de escrita atômica em APIs de executor.
 
@@ -161,7 +161,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 192 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 193 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 

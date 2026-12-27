@@ -47,7 +47,7 @@ local captions = {
     ["Reload"]="Reconectar", ["Salvar Configurações"]="Salvar ajustes",
     ["Carregar Configurações"]="Carregar ajustes", ["Descarregar HUB"]="Fechar ShiKopo",
     ["Resetar Cursor (Emergência)"]="Restaurar cursor", ["Tecla Soltar Cursor"]="Soltar cursor",
-    ["Aimbot Principal"]="Aimbot", ["Ativar Aimbot"]="Ativar", ["Ativar AutoShot"]="Ativar",
+    ["Aimbot Principal"]="Aim", ["Ativar Aimbot"]="Aimbot", ["Ativar AutoShot"]="Ativar",
     ["Ativar Anti-AFK"]="Ativar", ["Selecionar/Ativar Auto Click"]="Ativar",
     ["Shift Lock Livre (Corpo Desbloqueado)"]="Shift Lock",
     ["Ativar ESP (Box)"]="ESP", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
@@ -222,6 +222,13 @@ function ConfigManager:Prepare(content)
             if unlock==nil then unlock=data.unlockKey end
         end
         assert(type(values)=="table" and type(bindings)=="table","Estrutura de configuração inválida")
+        if values.aimbotAimAssist~=nil and values.aimAssistEnabled==nil then
+            values.aimAssistEnabled = values.aimbotAimAssist==true and values.aimbotEnabled==true
+            if values.aimAssistEnabled then values.aimbotEnabled=false end
+            values.aimAssistFOV = values.aimbotFOV
+            values.aimAssistSmoothness = values.aimbotSmoothness
+            bindings.aimAssistEnabled = bindings.aimbotEnabled
+        end
         if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
             values.espNames=values.espNames.Enabled
         end

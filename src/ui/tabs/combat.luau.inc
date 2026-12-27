@@ -5,60 +5,41 @@ do
 
     local AimbotGroup = Combat:Group("Aimbot Principal")
 
-    local aimLists = AimbotGroup:Lists("Aimbot")
-    local aimbotToggle,triggerList
-    local keys = {"M2","M1","M3","E","Q","F","C","V","X","Z","LeftShift","LeftControl","LeftAlt","Sem atalho"}
-    local function displayKey(key)
-        if key==Runtime.Unbound then return "Sem atalho" end
-        return (key.Name:gsub("^MouseButton","M"))
+    local aimLists = AimbotGroup:Lists("Aim")
+    local aimbotToggle,assistToggle
+    local function addRadius(sub,key,assist)
+        ConfigManager:Register(key,sub:Slider("Campo de Visão (FOV)",20,500,AimbotCore:GetFOV(assist),function(v)
+            AimbotCore:SetFOV(v,assist)
+        end))
     end
-    aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot", AimbotCore:IsEnabled(), AimbotCore:GetTriggerKey(), function(v)
+    aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot",false,AimbotCore:GetTriggerKey(),function(v)
+        if v and assistToggle.Get() then assistToggle.Set(false) end
         AimbotCore:SetEnabled(v)
-    end, function(k)
-        AimbotCore:SetTriggerKey(k)
-        if triggerList then triggerList.Show(displayKey(k)) end
-    end, function(sub)
-        local teamCheckToggle = sub:Toggle("Ignorar Aliados", getgenv().TeamCheck, function(v)
-            getgenv().TeamCheck = v
-        end)
-        ConfigManager:Register("aimbotTeamCheck", teamCheckToggle)
-
-        local legitToggle = sub:Toggle("Modo Legit", getgenv().LegitMode or false, function(v)
-            getgenv().LegitMode = v
-        end)
-        ConfigManager:Register("aimbotLegit", legitToggle)
-
-        local randomPartsToggle = sub:Toggle("Humanizar (Random Parts)", getgenv().RandomParts or false, function(v)
+    end,function(key)
+        AimbotCore:SetTriggerKey(key)
+    end,function(sub)
+        addRadius(sub,"aimbotFOV",false)
+        ConfigManager:Register("aimbotRandomParts",sub:Toggle("Humanizar (Random Parts)",getgenv().RandomParts or false,function(v)
             getgenv().RandomParts = v
-        end)
-        ConfigManager:Register("aimbotRandomParts", randomPartsToggle)
-
-        local aimAssistToggle = sub:Toggle("Modo Aim Assist (Suave)", getgenv().AimAssistMode or false, function(v)
-            getgenv().AimAssistMode = v
-        end)
-        ConfigManager:Register("aimbotAimAssist", aimAssistToggle)
-
-        local smoothnessSlider = sub:Slider("Suavidade (Assist)", 1, 20, 10, function(v)
-            getgenv().AimbotSmoothness = v
-        end)
-        ConfigManager:Register("aimbotSmoothness", smoothnessSlider)
-
-        local cursorAimToggle = sub:Toggle("Cursor Aim", AimbotCore:IsCursorAim(), function(v)
-            AimbotCore:SetCursorAim(v)
-        end)
-        ConfigManager:Register("aimbotCursorAim", cursorAimToggle)
-
-        local fovSlider = sub:Slider("Campo de Visão (FOV)", 20, 500, (AimbotCore:GetFOV() or 90), function(v)
-            AimbotCore:SetFOV(v)
-        end)
-        ConfigManager:Register("aimbotFOV", fovSlider)
-
-        local easingSlider = sub:Slider("Suavização (Easing)", 1, 10, math.floor((getgenv().AimbotEasing or 1) * 10), function(v)
-            getgenv().AimbotEasing = v / 10 
-        end)
-        ConfigManager:Register("aimbotEasing", easingSlider)
+        end))
+        ConfigManager:Register("aimbotEasing",sub:Slider("Suavização (Easing)",1,10,math.floor((getgenv().AimbotEasing or 1)*10),function(v)
+            getgenv().AimbotEasing = v/10
+        end))
     end)
-    ConfigManager:Register("aimbotEnabled", aimbotToggle)
+    ConfigManager:Register("aimbotEnabled",aimbotToggle)
+
+    assistToggle = AimbotGroup:ToggleKeybind("Aim Assist",false,AimbotCore:GetTriggerKey(true),function(v)
+        if v and aimbotToggle.Get() then aimbotToggle.Set(false) end
+        AimbotCore:SetEnabled(v,true)
+    end,function(key)
+        AimbotCore:SetTriggerKey(key,true)
+    end,function(sub)
+        addRadius(sub,"aimAssistFOV",true)
+        ConfigManager:Register("aimAssistSmoothness",sub:Slider("Suavidade",1,20,10,function(v)
+            AimbotCore:SetSmoothness(v)
+        end))
+    end)
+    ConfigManager:Register("aimAssistEnabled",assistToggle)
 
     local function GetExPlayersListMain()
         local list = {"Amigos"}
@@ -90,10 +71,6 @@ do
         AimbotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AimbotCore:UnignoreTeam(itemName)
-    end)
-
-    triggerList = aimLists:Dropdown("Tecla de Disparo",keys,displayKey(aimbotToggle.GetKey()),function(value)
-        aimbotToggle.SetKey(value=="Sem atalho" and Runtime.Unbound or Runtime:Key(value))
     end)
 
     local HitboxGroup = Combat:Group("Hitbox",2)

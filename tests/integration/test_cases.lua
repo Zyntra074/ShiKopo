@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==68)
+    assert(count(r.ConfigManager.Controls)==66,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -417,11 +417,41 @@ test("Controle indisponível reverte o switch",function()
     local ok=control.Set(true)
     assert(ok==false and control.Get()==false and not r.Modules.ESPCore:IsEnabled())
 end)
-test("Desligar Cursor Aim não lança erro",function()
+test("Aim alterna modos, salva teclas e raios independentes",function()
     local r=setup()
-    r.Modules.AimbotCore:SetCursorAim(true)
-    r.Modules.AimbotCore:SetCursorAim(false)
-    assert(not r.Modules.AimbotCore:IsCursorAim() and #r.Errors==0)
+    local c,a=r.ConfigManager.Controls,r.Modules.AimbotCore
+    assert(not c.aimbotLegit and not c.aimbotCursorAim and not c.aimbotTeamCheck and not c.aimbotAimAssist)
+    c.aimbotFOV.Set(177)
+    c.aimAssistFOV.Set(82)
+    c.aimAssistEnabled.SetKey(Enum.KeyCode.F)
+    c.aimbotEnabled.Set(true)
+    c.aimAssistEnabled.Set(true)
+    assert(not c.aimbotEnabled.Get() and a:IsEnabled(true) and not a:IsEnabled())
+    assert(r.ConfigManager:Save())
+    c.aimbotEnabled.Set(true)
+    assert(not c.aimAssistEnabled.Get() and a:IsEnabled())
+    c.aimAssistFOV.Set(90)
+    c.aimAssistEnabled.SetKey(Enum.KeyCode.E)
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    assert(a:IsEnabled(true) and not a:IsEnabled() and a:GetFOV()==177 and a:GetFOV(true)==82)
+    assert(a:GetTriggerKey(true).Name=="F" and a:GetTriggerKey().Name=="MouseButton2")
+    c.aimAssistEnabled.Set(false)
+    assert(not r.Jobs.Aimbot and r.FailureSerial==0)
+end)
+test("Aim Assist importa perfil antigo e suaviza a câmera",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    writefile("ShiKopo/Config.json",'{"SchemaVersion":2,"Controls":{"aimbotEnabled":true,"aimbotAimAssist":true,"aimbotSmoothness":15,"aimbotFOV":177,"aimbotLegit":true,"aimbotCursorAim":true},"Keys":{"aimbotEnabled":"MouseButton2"}}')
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    assert(a:IsEnabled(true) and not a:IsEnabled() and a:GetFOV(true)==177)
+    assert(r.ConfigManager.Controls.aimAssistSmoothness.Get()==15)
+    local p=enemy()
+    local cam=workspace.CurrentCamera
+    local before=cam.CFrame
+    MockRoblox.input("MouseButton2",true)
+    MockRoblox.advance(1/60)
+    local expected=before:Lerp(CFrame.lookAt(before.Position,p.Character.Head.Position),1/15)
+    assert((cam.CFrame.LookVector-expected.LookVector).Magnitude<1e-6 and not sameVector(before.LookVector,cam.CFrame.LookVector))
 end)
 test("Aimbot não escreve globais de alvo",function()
     local r=setup()
@@ -500,22 +530,26 @@ local scenarios={
     {"encerramento",function(_,_,r) r:Destroy() end},
 }
 for _,scenario in ipairs(scenarios) do
-    test("Aimbot no cursor — "..scenario[1],function()
+    test("Aimbot na câmera — "..scenario[1],function()
         local r=setup()
         local a=r.Modules.AimbotCore
         local p=MockRoblox.createMockPlayer("One",1001,nil,"Bright red",Vector3.new(2,8.5,-30))
         local steps={}
-        _G.mousemoverel=function(dx) table.insert(steps,dx) end
-        function UserInputService:GetMouseLocation() return Vector2.new(960,540) end
-        a:SetCursorAim(true)
+        local cam=workspace.CurrentCamera
+        local start=cam.CFrame
+        local function step()
+            cam.CFrame=start
+            MockRoblox.advance(1/60)
+            if cam.CFrame~=start then table.insert(steps,cam.CFrame.LookVector.X) end
+        end
         a:SetFOV(100)
         a:SetEnabled(true)
         MockRoblox.input("MouseButton2",true,scenario[4])
-        MockRoblox.advance(1/60)
+        step()
         if scenario[4] then assert(#steps==0) else assert(#steps==1 and steps[1]>0) end
         table.clear(steps)
         if scenario[2] then scenario[2](a,p,r) end
-        MockRoblox.advance(0.5)
+        for _=1,30 do step() end
         assert(r.FailureSerial==0,r.Errors[1])
         if scenario[3] then
             assert(#steps>0)
@@ -531,15 +565,16 @@ test("Lista: aliado excluído e inimigo substitui neutro dentro do raio",functio
     local left=MockRoblox.createMockPlayer("Left",1001,nil,"Bright red",Vector3.new(-2,8.5,-30))
     local right=MockRoblox.createMockPlayer("Right",1002,nil,"Bright red",Vector3.new(4,8.5,-30))
     local last
-    _G.mousemoverel=function(dx) last=dx end
-    function UserInputService:GetMouseLocation() return Vector2.new(960,540) end
+    local cam=workspace.CurrentCamera
+    local start=cam.CFrame
     local function expect(direction)
         last=nil
+        cam.CFrame=start
         MockRoblox.advance(0.25)
+        if cam.CFrame~=start then last=cam.CFrame.LookVector.X end
         assert(r.FailureSerial==0,r.Errors[1])
         assert(direction==0 and not last or last and last*direction>0,tostring(direction).." vs "..tostring(last))
     end
-    a:SetCursorAim(true)
     a:SetFOV(100)
     a:SetEnabled(true)
     r:SetMark(right,"Aliado")
@@ -994,7 +1029,7 @@ test("Atalhos removidos sobrevivem à gravação e não reativam os valores padr
             control.SetKey(r.Unbound)
         end
     end
-    assert(count(bindings)==5)
+    assert(count(bindings)==6)
     getgenv().UnlockMouseKey=r.Unbound
     assert(config:Save(),config.LastError)
     for name,key in pairs(bindings) do config.Controls[name].SetKey(key) end
@@ -1373,7 +1408,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.16.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.17.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

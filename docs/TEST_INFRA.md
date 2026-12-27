@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.16.0
+# Infraestrutura de testes — ShiKopo 2.17.0
 
 Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.16.0: [reports/2.16.0-jogadores/](../reports/2.16.0-jogadores/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.17.0: [reports/2.17.0-aim/](../reports/2.17.0-aim/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -51,9 +51,9 @@ O simulador interpola posição e orientação em CFrame.Lerp. A integração ve
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 101 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 102 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 192 casos da tabela são complementados por dois testes de montagem e pela suíte de interface. O verificador nativo compila cinco arquivos Lua/Luau.
+Os 193 casos da tabela são complementados por dois testes de montagem e pela suíte de interface. O verificador nativo compila cinco arquivos Lua/Luau.
 
 ### Interface
 

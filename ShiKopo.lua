@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.16.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.17.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -288,8 +288,6 @@ local function Bootstrap()
 if not getgenv().AimbotInput then getgenv().AimbotInput = "RightClick" end
 if not getgenv().AimbotFOV then getgenv().AimbotFOV = 100 end
 if not getgenv().AimbotEasing then getgenv().AimbotEasing = 1 end
-if getgenv().TeamCheck == nil then getgenv().TeamCheck = false end
-if getgenv().LegitMode == nil then getgenv().LegitMode = false end -- New Legit Mode
 if getgenv().KillAuraEnabled == nil then getgenv().KillAuraEnabled = false end -- Kill Aura
 if getgenv().ESPHealth == nil then getgenv().ESPHealth = false end
 if getgenv().ESPEnabled == nil then getgenv().ESPEnabled = false end
@@ -786,14 +784,14 @@ end)()
 -- [2] AIMBOT CORE
 local AimbotCore = (function()
     local Core = {}
-    local enabled, active, cursor = false, false, false
+    local enabled, active, assist = false, false, false
     local aimKey = Runtime:Binding(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
     local currentTarget, currentPart = nil, nil
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
-    local ContextActionService = game:GetService("ContextActionService")
-    local inputManager
-    pcall(function() inputManager = game:GetService("VirtualInputManager") end)
+    local assistKey = Enum.UserInputType.MouseButton2
+    local assistFOV, smoothness = 100, 10
+    local function trigger() return assist and assistKey or aimKey end
     local visibility = setmetatable({}, {__mode="k"})
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -818,7 +816,6 @@ local AimbotCore = (function()
     local function allowed(target)
         if not target or target == player or not target.Parent then return false end
         if Runtime.Marks[target]=="Aliado" then return false end
-        if getgenv().TeamCheck and TeamManager.IsAlly(target) then return false end
         if ignoredPlayers[target.Name] or ignoredPlayers[target.DisplayName] then return false end
         if target.Team and ignoredTeams[target.Team.Name] then return false end
         if target.TeamColor and ignoredTeams[tostring(target.TeamColor)] then return false end
@@ -828,9 +825,6 @@ local AimbotCore = (function()
         local hum = char:FindFirstChildOfClass("Humanoid")
         return hum ~= nil and hum.Health > 0
     end
-    local function origin(camera)
-        return cursor and UserInputService:GetMouseLocation() or camera.ViewportSize/2
-    end
     local function project(part,camera,center,fov)
         local point,onScreen = camera:WorldToViewportPoint(part.Position)
         if not onScreen or point.Z<=0 then return nil end
@@ -839,7 +833,7 @@ local AimbotCore = (function()
     end
     local function choosePart(character, camera, center, fov)
         local candidates = {}
-        local random = getgenv().RandomParts or getgenv().LegitMode
+        local random = not assist and getgenv().RandomParts
         for _, name in ipairs(parts) do
             local part = character:FindFirstChild(name)
             if part and part:IsA("BasePart") and project(part,camera,center,fov) and visible(part, character, camera) then
@@ -886,18 +880,17 @@ local AimbotCore = (function()
         if enabled then ensureCircle() end
         if circle then
             circle.Visible = enabled and camera ~= nil
-            if camera then circle.Position, circle.Radius = origin(camera), Core:GetFOV() end
+            if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV(assist) end
         end
     end
     local function release()
         active, currentTarget, currentPart = false, nil, nil
-        ContextActionService:UnbindAction("ShiKopoBlockCamDrag")
     end
     local function update(dt)
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
-        local now,center,fov = os.clock(),origin(camera),Core:GetFOV()
+        local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV(assist)
         local delta
         if currentTarget then
             local character = currentTarget.Character
@@ -918,13 +911,13 @@ local AimbotCore = (function()
             if not valid or target then
                 currentTarget,currentPart = target,part
                 delta = nil
-                if currentTarget and (getgenv().RandomParts or getgenv().LegitMode) then
+                if currentTarget and not assist and getgenv().RandomParts then
                     nextSwitch = now+0.15+math.random()*0.25
                 end
             end
         end
         if not currentTarget then return end
-        if now>=nextSwitch and (getgenv().RandomParts or getgenv().LegitMode) then
+        if now>=nextSwitch and not assist and getgenv().RandomParts then
             currentPart = choosePart(currentTarget.Character,camera,center,fov)
             nextSwitch = now+0.15+math.random()*0.25
             if not currentPart then currentTarget=nil; return end
@@ -932,37 +925,37 @@ local AimbotCore = (function()
         end
         delta = delta or project(currentPart,camera,center,fov)
         if not delta then return end
-        local smooth = getgenv().AimAssistMode and 1/math.max(1,tonumber(getgenv().AimbotSmoothness) or 10)
+        local smooth = assist and 1/smoothness
             or math.clamp(tonumber(getgenv().AimbotEasing) or 1,0.01,1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
-        if cursor then
-            delta = delta*smooth
-            if mousemoverel then mousemoverel(delta.X,delta.Y)
-            elseif mousemoveabs then mousemoveabs(center.X+delta.X,center.Y+delta.Y)
-            elseif inputManager then inputManager:SendMouseMoveEvent(center.X+delta.X,center.Y+delta.Y,game) end
-        else
-            camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
-        end
+        camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
     end
-    function Core:SetEnabled(value)
-        enabled = value == true
-        if not enabled then release() end
+    function Core:SetEnabled(value,asAssist)
+        local mode = asAssist==true
+        if not value and mode~=assist then return end
+        if not value or mode~=assist then release() end
+        enabled,assist = value==true,mode
         nextScan = 0
         Runtime:SetJob("Aimbot",enabled,RunService.RenderStepped,0,update)
         draw(workspace.CurrentCamera)
     end
-    function Core:IsEnabled() return enabled end
-    function Core:SetTriggerKey(key) aimKey=Runtime:Binding(key,Enum.UserInputType.MouseButton2); getgenv().AimbotInput=aimKey.Name; release() end
-    function Core:GetTriggerKey() return aimKey end
-    function Core:SetCursorAim(value)
-        cursor=value==true; getgenv().CursorAim=cursor
-        ContextActionService:UnbindAction("ShiKopoBlockCamDrag")
+    function Core:IsEnabled(asAssist) return enabled and assist==(asAssist==true) end
+    function Core:SetTriggerKey(key,asAssist)
+        local binding = Runtime:Binding(key,Enum.UserInputType.MouseButton2)
+        if asAssist then assistKey=binding else aimKey=binding; getgenv().AimbotInput=binding.Name end
+        if self:IsEnabled(asAssist) then release() end
+    end
+    function Core:GetTriggerKey(asAssist) return asAssist and assistKey or aimKey end
+    function Core:SetFOV(value,asAssist)
+        local radius = math.clamp(tonumber(value) or 100,20,500)
+        if asAssist then assistFOV=radius else getgenv().AimbotFOV=radius end
         draw(workspace.CurrentCamera)
     end
-    function Core:IsCursorAim() return cursor end
-    function Core:SetFOV(value) getgenv().AimbotFOV=math.clamp(tonumber(value) or 100,20,500); draw(workspace.CurrentCamera) end
-    function Core:GetFOV() return math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500) end
+    function Core:GetFOV(asAssist)
+        return asAssist and assistFOV or math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500)
+    end
+    function Core:SetSmoothness(value) smoothness=math.clamp(value,1,20) end
     function Core:IgnorePlayer(name) ignoredPlayers[name]=true; nextScan=0 end
     function Core:UnignorePlayer(name) ignoredPlayers[name]=nil; nextScan=0 end
     function Core:IgnoreTeam(name) ignoredTeams[name]=true; nextScan=0 end
@@ -971,14 +964,11 @@ local AimbotCore = (function()
     function Core:SetFilters(value) ignoredPlayers=value.Players or {}; ignoredTeams=value.Teams or {}; currentTarget,currentPart=nil,nil; nextScan=0 end
     Runtime:Connect(UserInputService.InputBegan,function(input,gpe)
         if gpe or getgenv().IsBindingKey or not enabled then return end
-        if Runtime:Matches(input,aimKey) then
+        if Runtime:Matches(input,trigger()) then
             active, nextScan = true, 0
-            if cursor and input.UserInputType==Enum.UserInputType.MouseButton2 then
-                ContextActionService:BindActionAtPriority("ShiKopoBlockCamDrag",function() return Enum.ContextActionResult.Sink end,false,Enum.ContextActionPriority.High.Value+1000,Enum.UserInputType.MouseButton2)
-            end
         end
     end)
-    Runtime:Connect(UserInputService.InputEnded,function(input) if Runtime:Matches(input,aimKey) then release() end end)
+    Runtime:Connect(UserInputService.InputEnded,function(input) if Runtime:Matches(input,trigger()) then release() end end)
     Runtime:Connect(UserInputService.WindowFocusReleased,function() release() end)
     Runtime:AddCleanup(release)
     return Core
@@ -3122,7 +3112,7 @@ local captions = {
     ["Reload"]="Reconectar", ["Salvar Configurações"]="Salvar ajustes",
     ["Carregar Configurações"]="Carregar ajustes", ["Descarregar HUB"]="Fechar ShiKopo",
     ["Resetar Cursor (Emergência)"]="Restaurar cursor", ["Tecla Soltar Cursor"]="Soltar cursor",
-    ["Aimbot Principal"]="Aimbot", ["Ativar Aimbot"]="Ativar", ["Ativar AutoShot"]="Ativar",
+    ["Aimbot Principal"]="Aim", ["Ativar Aimbot"]="Aimbot", ["Ativar AutoShot"]="Ativar",
     ["Ativar Anti-AFK"]="Ativar", ["Selecionar/Ativar Auto Click"]="Ativar",
     ["Shift Lock Livre (Corpo Desbloqueado)"]="Shift Lock",
     ["Ativar ESP (Box)"]="ESP", ["Alerta de Ameaça (High Alert)"]="Alerta de ameaça",
@@ -3297,6 +3287,13 @@ function ConfigManager:Prepare(content)
             if unlock==nil then unlock=data.unlockKey end
         end
         assert(type(values)=="table" and type(bindings)=="table","Estrutura de configuração inválida")
+        if values.aimbotAimAssist~=nil and values.aimAssistEnabled==nil then
+            values.aimAssistEnabled = values.aimbotAimAssist==true and values.aimbotEnabled==true
+            if values.aimAssistEnabled then values.aimbotEnabled=false end
+            values.aimAssistFOV = values.aimbotFOV
+            values.aimAssistSmoothness = values.aimbotSmoothness
+            bindings.aimAssistEnabled = bindings.aimbotEnabled
+        end
         if type(values.espNames)=="table" and type(values.espNames.Enabled)=="boolean" then
             values.espNames=values.espNames.Enabled
         end
@@ -8248,60 +8245,41 @@ do
 
     local AimbotGroup = Combat:Group("Aimbot Principal")
 
-    local aimLists = AimbotGroup:Lists("Aimbot")
-    local aimbotToggle,triggerList
-    local keys = {"M2","M1","M3","E","Q","F","C","V","X","Z","LeftShift","LeftControl","LeftAlt","Sem atalho"}
-    local function displayKey(key)
-        if key==Runtime.Unbound then return "Sem atalho" end
-        return (key.Name:gsub("^MouseButton","M"))
+    local aimLists = AimbotGroup:Lists("Aim")
+    local aimbotToggle,assistToggle
+    local function addRadius(sub,key,assist)
+        ConfigManager:Register(key,sub:Slider("Campo de Visão (FOV)",20,500,AimbotCore:GetFOV(assist),function(v)
+            AimbotCore:SetFOV(v,assist)
+        end))
     end
-    aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot", AimbotCore:IsEnabled(), AimbotCore:GetTriggerKey(), function(v)
+    aimbotToggle = AimbotGroup:ToggleKeybind("Ativar Aimbot",false,AimbotCore:GetTriggerKey(),function(v)
+        if v and assistToggle.Get() then assistToggle.Set(false) end
         AimbotCore:SetEnabled(v)
-    end, function(k)
-        AimbotCore:SetTriggerKey(k)
-        if triggerList then triggerList.Show(displayKey(k)) end
-    end, function(sub)
-        local teamCheckToggle = sub:Toggle("Ignorar Aliados", getgenv().TeamCheck, function(v)
-            getgenv().TeamCheck = v
-        end)
-        ConfigManager:Register("aimbotTeamCheck", teamCheckToggle)
-
-        local legitToggle = sub:Toggle("Modo Legit", getgenv().LegitMode or false, function(v)
-            getgenv().LegitMode = v
-        end)
-        ConfigManager:Register("aimbotLegit", legitToggle)
-
-        local randomPartsToggle = sub:Toggle("Humanizar (Random Parts)", getgenv().RandomParts or false, function(v)
+    end,function(key)
+        AimbotCore:SetTriggerKey(key)
+    end,function(sub)
+        addRadius(sub,"aimbotFOV",false)
+        ConfigManager:Register("aimbotRandomParts",sub:Toggle("Humanizar (Random Parts)",getgenv().RandomParts or false,function(v)
             getgenv().RandomParts = v
-        end)
-        ConfigManager:Register("aimbotRandomParts", randomPartsToggle)
-
-        local aimAssistToggle = sub:Toggle("Modo Aim Assist (Suave)", getgenv().AimAssistMode or false, function(v)
-            getgenv().AimAssistMode = v
-        end)
-        ConfigManager:Register("aimbotAimAssist", aimAssistToggle)
-
-        local smoothnessSlider = sub:Slider("Suavidade (Assist)", 1, 20, 10, function(v)
-            getgenv().AimbotSmoothness = v
-        end)
-        ConfigManager:Register("aimbotSmoothness", smoothnessSlider)
-
-        local cursorAimToggle = sub:Toggle("Cursor Aim", AimbotCore:IsCursorAim(), function(v)
-            AimbotCore:SetCursorAim(v)
-        end)
-        ConfigManager:Register("aimbotCursorAim", cursorAimToggle)
-
-        local fovSlider = sub:Slider("Campo de Visão (FOV)", 20, 500, (AimbotCore:GetFOV() or 90), function(v)
-            AimbotCore:SetFOV(v)
-        end)
-        ConfigManager:Register("aimbotFOV", fovSlider)
-
-        local easingSlider = sub:Slider("Suavização (Easing)", 1, 10, math.floor((getgenv().AimbotEasing or 1) * 10), function(v)
-            getgenv().AimbotEasing = v / 10 
-        end)
-        ConfigManager:Register("aimbotEasing", easingSlider)
+        end))
+        ConfigManager:Register("aimbotEasing",sub:Slider("Suavização (Easing)",1,10,math.floor((getgenv().AimbotEasing or 1)*10),function(v)
+            getgenv().AimbotEasing = v/10
+        end))
     end)
-    ConfigManager:Register("aimbotEnabled", aimbotToggle)
+    ConfigManager:Register("aimbotEnabled",aimbotToggle)
+
+    assistToggle = AimbotGroup:ToggleKeybind("Aim Assist",false,AimbotCore:GetTriggerKey(true),function(v)
+        if v and aimbotToggle.Get() then aimbotToggle.Set(false) end
+        AimbotCore:SetEnabled(v,true)
+    end,function(key)
+        AimbotCore:SetTriggerKey(key,true)
+    end,function(sub)
+        addRadius(sub,"aimAssistFOV",true)
+        ConfigManager:Register("aimAssistSmoothness",sub:Slider("Suavidade",1,20,10,function(v)
+            AimbotCore:SetSmoothness(v)
+        end))
+    end)
+    ConfigManager:Register("aimAssistEnabled",assistToggle)
 
     local function GetExPlayersListMain()
         local list = {"Amigos"}
@@ -8333,10 +8311,6 @@ do
         AimbotCore:IgnoreTeam(itemName)
     end, function(itemName)
         AimbotCore:UnignoreTeam(itemName)
-    end)
-
-    triggerList = aimLists:Dropdown("Tecla de Disparo",keys,displayKey(aimbotToggle.GetKey()),function(value)
-        aimbotToggle.SetKey(value=="Sem atalho" and Runtime.Unbound or Runtime:Key(value))
     end)
 
     local HitboxGroup = Combat:Group("Hitbox",2)

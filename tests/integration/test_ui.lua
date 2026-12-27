@@ -602,7 +602,7 @@ local function runUI(setup)
             gears+=1
         end
     end
-    assert(gears==9,gears)
+    assert(gears==10,gears)
     local serverRow=controls.autoReexecuteReload.Frame
     assert(serverRow.Parent==find(pages[5],"Reconectar").Parent.Parent)
     assert(visible(serverRow.Branch) and serverRow.Branch:FindFirstChildOfClass("Frame").Size.X.Offset==10)
@@ -719,7 +719,7 @@ local function runUI(setup)
             end
         end
     end
-    assert(binds==6 and favorites==#getgenv().FavoritedOrder,binds)
+    assert(binds==7 and favorites==#getgenv().FavoritedOrder,binds)
     print("[PASS] Seletor M1/M2 e remoção nos seis campos, M2 fora do campo e Favoritos no nome")
     print("[PASS] "..binds.." atalhos com cancelamento por foco, navegação e clique processado, "..favorites.." favoritos")
     local function actions(root)
@@ -1432,7 +1432,7 @@ local function runUI(setup)
     assert(visible(results.AutoShot) and visible(results["Aimbot Principal"]) and not results:FindFirstChild("Hitbox"))
     search.Text="VISÃO"
     assert(visible(results["Aimbot Principal"]))
-    for query,expected in pairs({tp={"TP","User"},aimbot={"Aimbot Principal","Combate"},["auto shot"]={"AutoShot","Combate"},
+    for query,expected in pairs({tp={"TP","User"},aimbot={"Aimbot Principal","Combate"},["aim assist"]={"Aimbot Principal","Combate"},["auto shot"]={"AutoShot","Combate"},
         renascer={"Personagem","Local"},antiafk={"Anti-AFK","Local"},["visual radar"]={"Minimapa (Radar)","Visual"},
         ["configS aparencia"]={"Aparência","Configs"},["velocidade shift"]={"Voo","User"}}) do
         search.Text=query

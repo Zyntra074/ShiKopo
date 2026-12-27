@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.0
+
+- Combate → Aim tem duas linhas com atalhos e FOV independentes. Aimbot e Aim Assist alternam entre si e usam a mesma lista de exceções.
+- Removidos Modo Legit, Cursor Aim e Ignorar Aliados da mira. Aliados marcados manualmente continuam excluídos. O atalho fica na própria linha de cada modo.
+- Perfis da versão anterior transferem a suavidade do assistente e copiam o raio e o atalho compartilhados. O modo ativo é preservado.
+
 ## 2.16.0
 
 - A lista de jogadores compartilha as marcações com o Aimbot. Aliados são excluídos. Um inimigo elegível tem prioridade mesmo quando a mira já acompanha um neutro.

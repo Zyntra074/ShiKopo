@@ -7,8 +7,6 @@ local function Bootstrap()
 if not getgenv().AimbotInput then getgenv().AimbotInput = "RightClick" end
 if not getgenv().AimbotFOV then getgenv().AimbotFOV = 100 end
 if not getgenv().AimbotEasing then getgenv().AimbotEasing = 1 end
-if getgenv().TeamCheck == nil then getgenv().TeamCheck = false end
-if getgenv().LegitMode == nil then getgenv().LegitMode = false end -- New Legit Mode
 if getgenv().KillAuraEnabled == nil then getgenv().KillAuraEnabled = false end -- Kill Aura
 if getgenv().ESPHealth == nil then getgenv().ESPHealth = false end
 if getgenv().ESPEnabled == nil then getgenv().ESPEnabled = false end
