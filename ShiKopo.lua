@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.25.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.25.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2938,6 +2938,7 @@ local MinimapCore = (function()
     local dots = {}
     local drag,start
     local forwardX,forwardZ = 0,-1
+    local headingUp = env.MinimapHeadingUp==true
     local angle
     local function frame(parent,name,w,h,color,z)
         local f = Instance.new("Frame")
@@ -2977,7 +2978,7 @@ local MinimapCore = (function()
         return body
     end
     local function marker(other)
-        local dot = frame(canvas,"Player"..other.UserId,6,6,white,3)
+        local dot = frame(canvas,"Player"..other.UserId,5,5,white,3)
         dot.AnchorPoint = centered
         Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
         outline(dot,1,0.2)
@@ -3125,16 +3126,17 @@ local MinimapCore = (function()
             canvas.Visible=false
             return
         end
-        local look = camera.CFrame.LookVector
+        local heading = root.CFrame.LookVector
+        local look = headingUp and heading or camera.CFrame.LookVector
         if not valid(look) then canvas.Visible=false return end
         local length = sqrt(look.X^2+look.Z^2)
         if length>0.001 then forwardX,forwardZ=look.X/length,look.Z/length end
         local cos,sin = -forwardZ,-forwardX
-        local heading = root.CFrame.LookVector
-        if valid(heading) and heading.X^2+heading.Z^2>0.000001 then
-            local rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
-            if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
+        local rotation = 0
+        if not headingUp and valid(heading) and heading.X^2+heading.Z^2>0.000001 then
+            rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
         end
+        if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
         local k = size/(zoom*2)
         markers(pos,cos,sin,k)
         if terrain then drawTerrain(pos,ground(pos.Y,hum,root),root,cos,sin,k) end
@@ -3175,6 +3177,12 @@ local MinimapCore = (function()
         locked = value==true
         env.MinimapLocked = locked
         if locked then releaseDrag() end
+    end
+    function map:IsHeadingUp() return headingUp end
+    function map:SetHeadingUp(value)
+        headingUp = value==true
+        env.MinimapHeadingUp = headingUp
+        if enabled then update() end
     end
     function map:SetRound(value)
         round = value==true
@@ -5639,7 +5647,8 @@ THE SOFTWARE.
             TP="teleporte teleport", Voo="voar fly", AutoShot="disparo automatico",
             ["Anti-AFK"]="inatividade", ["Auto Click"]="clique automatico",
             Desempenho="performance fps", ["Aparência"]="cores",
-            ["Minimapa (Radar)"]="mapa",
+            ["Minimapa (Radar)"]="mapa mira orientação direção",
+            ["ESP Jogadores"]="outline barquinho",
         }
         local function clean(text)
             return (normalize(text):gsub("[^a-z0-9]+"," "):match("^%s*(.-)%s*$"))
@@ -5981,15 +5990,81 @@ THE SOFTWARE.
     local icons = {
         Combate={{8,0,2,6},{8,12,2,6},{0,8,6,2},{12,8,6,2},{8,8,2,2}},
         User={{6,1,6,6,3},{2,9,14,7,4}},
-        Visual={{1,4,7,2,1,-35},{10,4,7,2,1,35},{1,12,7,2,1,35},{10,12,7,2,1,-35},{6,6,6,6,3}},
+        Visual={{6.5,6.5,5,5,3}},
         Local={{1,1,7,7,2},{10,1,7,7,2},{1,10,7,7,2},{10,10,7,7,2}},
         Configs={{1,2,16,2},{1,8,16,2},{1,14,16,2},{4,0,4,6},{10,6,4,6},{4,12,4,6}},
     }
+    local function strokePath(parent,points,thickness)
+        for i=3,#points,2 do
+            local x,y = points[i-2],points[i-1]
+            local dx,dy = points[i]-x,points[i+1]-y
+            local part = panel(parent,"Segment",Themes.TextDim,1)
+            part.AnchorPoint = Vector2.new(0.5,0.5)
+            part.Position = UDim2.fromOffset(x+dx/2,y+dy/2)
+            part.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+0.8,thickness)
+            part.Rotation = math.deg(math.atan2(dy,dx))
+        end
+    end
+
+    local function iconToggle(parent,name,width,initial,callback)
+        local button = Instance.new("TextButton")
+        button.Name,button.Text = name,""
+        button.Size = UDim2.fromOffset(width,22)
+        button.AutoButtonColor,button.BorderSizePixel = false,0
+        button.Parent = parent
+        Instance.new("UICorner",button).CornerRadius = UDim.new(0,5)
+        local boat = name=="Outline"
+        local ring
+        if boat then
+            strokePath(button,{2,9,7,16,21,16,26,9,14,12,2,9},1.5)
+            strokePath(button,{9,10.5,15,4,19,10.5},1.5)
+            strokePath(button,{15,4,14,12},1.3)
+        else
+            local circle = panel(button,"Ring",Themes.Background,7)
+            circle.Position,circle.Size = UDim2.fromOffset(5,5),UDim2.fromOffset(12,12)
+            circle.BackgroundTransparency = 1
+            ring = Instance.new("UIStroke",circle)
+            ring.Thickness = 2
+            local dot = panel(button,"Center",Themes.TextDim,2)
+            dot.Position,dot.Size = UDim2.fromOffset(9,9),UDim2.fromOffset(4,4)
+            for _,p in ipairs({{2,11,5,11},{17,11,20,11},{11,2,11,5},{11,17,11,20}}) do
+                strokePath(button,p,2)
+            end
+        end
+        local active,hover = initial==true,false
+        local function paint()
+            local role = active and (boat and "Accent" or "Danger") or hover and "Text" or "TextDim"
+            Style.paint(button,"BackgroundColor3",active and (boat and "Selected" or "DangerSurface") or "Hover")
+            button.BackgroundTransparency = (active or hover) and 0 or 1
+            for _,part in ipairs(button:GetChildren()) do
+                if part:IsA("Frame") and part.Name~="Ring" then Style.paint(part,"BackgroundColor3",role) end
+            end
+            if ring then Style.paint(ring,"Color",role) end
+        end
+        local function set(value)
+            local nextValue = value==true
+            local ok,err = Runtime:Try("interface",callback,nextValue)
+            if not ok then return false,err end
+            active = nextValue
+            paint()
+            if boat and favoriteViews[name] then favoriteViews[name](active) end
+        end
+        Runtime:Connect(button.MouseEnter,function() hover=true paint() end)
+        Runtime:Connect(button.MouseLeave,function() hover=false paint() end)
+        Runtime:Connect(button.MouseButton1Click,function() set(not active) end)
+        paint()
+        return {Frame=button,Get=function() return active end,Set=set}
+    end
+
     local function drawIcon(parent,name)
         local icon = panel(parent,"Index",Themes.Element)
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
+        if name=="Visual" then
+            strokePath(icon,{1,9,3,6.5,6,4.5,9,4,12,4.5,15,6.5,17,9,
+                15,11.5,12,13.5,9,14,6,13.5,3,11.5,1,9},1.7)
+        end
         for _,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
             part.Position = UDim2.fromOffset(p[1],p[2])
@@ -6168,6 +6243,19 @@ THE SOFTWARE.
 
             local entry = not owner and Search.register(TabObj,GroupFrame,GTitle,Container,fitGroup)
             local GroupObj = {ConfigPrefix=owner and owner.frame.Name or text}
+            function GroupObj:OutlineButton(callback)
+                local control = iconToggle(GroupFrame,"Outline",28,false,callback)
+                AttachSocketInteractions(GTitle,"Outline")
+                local function align()
+                    local width = math.min(GTitle.TextBounds.X,150)
+                    control.Frame.Position = UDim2.fromOffset(14+width,0)
+                    GTitle.FavoriteTarget.Size = UDim2.fromOffset(width,Style.Gap.Header)
+                end
+                Runtime:Connect(GTitle:GetPropertyChangedSignal("TextBounds"),align)
+                align()
+                env.RegisteredSockets.Outline = {type="Toggle",text="Outline",get=control.Get,set=control.Set}
+                return control
+            end
             function GroupObj:Lists(heading,figure)
                 return TabObj:Group(heading,nil,{frame=GroupFrame,title=GTitle,figure=figure})
             end
@@ -6369,11 +6457,11 @@ THE SOFTWARE.
                     return SEFrame
                 end
 
-                function SubGroupObj:ShapeSelector(stext, defaultIsRound, scallback)
+                function SubGroupObj:ShapeSelector(stext, defaultIsRound, scallback, headingUp, onHeading)
                     local SFrame = CreateSubElementFrame()
                     local SLab = Instance.new("TextLabel")
                     SLab.Text = stext
-                    SLab.Size = UDim2.new(1, -70, 1, 0)
+                    SLab.Size = UDim2.new(1, -110, 1, 0)
                     SLab.Position = UDim2.new(0, 10, 0, 0)
                     SLab.BackgroundTransparency = 1
                     SLab.Font = Style.Font.Control
@@ -6450,7 +6538,10 @@ THE SOFTWARE.
                         Get = function() return isRoundState end,
                         Set = function(val) updateSelection(val) end
                     }
-                    return SShapeObj
+                    local heading = iconToggle(SFrame,"HeadingUp",22,headingUp,onHeading)
+                    heading.Frame.Position = UDim2.new(1,-98,0.5,-11)
+                    heading.Frame.ZIndex = 84
+                    return SShapeObj,heading
                 end
 
                 function SubGroupObj:Toggle(stext, sdefault, scallback)
@@ -9266,7 +9357,7 @@ do
     local Visual = Win:Tab("Visual")
 
     local ESPGroup = Visual:Group("ESP Jogadores")
-    local outline = ESPGroup:Toggle("Outline",false,function(enabled)
+    local outline = ESPGroup:OutlineButton(function(enabled)
         Win:PreviewAvatar(enabled)
     end)
     ConfigManager:Register("avatarPreviewEnabled",outline)
@@ -9353,9 +9444,12 @@ do
     local minimapToggle = MinimapGroup:Toggle("Ativar Minimapa", MinimapCore:IsEnabled(), function(v)
         MinimapCore:SetEnabled(v)
     end, function(sub)
-        local shapeSel = sub:ShapeSelector("Formato", MinimapCore:IsRound(), function(isRound)
+        local shapeSel,heading = sub:ShapeSelector("Formato", MinimapCore:IsRound(), function(isRound)
             MinimapCore:SetRound(isRound)
+        end, MinimapCore:IsHeadingUp(), function(value)
+            MinimapCore:SetHeadingUp(value)
         end)
+        ConfigManager:Register("minimapHeadingUp",heading)
         ConfigManager:Register("minimapRound", shapeSel)
 
         local lockToggle = sub:Toggle("Travar (Não Arrastar)", MinimapCore:IsLocked(), function(v)

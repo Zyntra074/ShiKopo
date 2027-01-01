@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.25.1
+
+- A guia Visual ganhou um olho com contorno contínuo. O botão de barquinho após ESP Jogadores substitui a linha Outline e mantém a chave avatarPreviewEnabled, a busca e os favoritos.
+- Os pontos de outros jogadores passam de 6 para 5 px. Em Formato, a mira fixa o ponteiro local para cima e orienta o cenário pelo corpo. O modo é independente do formato e fica desligado por padrão.
+- [Resultados do simulador e da interface](reports/2.25.1-visual/).
+
 ## 2.25.0
 
 - O minimapa ganhou um ponteiro de direção e indicadores laterais de desnível com uma, duas ou três setas. O ponto de jogador mantém o tamanho nos três níveis.

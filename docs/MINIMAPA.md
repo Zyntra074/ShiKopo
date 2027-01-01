@@ -1,8 +1,8 @@
-# Minimapa do ShiKopo 2.25.0
+# Minimapa do ShiKopo 2.25.1
 
 ## Desenho e atualização
 
-1. **Geometria** em `src/modules/visual/map_geometry.luau.inc`. A câmera define a base horizontal XZ, Y positivo indica altura. Cada peça recebe um retângulo orientado a partir dos três eixos da caixa projetada. A distância ao ponto mais próximo decide a interseção com o círculo. No quadrado, quatro eixos separadores testam inclusive paredes diagonais. O nível é relativo aos pés estimados pelo root, quadril e perna. A altura dos indicadores é a diferença entre os centros dos personagens.
+1. **Geometria** em `src/modules/visual/map_geometry.luau.inc`. A câmera define a base horizontal XZ por padrão. Com a mira ativa, a base segue a frente do HumanoidRootPart, com o ponteiro para cima. O eixo Y positivo indica altura. Cada peça recebe um retângulo orientado a partir dos três eixos da caixa projetada. A distância ao ponto mais próximo decide a interseção com o círculo. No quadrado, quatro eixos separadores testam inclusive paredes diagonais. O nível é relativo aos pés estimados pelo root, quadril e perna. A altura dos indicadores é a diferença entre os centros dos personagens.
 2. **Consulta** em `map_survey.luau.inc`. Uma caixa de 24 studs de altura cobre a região visível e uma margem de movimento de até 24 studs. A consulta considera até quatro vezes o limite do perfil e, se saturar, repete perto do centro com até mais um limite. A filtragem cede a execução a cada 150 ou 160 candidatos. A lista ordenada só substitui a anterior ao terminar. Teleporte, troca de perfil, personagem ou escala de mundo invalidam a consulta anterior.
 3. **Exibição** em `minimap.luau.inc`. No perfil equilibrado, a cada 50 ms são atualizados jogadores, orientação, recorte e estado das peças selecionadas. As paredes estáticas ficam numa camada que gira e se desloca em conjunto. Os elementos são reutilizados e até 48 novos retângulos de terreno podem ser criados por atualização. O limite de estruturas visíveis é de 150, 300 ou 600 conforme o perfil.
 
@@ -12,7 +12,7 @@ A descoberta normalmente recomeça 0,5 s após a consulta anterior terminar, ou 
 
 Os tons consideram superfícies até 12 studs abaixo dos pés e distinguem pisos, plataformas, rampas, obstáculos e paredes. O algoritmo aproxima volumes com caixas. Não há identificação semântica dos cômodos ou reconstrução de malhas, buracos e terreno voxel. Avatares personalizados, saltos, plataformas muito finas e andares próximos podem alterar a classificação. O motor precisa disponibilizar as peças e permitir a consulta. Áreas densas podem omitir detalhes.
 
-## Medição reproduzível
+## Medição reproduzível da versão 2.25.0
 
 Use o Luau 0.744 e o Python 3.12 descritos em [TEST_INFRA.md](TEST_INFRA.md). Extraia a versão anterior sem alterar a árvore de trabalho.
 

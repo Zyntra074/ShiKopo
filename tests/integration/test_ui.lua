@@ -484,8 +484,31 @@ local function runUI(setup)
         local original=c.Get()
         if k:match("^lista:") then
             testList(c,k)
+        elseif k=="avatarPreviewEnabled" or k=="minimapHeadingUp" then
+            local boat=k=="avatarPreviewEnabled"
+            assert(row.Text=="" and row.Name==(boat and "Outline" or "HeadingUp"))
+            if boat then
+                assert(row.Parent.Name=="ESP Jogadores" and row.Parent==controls.espEnabled.Frame.Parent.Parent)
+                assert(row.Position.Y.Offset==0 and #matching(row,function(node) return node.Name=="Segment" end)==8)
+            else
+                assert(row.Parent==controls.minimapRound.Frame and row.Position.X.Offset==-98)
+            end
+            local shape=controls.minimapRound.Get()
+            row.MouseEnter:Fire()
+            assert(row.BackgroundTransparency==0)
+            row.MouseLeave:Fire()
+            click(row)
+            assert(c.Get()~=original and controls.minimapRound.Get()==shape)
+            if boat then
+                assert(gui.AvatarPreview.Visible and getgenv().RegisteredSockets.Outline.get())
+            else
+                assert(r.Modules.MinimapCore:IsHeadingUp())
+                assert(row.Ring.UIStroke.Color:ToHex()=="FF8999")
+            end
+            click(row)
+            assert(c.Get()==original and row.BackgroundTransparency==1)
         elseif k=="minimapRound" then
-            local buttons=matching(row,wired)
+            local buttons=matching(row,function(b) return wired(b) and b.Name~="HeadingUp" end)
             assert(#buttons==2)
             click(buttons[2])
             assert(c.Get()==false)

@@ -1,6 +1,7 @@
     local dots = {}
     local drag,start
     local forwardX,forwardZ = 0,-1
+    local headingUp = env.MinimapHeadingUp==true
     local angle
     local function frame(parent,name,w,h,color,z)
         local f = Instance.new("Frame")
@@ -40,7 +41,7 @@
         return body
     end
     local function marker(other)
-        local dot = frame(canvas,"Player"..other.UserId,6,6,white,3)
+        local dot = frame(canvas,"Player"..other.UserId,5,5,white,3)
         dot.AnchorPoint = centered
         Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
         outline(dot,1,0.2)
@@ -188,16 +189,17 @@
             canvas.Visible=false
             return
         end
-        local look = camera.CFrame.LookVector
+        local heading = root.CFrame.LookVector
+        local look = headingUp and heading or camera.CFrame.LookVector
         if not valid(look) then canvas.Visible=false return end
         local length = sqrt(look.X^2+look.Z^2)
         if length>0.001 then forwardX,forwardZ=look.X/length,look.Z/length end
         local cos,sin = -forwardZ,-forwardX
-        local heading = root.CFrame.LookVector
-        if valid(heading) and heading.X^2+heading.Z^2>0.000001 then
-            local rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
-            if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
+        local rotation = 0
+        if not headingUp and valid(heading) and heading.X^2+heading.Z^2>0.000001 then
+            rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
         end
+        if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
         local k = size/(zoom*2)
         markers(pos,cos,sin,k)
         if terrain then drawTerrain(pos,ground(pos.Y,hum,root),root,cos,sin,k) end
@@ -238,6 +240,12 @@
         locked = value==true
         env.MinimapLocked = locked
         if locked then releaseDrag() end
+    end
+    function map:IsHeadingUp() return headingUp end
+    function map:SetHeadingUp(value)
+        headingUp = value==true
+        env.MinimapHeadingUp = headingUp
+        if enabled then update() end
     end
     function map:SetRound(value)
         round = value==true

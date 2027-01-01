@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==14)
-    assert(count(r.ConfigManager.Controls)==67,count(r.ConfigManager.Controls))
+    assert(count(r.ConfigManager.Controls)==68,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -1092,7 +1092,7 @@ test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",
     local p=enemy("Altitude",Vector3.new(10,3,-20))
     local m,v=startMap(r)
     local dot=v.Player1000
-    assert(dot.Visible and dot.Size.X.Offset==6 and dot.Position.X.Offset==10 and dot.Position.Y.Offset==-20)
+    assert(dot.Visible and dot.Size.X.Offset==5 and dot.Size.Y.Offset==5 and dot.Position.X.Offset==10 and dot.Position.Y.Offset==-20)
     assert(v.Heading.Pointer and not v:FindFirstChild("DirLine") and not dot:FindFirstChild("Elevation"))
     for _,a in ipairs({{5.99,0},{6,1},{13.99,1},{14,2},{27.99,2},{28,3},{100,3},{0,0}}) do
         for _,sign in ipairs({-1,1}) do
@@ -1106,7 +1106,7 @@ test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",
                 assert(stack.Rotation==(sign<0 and 180 or 0))
                 local count=0
                 for _,arrow in ipairs(stack:GetChildren()) do if arrow.Visible then count+=1 end end
-                assert(count==a[2] and dot.Size.X.Offset==6)
+                assert(count==a[2] and dot.Size.X.Offset==5 and dot.Size.Y.Offset==5)
             end
         end
     end
@@ -1118,6 +1118,41 @@ test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",
     MockRoblox.advance(0.1)
     assert(math.abs(v.Heading.Rotation)<0.01 and math.abs(dot.Position.X.Offset+20)<0.01)
     assert(math.abs(dot.Position.Y.Offset+10)<0.01 and math.abs(v.Terrain.Rotation+90)<0.01)
+end)
+test("Mira do minimapa fixa ponteiro, gira o cenário pelo corpo e mantém a escolha ao recarregar",function()
+    local r=setup()
+    local p=enemy("Leste",Vector3.new(25,3,0))
+    mapPart(20,3,5,10,6,1)
+    local m,v=startMap(r)
+    local root=Players.LocalPlayer.Character.HumanoidRootPart
+    local function turn(x,z)
+        root.CFrame=CFrame.lookAt(root.Position,root.Position+Vector3.new(x,0,z))
+        MockRoblox.advance(0.1)
+    end
+    turn(1,0)
+    local dot=v.Player1000
+    assert(not m:IsHeadingUp() and math.abs(v.Heading.Rotation-90)<0.01)
+    assert(dot.Position.X.Offset==25 and v.Terrain.Rotation==0)
+    set(r,"minimapHeadingUp",true)
+    assert(m:IsHeadingUp() and v.Heading.Rotation==0 and v.Heading.Position.X.Scale==0.5 and v.Heading.Position.Y.Scale==0.5)
+    assert(math.abs(v.Terrain.Rotation+90)<0.01 and dot.Position.Y.Offset==-25)
+    workspace.CurrentCamera.CFrame=CFrame.Angles(0,1.2,0)
+    MockRoblox.advance(0.1)
+    assert(v.Heading.Rotation==0 and dot.Position.Y.Offset==-25 and math.abs(v.Terrain.Rotation+90)<0.01)
+    m:SetRound(false)
+    turn(-1,0)
+    assert(v.Heading.Rotation==0 and dot.Position.Y.Offset==25 and math.abs(v.Terrain.Rotation-90)<0.01)
+    workspace.CurrentCamera.CFrame=CFrame.new()
+    set(r,"minimapHeadingUp",false)
+    assert(math.abs(v.Heading.Rotation+90)<0.01 and dot.Position.X.Offset==25)
+    set(r,"minimapHeadingUp",true)
+    set(r,"avatarPreviewEnabled",true)
+    assert(r.ConfigManager:Save())
+    set(r,"minimapHeadingUp",false)
+    set(r,"avatarPreviewEnabled",false)
+    assert(r.ConfigManager:Load())
+    assert(m:IsHeadingUp() and r.ConfigManager.Controls.avatarPreviewEnabled.Get())
+    assert(#r.Errors==0)
 end)
 test("Minimapa recorta jogadores antes de criar marcadores e limpa respawn, morte e saída",function()
     local r=setup()
@@ -2229,7 +2264,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.25.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.25.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

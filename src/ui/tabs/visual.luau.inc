@@ -3,7 +3,7 @@ do
     local Visual = Win:Tab("Visual")
 
     local ESPGroup = Visual:Group("ESP Jogadores")
-    local outline = ESPGroup:Toggle("Outline",false,function(enabled)
+    local outline = ESPGroup:OutlineButton(function(enabled)
         Win:PreviewAvatar(enabled)
     end)
     ConfigManager:Register("avatarPreviewEnabled",outline)
@@ -90,9 +90,12 @@ do
     local minimapToggle = MinimapGroup:Toggle("Ativar Minimapa", MinimapCore:IsEnabled(), function(v)
         MinimapCore:SetEnabled(v)
     end, function(sub)
-        local shapeSel = sub:ShapeSelector("Formato", MinimapCore:IsRound(), function(isRound)
+        local shapeSel,heading = sub:ShapeSelector("Formato", MinimapCore:IsRound(), function(isRound)
             MinimapCore:SetRound(isRound)
+        end, MinimapCore:IsHeadingUp(), function(value)
+            MinimapCore:SetHeadingUp(value)
         end)
+        ConfigManager:Register("minimapHeadingUp",heading)
         ConfigManager:Register("minimapRound", shapeSel)
 
         local lockToggle = sub:Toggle("Travar (Não Arrastar)", MinimapCore:IsLocked(), function(v)

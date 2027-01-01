@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.25.0
+# Infraestrutura de testes — ShiKopo 2.25.1
+
+[Resultados de 2.25.1](../reports/2.25.1-visual/). A integração testa o giro relativo entre corpo e câmera, os pontos de 5 px e a persistência da mira e do Outline. O teste de interface aciona os dois botões e verifica que a mira não altera o formato do minimapa.
 
 [Minimapa](MINIMAPA.md) e [resultados da versão 2.25.0](../reports/2.25.0-minimapa/). A consulta de caixa no simulador testa a caixa alinhada ao mundo que envolve cada peça orientada. O recorte final usa o código Luau da distribuição.
 

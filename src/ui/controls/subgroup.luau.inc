@@ -1,8 +1,8 @@
-                function SubGroupObj:ShapeSelector(stext, defaultIsRound, scallback)
+                function SubGroupObj:ShapeSelector(stext, defaultIsRound, scallback, headingUp, onHeading)
                     local SFrame = CreateSubElementFrame()
                     local SLab = Instance.new("TextLabel")
                     SLab.Text = stext
-                    SLab.Size = UDim2.new(1, -70, 1, 0)
+                    SLab.Size = UDim2.new(1, -110, 1, 0)
                     SLab.Position = UDim2.new(0, 10, 0, 0)
                     SLab.BackgroundTransparency = 1
                     SLab.Font = Style.Font.Control
@@ -79,7 +79,10 @@
                         Get = function() return isRoundState end,
                         Set = function(val) updateSelection(val) end
                     }
-                    return SShapeObj
+                    local heading = iconToggle(SFrame,"HeadingUp",22,headingUp,onHeading)
+                    heading.Frame.Position = UDim2.new(1,-98,0.5,-11)
+                    heading.Frame.ZIndex = 84
+                    return SShapeObj,heading
                 end
 
                 function SubGroupObj:Toggle(stext, sdefault, scallback)
