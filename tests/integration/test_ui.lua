@@ -869,7 +869,22 @@ local function runUI(setup)
         assert(not CoreGui:FindFirstChild("ClickTPPLScreenOverlay"))
     end
     trigger(main,"User")
-    assert(controls.antiFlingEnabled.Frame:IsDescendantOf(pages[2]["Proteção"]))
+    local flingGroup=assert(pages[2]["Fling"])
+    assert(not pages[2]:FindFirstChild("Proteção"))
+    assert(controls.antiFlingEnabled.Frame:IsDescendantOf(flingGroup) and controls.flingEnabled.Frame:IsDescendantOf(flingGroup))
+    do
+        local rows=controls.antiFlingEnabled.Frame.Parent:GetChildren()
+        local anti,fling=table.find(rows,controls.antiFlingEnabled.Frame),table.find(rows,controls.flingEnabled.Frame)
+        assert(anti and fling and fling>anti,"Fling deve ficar abaixo do Anti-Fling")
+        local function hasText(frame,text)
+            for _,obj in ipairs(frame:GetDescendants()) do
+                if obj:IsA("TextLabel") and obj.Text==text then return true end
+            end
+            return false
+        end
+        assert(hasText(controls.antiFlingEnabled.Frame,"Anti-Fling") and hasText(controls.flingEnabled.Frame,"Fling"))
+        assert(not controls.flingEnabled.Get() and not r.Modules.FlingCore:IsEnabled())
+    end
     actions(pages[2])
     trigger(main,"Local")
     trigger(main,"Restaurar cursor")
@@ -1573,6 +1588,7 @@ local function runUI(setup)
     assert(visible(results["Aimbot Principal"]))
     for query,expected in pairs({tp={"TP","User"},aimbot={"Aimbot Principal","Combate"},["aim assist"]={"Aimbot Principal","Combate"},["auto shot"]={"AutoShot","Combate"},
         renascer={"Personagem","Local"},antiafk={"Anti-AFK","Local"},["visual radar"]={"Minimapa (Radar)","Visual"},
+        fling={"Fling","User"},["anti-fling"]={"Fling","User"},
         ["configS aparencia"]={"Aparência","Configs"},["velocidade shift"]={"Voo","User"}}) do
         search.Text=query
         local hit=assert(results:FindFirstChild(expected[1]),query)

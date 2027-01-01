@@ -916,6 +916,11 @@ function Instance.new(className, parent)
         CFrame = CFrame.new(0, 0, 0),
         Anchored = false,
         CanCollide = true,
+        CanTouch = true,
+        AssemblyLinearVelocity = Vector3.new(0, 0, 0),
+        AssemblyAngularVelocity = Vector3.new(0, 0, 0),
+        AssemblyMass = 1,
+        Sit = false,
         Value = nil,
         PrimaryPart = nil
     }
@@ -963,6 +968,26 @@ function Instance.new(className, parent)
         HealthChanged = createSignal()
     }
     
+    if className == "Part" or className == "MeshPart" then
+        defaultProperties.AssemblyRootPart = obj
+        obj.Touched = createSignal()
+        obj.TouchEnded = createSignal()
+        function obj:ApplyImpulse(impulse)
+            local mass = self.AssemblyMass
+            if type(mass) == "number" and mass > 0 and mass < math.huge and impulse then
+                self._appliedImpulses = self._appliedImpulses or {}
+                table.insert(self._appliedImpulses, impulse)
+                self.AssemblyLinearVelocity = self.AssemblyLinearVelocity + impulse / mass
+            end
+        end
+        function obj:ApplyAngularImpulse(impulse)
+            local mass = self.AssemblyMass
+            if type(mass) == "number" and mass > 0 and mass < math.huge and impulse then
+                self.AssemblyAngularVelocity = self.AssemblyAngularVelocity + impulse / mass
+            end
+        end
+    end
+
     if className == "TextBox" then
         local focused = false
         function obj:IsFocused() return focused end

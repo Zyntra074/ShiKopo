@@ -14,10 +14,10 @@ end
 test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
-    assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==65,count(r.ConfigManager.Controls))
+    assert(count(r.Modules)==14)
+    assert(count(r.ConfigManager.Controls)==66,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
-    for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
+    for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
 local function setupOutline(getBounds)
     return setup({BeforeBoot=function()
@@ -1057,6 +1057,209 @@ test("Anti-Fling local preserva quedas, assentos e troca de personagem",function
     set(r,"antiFlingEnabled",false)
     assert(not r.Jobs.AntiFling and step(460,0,60).X==460)
 end)
+local function flingNear(a,b) return math.abs(a-b)<0.001 end
+local function flingTarget(name,pos,mass)
+    local target=MockRoblox.createMockPlayer(name,900000+#MockRoblox.Players:GetPlayers(),nil,"Bright red",pos)
+    local root=target.Character.HumanoidRootPart
+    if mass then root.AssemblyMass=mass end
+    return target,root
+end
+local function flingImpulses(root) return #(root._appliedImpulses or {}) end
+test("Fling inicia desligado e lança o jogador tocado com direção, massa e queda",function()
+    local r=setup()
+    local me=Players.LocalPlayer.Character
+    local root=me.HumanoidRootPart
+    local _,a=flingTarget("FlingA",Vector3.new(4,3,0),2)
+    assert(not r.ConfigManager.Controls.flingEnabled.Get() and not r.Modules.FlingCore:IsEnabled())
+    root.Touched:Fire(a)
+    assert(flingImpulses(a)==0 and a.AssemblyLinearVelocity.Magnitude==0)
+    set(r,"flingEnabled",true)
+    assert(r.Modules.FlingCore:IsEnabled())
+    root.Touched:Fire(a)
+    assert(flingImpulses(a)==1)
+    local impulse=a._appliedImpulses[1]
+    assert(flingNear(impulse.X,900) and flingNear(impulse.Y,440) and flingNear(impulse.Z,0))
+    assert(flingNear(a.AssemblyLinearVelocity.X,450) and flingNear(a.AssemblyLinearVelocity.Y,220) and flingNear(a.AssemblyLinearVelocity.Z,0))
+    local _,b=flingTarget("FlingB",Vector3.new(-6,3,0),1)
+    me.Head.Touched:Fire(b)
+    assert(flingImpulses(b)==1)
+    impulse=b._appliedImpulses[1]
+    assert(flingNear(impulse.X,-450) and flingNear(impulse.Y,220) and flingNear(impulse.Z,0))
+    local _,c=flingTarget("FlingC",Vector3.new(3,3,4),1)
+    root.Touched:Fire(c)
+    impulse=c._appliedImpulses[1]
+    assert(flingImpulses(c)==1 and flingNear(impulse.X,270) and flingNear(impulse.Y,220) and flingNear(impulse.Z,360))
+    local _,d=flingTarget("FlingD",Vector3.new(0,3,0),1)
+    root.Touched:Fire(d)
+    impulse=d._appliedImpulses[1]
+    assert(flingImpulses(d)==1 and flingNear(impulse.X,0) and flingNear(impulse.Y,220) and flingNear(impulse.Z,-450))
+    root.CFrame=CFrame.Angles(0,math.rad(90),0)
+    local _,e=flingTarget("FlingE",Vector3.new(0,3,0),1)
+    root.Touched:Fire(e)
+    impulse=e._appliedImpulses[1]
+    assert(flingImpulses(e)==1 and flingNear(impulse.X,-450) and flingNear(impulse.Y,220) and flingNear(impulse.Z,0))
+    root.CFrame=CFrame.new(0,3,0)
+end)
+test("Fling ignora alvos inválidos, alcance e o próprio personagem",function()
+    local r=setup()
+    set(r,"flingEnabled",true)
+    local me=Players.LocalPlayer.Character
+    local root=me.HumanoidRootPart
+    local function rejects(target)
+        local before=flingImpulses(target)
+        root.Touched:Fire(target)
+        assert(flingImpulses(target)==before)
+    end
+    root.Touched:Fire(root)
+    root.Touched:Fire(me.Head)
+    assert(flingImpulses(root)==0)
+    local npc=MockRoblox.createMockCharacter("FlingNPC",Vector3.new(4,3,0))
+    root.Touched:Fire(npc.HumanoidRootPart)
+    assert(flingImpulses(npc.HumanoidRootPart)==0)
+    local loose=Instance.new("Part",workspace)
+    loose.Position=Vector3.new(4,3,0)
+    root.Touched:Fire(loose)
+    assert(flingImpulses(loose)==0)
+    local p,target=flingTarget("FlingValid",Vector3.new(4,3,0),1)
+    local hum=p.Character.Humanoid
+    hum.Health=0; rejects(target); hum.Health=100
+    hum.Sit=true; rejects(target); hum.Sit=false
+    hum.SeatPart=root; rejects(target); hum.SeatPart=nil
+    target.Anchored=true; rejects(target); target.Anchored=false
+    for _,mass in ipairs({0,-1,math.huge,0/0}) do
+        target.AssemblyMass=mass; rejects(target)
+    end
+    target.AssemblyMass=1
+    target.Position=Vector3.new(17,3,0); rejects(target)
+    target.Position=Vector3.new(0,20,0); rejects(target)
+    target.Position=Vector3.new(4,3,0)
+    p.Character.Parent=nil; rejects(target); p.Character.Parent=workspace
+    me.Parent=nil; rejects(target); me.Parent=workspace
+    hum.Health=0; rejects(target); hum.Health=100
+    hum.Sit=true; rejects(target); hum.Sit=false
+    root.Anchored=true; rejects(target); root.Anchored=false
+    local accessory=Instance.new("Accessory",p.Character)
+    local handle=Instance.new("Part",accessory)
+    root.Touched:Fire(handle)
+    assert(flingImpulses(target)==1)
+    local _,edge=flingTarget("FlingEdge",Vector3.new(16,3,0),1)
+    root.Touched:Fire(edge)
+    assert(flingImpulses(edge)==1)
+    local _,far=flingTarget("FlingFar",Vector3.new(16.1,3,0),1)
+    root.Touched:Fire(far)
+    assert(flingImpulses(far)==0)
+    local p2,nestedRoot=flingTarget("FlingNested",Vector3.new(5,3,0),1)
+    local nested=Instance.new("Model",p2.Character)
+    local nestedPart=Instance.new("Part",nested)
+    root.Touched:Fire(nestedPart)
+    assert(flingImpulses(nestedRoot)==1)
+end)
+test("Fling respeita um segundo por alvo e permite alvos diferentes",function()
+    local r=setup()
+    set(r,"flingEnabled",true)
+    local me=Players.LocalPlayer.Character
+    local root=me.HumanoidRootPart
+    local _,a=flingTarget("FlingCooldownA",Vector3.new(4,3,0),1)
+    local _,b=flingTarget("FlingCooldownB",Vector3.new(-4,3,0),1)
+    root.Touched:Fire(a); assert(flingImpulses(a)==1)
+    root.Touched:Fire(a); assert(flingImpulses(a)==1)
+    me.Head.Touched:Fire(a); assert(flingImpulses(a)==1)
+    root.Touched:Fire(b); assert(flingImpulses(b)==1)
+    MockRoblox.advance(0.5)
+    root.Touched:Fire(a); assert(flingImpulses(a)==1)
+    MockRoblox.advance(0.49)
+    root.Touched:Fire(a); assert(flingImpulses(a)==1)
+    MockRoblox.advance(0.03)
+    root.Touched:Fire(a); assert(flingImpulses(a)==2)
+    root.Touched:Fire(b); assert(flingImpulses(b)==2)
+    MockRoblox.advance(2)
+    set(r,"flingEnabled",false); set(r,"flingEnabled",true)
+    root.Touched:Fire(a); assert(flingImpulses(a)==3)
+end)
+test("Fling acompanha respawn, partes novas e limpa conexões ao desligar",function()
+    local r=setup()
+    local lp=Players.LocalPlayer
+    local me=lp.Character
+    local function listeners(char)
+        local n=0
+        for _,child in ipairs(char:GetChildren()) do
+            if child:IsA("BasePart") then n=n+#child.Touched._listeners end
+        end
+        return n
+    end
+    assert(listeners(me)==0)
+    set(r,"flingEnabled",true)
+    assert(#me.HumanoidRootPart.Touched._listeners==1 and #me.Head.Touched._listeners==1 and listeners(me)==2)
+    local extra=Instance.new("Part",me)
+    extra.Position=Vector3.new(0,3,0)
+    assert(#extra.Touched._listeners==1 and listeners(me)==3)
+    local ignored=Instance.new("NumberValue",me)
+    local ghost=Instance.new("Part"); ghost.CanTouch=false; ghost.Parent=me
+    assert(#ghost.Touched._listeners==0 and listeners(me)==3)
+    ghost.CanTouch=true
+    local _,a=flingTarget("FlingParts",Vector3.new(4,3,0),1)
+    extra.Touched:Fire(a)
+    assert(flingImpulses(a)==1)
+    local _,g=flingTarget("FlingGhost",Vector3.new(4,3,0),1)
+    ghost.Touched:Fire(g)
+    assert(flingImpulses(g)==0)
+    extra.Parent=nil
+    assert(#extra.Touched._listeners==0 and listeners(me)==2)
+    local _,b=flingTarget("FlingRemoved",Vector3.new(4,3,0),1)
+    extra.Touched:Fire(b)
+    assert(flingImpulses(b)==0)
+    local _,c=flingTarget("FlingRespawn",Vector3.new(14,3,0),1)
+    lp.CharacterRemoving:Fire(me)
+    assert(listeners(me)==0)
+    lp.Character=MockRoblox.createMockCharacter("NewLocal",Vector3.new(10,3,0))
+    lp.CharacterAdded:Fire(lp.Character)
+    local new=lp.Character
+    assert(listeners(new)==2 and listeners(me)==0)
+    me.HumanoidRootPart.Touched:Fire(c)
+    assert(flingImpulses(c)==0)
+    new.HumanoidRootPart.Touched:Fire(c)
+    assert(flingImpulses(c)==1)
+    local impulse=c._appliedImpulses[1]
+    assert(flingNear(impulse.X,450) and flingNear(impulse.Y,220) and flingNear(impulse.Z,0))
+    local _,d=flingTarget("FlingReplace",Vector3.new(-4,3,0),1)
+    local new2=MockRoblox.createMockCharacter("NewLocal2",Vector3.new(0,3,0))
+    lp.Character=new2
+    lp.CharacterAdded:Fire(new2)
+    assert(listeners(new)==0 and listeners(new2)==2)
+    new.HumanoidRootPart.Touched:Fire(d)
+    assert(flingImpulses(d)==0)
+    new2.HumanoidRootPart.Touched:Fire(d)
+    assert(flingImpulses(d)==1)
+    set(r,"flingEnabled",false)
+    assert(listeners(new2)==0 and not r.Modules.FlingCore:IsEnabled())
+    local _,e=flingTarget("FlingOff",Vector3.new(4,3,0),1)
+    new2.HumanoidRootPart.Touched:Fire(e); assert(flingImpulses(e)==0)
+    set(r,"flingEnabled",true)
+    assert(listeners(new2)==2)
+    new2.HumanoidRootPart.Touched:Fire(e); assert(flingImpulses(e)==1)
+    r:Destroy()
+    assert(listeners(new2)==0)
+    local _,f=flingTarget("FlingDestroyed",Vector3.new(4,3,0),1)
+    new2.HumanoidRootPart.Touched:Fire(f); assert(flingImpulses(f)==0)
+    assert(#MockRoblox.AsyncErrors==0)
+end)
+test("Fling persiste ao salvar e carregar e rejeita valor inválido",function()
+    local r=setup()
+    assert(not r.Modules.FlingCore:IsEnabled())
+    set(r,"flingEnabled",true)
+    assert(r.ConfigManager:Save(),r.ConfigManager.LastError)
+    set(r,"flingEnabled",false)
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    assert(r.ConfigManager.Controls.flingEnabled.Get() and r.Modules.FlingCore:IsEnabled())
+    local root=Players.LocalPlayer.Character.HumanoidRootPart
+    assert(#root.Touched._listeners==1)
+    writefile("ShiKopo/Config.json",'{"flingEnabled":"sim"}')
+    assert(not r.ConfigManager:Load())
+    assert(r.Modules.FlingCore:IsEnabled() and #root.Touched._listeners==1)
+    local _,target=flingTarget("FlingReload",Vector3.new(4,3,0),1)
+    root.Touched:Fire(target)
+    assert(flingImpulses(target)==1)
+end)
 test("Voo por câmera, mergulho, ré, giro parado, J, foco, Shift, diagonais e velocidade salva",function()
     local r=setup()
     local uis=UserInputService
@@ -1365,12 +1568,13 @@ end)
 test("Cinquenta alternâncias não acumulam jobs",function()
     local r=setup()
     for _=1,50 do
-        for _,key in ipairs({"aimbotEnabled","espEnabled","highAlertEnabled","minimapEnabled","hitboxEnabled","killAuraEnabled","freeShiftLockEnabled","antiAfkEnabled","autoShotEnabled","autoClickEnabled"}) do
+        for _,key in ipairs({"aimbotEnabled","espEnabled","highAlertEnabled","minimapEnabled","hitboxEnabled","killAuraEnabled","freeShiftLockEnabled","antiAfkEnabled","autoShotEnabled","autoClickEnabled","flingEnabled"}) do
             set(r,key,true); set(r,key,false)
         end
     end
     MockRoblox.advance(1)
     assert(count(r.Jobs)==0 and #r.Errors==0)
+    assert(#Players.LocalPlayer.Character.HumanoidRootPart.Touched._listeners==0)
 end)
 local function reconnect(r)
     local group=r.ConfigManager.Controls.autoReexecuteReload.Frame.Parent
@@ -1604,7 +1808,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.19.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.20.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

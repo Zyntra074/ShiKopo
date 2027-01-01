@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.20.0
+
+- A categoria "Proteção" da aba User passou a se chamar "Fling" e mantém Anti-Fling. O novo interruptor Fling fica logo abaixo, começa desligado e é persistido em flingEnabled (66 controles).
+- Com Fling ligado, o toque em outro jogador aplica um impulso no HumanoidRootPart dele: 450 studs/s na horizontal e 220 studs/s para cima, multiplicado pela AssemblyMass do alvo. A direção horizontal vai da posição do avatar local até o alvo e, quando os centros coincidem, usa o LookVector horizontal do avatar local. O alcance é de 16 studs na horizontal e na vertical, com espera de 1 s por alvo.
+- O FlingCore é somente cliente e acompanha personagem, respawn e partes novas do avatar local. O impulso em outro personagem depende da posse de rede no jogo; não há script de servidor, RemoteEvent nem fila de replicação. O comportamento no Roblox real não foi verificado.
+- A integração cobre impulso, direção, massa, alcance, espera, alvos inválidos, respawn, limpeza, persistência e a nova categoria na interface.
+
 ## 2.19.0
 
 - As seis regiões do boneco em Combate → Aim agora definem onde o Aimbot pode mirar. A seleção começa com todas marcadas e é persistida em aimbotBodyParts (65 controles).

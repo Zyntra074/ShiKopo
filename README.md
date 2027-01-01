@@ -1,4 +1,4 @@
-# ShiKopo 2.19.0
+# ShiKopo 2.20.0
 
 ## Interface para desktop
 
@@ -8,7 +8,8 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Seleção múltipla** permite marcar e desmarcar nomes diretamente. Os selecionados ficam em rosa no topo. Clique novamente no campo para recolher a lista.
 - **Configs → Desempenho → Interface simples de desempenho** mostra o contador por padrão. Desmarque para ocultá-lo.
 - **Desbloquear FPS** começa desligado. Na abertura, o Hub preserva limites positivos até 240 FPS. Para um limite herdado acima disso, zero ou leitura inválida, solicita 240 FPS quando as funções de controle estão disponíveis. Requer leitura e escrita do limite no ambiente atual. O Hub solicita a remoção do limite. Se o valor não mudar após meio segundo, tenta um teto de 480 FPS quando o anterior é menor. Durante três segundos, o Hub conta eventos de renderização pelo tempo transcorrido. Se a consulta do limite ficar indisponível após um pedido aceito, uma média superior a 240 FPS pode manter a opção ligada. A mensagem “240 FPS superados” indica a média da janela de três segundos. O contador do topo atualiza a cada 250 ms e pode mostrar outro valor. O console inclui o limite apenas quando a consulta retorna um número. Um limite maior não garante uma taxa maior. Desligar ou descarregar o Hub tenta restaurar o limite anterior. Use Salvar ajustes e Carregar ajustes para guardar e reaplicar as preferências.
-- **User → Proteção → Anti-Fling** vem desligado. Tenta reduzir impulsos bruscos no seu avatar, sem alterar colisões ou outros personagens. Fica suspenso durante o Fly do Hub e em assentos. Lançadores do mapa podem acionar a proteção.
+- **User → Fling → Anti-Fling** vem desligado. Tenta reduzir impulsos bruscos no seu avatar, sem alterar colisões ou outros personagens. Fica suspenso durante o Fly do Hub e em assentos. Lançadores do mapa podem acionar a proteção.
+- **User → Fling → Fling** fica logo abaixo de Anti-Fling e começa desligado. Com a opção ativa, encostar em outro jogador aplica um impulso no personagem dele para longe: 450 studs/s na horizontal e 220 studs/s para cima, proporcionais à massa, com alcance de 16 studs e espera de 1 s por alvo. A direção horizontal sai da posição do seu avatar até o alvo. O envio é feito pelo cliente, sem script de servidor: o efeito sobre jogadores controlados por outros clientes depende da posse de rede no jogo e não foi verificado no Roblox real. Anti-Fling e Fling funcionam de forma independente.
 - **Visual → ESP Jogadores → ESP → Cor do time** usa a cor definida pela experiência para a caixa, o nome e as linhas. A opção começa desligada. Ao ativá-la, as amostras exibem × e o RGB fica pausado. Passe o mouse sobre a opção ou uma amostra para ver o motivo. Desative para recuperar a paleta anterior. Jogadores neutros ou sem time válido aparecem em branco.
 - **Visual → ESP Jogadores → Outline** abre uma prévia 3D do seu avatar, mesmo com o ESP desligado. Fechar pelo Menu ou minimizar o painel oculta a prévia sem desmarcar Outline. Ela volta ao reabrir o painel se a opção continuar ativa. Com **ESP** ativo, a prévia acompanha as opções de Box, nomes, vida, linhas e inventário. Sem opções ativas, nenhuma marcação aparece. Os nomes usam tamanho 12. Clique na amostra de Box, nomes ou linhas para escolher uma cor ou digitar seis dígitos hexadecimais com ou sem #. Confirme com Enter ou saindo do campo. O botão **RGB** alterna as cores em ciclos de seis segundos e bloqueia a edição manual até ser desligado. A última cor fixa fica salva por componente. O inventário só aparece quando há ferramentas equipadas ou na mochila. O avatar gira em sentido horário. Arraste com o botão esquerdo sobre o modelo para girar e inclinar. Após quatro segundos sem movimento manual, a câmera volta à altura central e o giro é retomado. Arraste pelo cabeçalho ou pelas bordas para mover a janela. Para trocar de lado, leve o cursor além da borda oposta do painel que bloqueia a passagem. A prévia diminui ou se oculta quando falta espaço e volta automaticamente. A cópia é atualizada ao renascer ou trocar acessórios.
 - **FPS e ping** aparecem no topo mesmo com o menu minimizado. Arraste com o botão esquerdo para mover apenas na horizontal. O contador para a 8 px da barra e salta quando o cursor cruza a borda oposta. O contador mostra a média de FPS em intervalos de aproximadamente 250 ms e a latência de rede em milissegundos. Um traço indica leitura indisponível.
@@ -26,7 +27,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.19.0-partes/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.20.0-fling/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -89,7 +90,7 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 - High Alert com bordas e setas.
 - Minimapa de jogadores, elevação e estruturas.
 - TP para jogador, TP por clique e destaque de jogadores para seleção.
-- Anti-AFK, Shift Lock livre, favoritos e configurações.
+- Anti-AFK, Shift Lock livre, Fling por contato, favoritos e configurações.
 
 “KillAuraCore” é o nome interno do recurso **Tp player**. Ele segue o alvo por teleporte e modifica colisões; não implementa ataque melee nesse bloco.
 
@@ -106,7 +107,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 65 controles, incluindo listas de exceção, partes do corpo do Aimbot, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 66 controles, incluindo listas de exceção, partes do corpo do Aimbot, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Se o principal estiver ilegível ou contiver valores inválidos, o Hub tenta o backup e informa a recuperação. Uma versão desconhecida do arquivo principal bloqueia o carregamento e a gravação. Favoritos inválidos abrem como lista vazia e o arquivo é preservado até a próxima edição. Não há garantia de escrita atômica em APIs de executor.
 
@@ -130,7 +131,7 @@ A suíte está em [tests/](tests/). A validação de 2.1.2 está em [reports/202
 |---|---|
 | [ShiKopo.lua](ShiKopo.lua) | Distribuição pronta para uso |
 | [src/runtime](src/runtime/) | Ciclo de vida, inicialização e registro dos módulos |
-| [src/modules](src/modules/) | 13 componentes em combat, player, shared e visual |
+| [src/modules](src/modules/) | 14 componentes em combat, player, shared e visual |
 | [src/ui](src/ui/) | Janela, favoritos, controles, persistência e cinco abas |
 | [tests](tests/) | Suítes Python, simuladores em mocks/ e cenários em integration/ |
 | [docs](docs/) | [Arquitetura](docs/PROJECT.md), [testes](docs/TEST_INFRA.md) e [histórico de correções](docs/CORRECOES_E_DESEMPENHO.md) |
@@ -162,7 +163,7 @@ python tests/run_all.py
 
 O instalador baixa o pacote oficial do Luau, confere o SHA-256 fixado e o coloca em .tools/luau. Não instala executores Roblox. Também é possível definir LUAU_BIN e LUAU_COMPILER para ferramentas já disponíveis.
 
-A validação inclui 194 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
+A validação inclui 203 casos funcionais e de sintaxe, dois testes de montagem, compilação de cinco arquivos Lua/Luau e a suíte de interface. Para repetir somente os testes do HUD, execute `python tests/test_hub.py --ui`.
 
 O simulador permite testar inicialização, cancelamentos, alternâncias, configurações e contadores. Não reproduz física, permissões, rede ou FPS de um cliente real.
 
