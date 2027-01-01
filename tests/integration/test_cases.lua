@@ -1347,7 +1347,7 @@ test("Minimapa reduz o pool, acompanha a janela e libera o arraste ao perder foc
     MockRoblox.advance(1)
     assert(#v.Terrain:GetChildren()==150)
     local function mouse(kind,x,y) return {UserInputType=Enum.UserInputType[kind],Position=Vector3.new(x,y,0)} end
-    hud.InputBegan:Fire(mouse("MouseButton1",10,10))
+    hud.InputBegan:Fire(mouse("MouseButton1",75,75))
     UserInputService.InputChanged:Fire(mouse("MouseMovement",1000,1000))
     assert(hud.Position.X.Offset==650 and hud.Position.Y.Offset==450)
     UserInputService.WindowFocusReleased:Fire()
@@ -1359,6 +1359,162 @@ test("Minimapa reduz o pool, acompanha a janela e libera o arraste ao perder foc
     hud.InputBegan:Fire(mouse("MouseButton1",100,100))
     UserInputService.InputChanged:Fire(mouse("MouseMovement",50,50))
     assert(hud.Position.X.Offset==500 and #r.Errors==0)
+end)
+local function interactiveRadar()
+    local r=setup()
+    local state={mouse=Vector2.new(300,250),bound=0}
+    r.Gui.AbsoluteSize=Vector2.new(1000,800)
+    local cas=game:GetService("ContextActionService")
+    local bind,unbind=cas.BindActionAtPriority,cas.UnbindAction
+    function cas:BindActionAtPriority(name,fn,touch,priority,kind)
+        if name~="ShiKopoMinimapZoom" then return bind(self,name,fn,touch,priority,kind) end
+        assert(kind==Enum.UserInputType.MouseWheel and not touch)
+        state.bound+=1
+        state.action=fn
+    end
+    function cas:UnbindAction(name)
+        if name~="ShiKopoMinimapZoom" then return unbind(self,name) end
+        state.bound-=1
+        state.action=nil
+    end
+    function UserInputService:GetMouseLocation() return state.mouse end
+    function CoreGui:GetGuiObjectsAtPosition() return state.hits or {} end
+    set(r,"minimapSize",200)
+    set(r,"minimapZoom",250)
+    set(r,"minimapEnabled",true)
+    local hud=r.Gui.ShiKopoMinimap
+    function state.reset()
+        set(r,"minimapSize",200)
+        hud.AbsolutePosition=Vector2.new(200,150)
+        hud.Position=UDim2.fromOffset(200,150)
+    end
+    state.reset()
+    function state.wheel(x,y,delta)
+        state.mouse=Vector2.new(x,y)
+        return state.action("ShiKopoMinimapZoom",Enum.UserInputState.Change,
+            {Position=Vector3.new(0,0,delta),UserInputType=Enum.UserInputType.MouseWheel})
+    end
+    function state.begin(x,y)
+        hud.InputBegan:Fire({UserInputType=Enum.UserInputType.MouseButton1,Position=Vector3.new(x,y,0)})
+    end
+    function state.move(x,y)
+        UserInputService.InputChanged:Fire({UserInputType=Enum.UserInputType.MouseMovement,Position=Vector3.new(x,y,0)})
+    end
+    function state.finish()
+        UserInputService.InputEnded:Fire({UserInputType=Enum.UserInputType.MouseButton1})
+    end
+    return r,state,hud,r.ConfigManager.Controls,r.Modules.MinimapCore
+end
+test("Minimapa aplica scroll só na área visível, respeita limites e devolve o evento ao sair",function()
+    local r,s,hud,c,m=interactiveRadar()
+    local pass,sink=Enum.ContextActionResult.Pass,Enum.ContextActionResult.Sink
+    assert(s.bound==1 and s.wheel(199,250,1)==pass and s.wheel(201,151,-1)==pass)
+    assert(m:GetZoom()==250)
+    s.hits={r.Gui.Main,hud}
+    assert(s.wheel(300,250,1)==pass and c.minimapZoom.Get()==250)
+    s.hits={hud.Map.Heading,hud}
+    assert(s.wheel(300,250,-1)==sink and m:GetZoom()==260 and c.minimapZoom.Get()==260)
+    assert(c.minimapZoom.Frame.Value.Text=="260" and getgenv().MinimapZoom==260)
+    assert(s.wheel(300,250,2)==sink and m:GetZoom()==240)
+    set(r,"minimapRound",false)
+    assert(s.wheel(201,151,1)==sink and m:GetZoom()==230)
+    assert(s.wheel(300,250,90)==sink and m:GetZoom()==50)
+    assert(s.wheel(300,250,-100)==sink and m:GetZoom()==500)
+    set(r,"minimapZoom",177)
+    set(r,"minimapLocked",true)
+    assert(s.wheel(300,250,1)==sink and m:GetZoom()==167)
+    set(r,"minimapEnabled",false)
+    assert(not s.action and s.bound==0)
+    set(r,"minimapEnabled",true)
+    set(r,"minimapEnabled",true)
+    assert(s.bound==1)
+    r:Destroy()
+    assert(s.bound==0 and #r.Errors==0)
+end)
+test("Minimapa redimensiona pelas quatro bordas, pelos cantos e pelo contorno circular",function()
+    local r,s,hud,c,m=interactiveRadar()
+    set(r,"minimapRound",false)
+    for _,a in ipairs({{201,250,-40,0,160,130},{399,250,40,0,200,130},
+        {300,151,0,-40,180,110},{300,349,0,40,180,150},
+        {399,349,40,40,200,150},{201,151,-40,-40,160,110}}) do
+        s.reset()
+        s.begin(a[1],a[2])
+        s.move(a[1]+a[3],a[2]+a[4])
+        s.finish()
+        assert(hud.Position.X.Offset==a[5] and hud.Position.Y.Offset==a[6])
+        assert(m:GetSize()==240 and c.minimapSize.Get()==240 and c.minimapSize.Frame.Value.Text=="240")
+        assert(hud.Size.X.Offset==240 and hud.Map.Terrain.Size.Y.Offset==240)
+    end
+    s.reset()
+    set(r,"minimapRound",true)
+    s.begin(201,151)
+    s.move(150,100)
+    assert(m:GetSize()==200 and hud.Position.X.Offset==200)
+    s.begin(370,320)
+    s.move(390,340)
+    assert(m:GetSize()==228)
+    s.move(550,500)
+    assert(m:GetSize()==300)
+    s.move(200,150)
+    assert(m:GetSize()==100)
+    UserInputService.WindowFocusReleased:Fire()
+    s.move(400,400)
+    assert(m:GetSize()==100)
+    s.reset()
+    s.begin(399,250)
+    set(r,"minimapLocked",true)
+    s.move(435,250)
+    assert(m:GetSize()==200 and #r.Errors==0)
+end)
+test("Minimapa conserva tamanho e zoom após salvar e evita apagar estruturas ao rolar",function()
+    local r,s,hud,c,m=interactiveRadar()
+    mapPart(15,3,12,15,6,2)
+    set(r,"minimapTerrain",true)
+    MockRoblox.advance(0.3)
+    local tile=assert(hud.Map.Terrain.Wall)
+    s.begin(399,250)
+    s.move(444,250)
+    s.finish()
+    assert(getgenv().MinimapSize==245 and m:GetSize()==245)
+    for i=1,6 do s.wheel(300,250,1) end
+    assert(tile.Visible and m:GetZoom()==190)
+    MockRoblox.advance(0.15)
+    assert(tile.Visible and tile.Parent==hud.Map.Terrain)
+    assert(r.ConfigManager:Save())
+    set(r,"minimapSize",110)
+    set(r,"minimapZoom",60)
+    assert(r.ConfigManager:Load())
+    assert(c.minimapSize.Get()==245 and hud.Size.X.Offset==245)
+    assert(c.minimapZoom.Get()==190 and m:GetZoom()==190 and #r.Errors==0)
+end)
+test("Minimapa prioriza marca pessoal, mantém setas brancas e restaura a cor do time",function()
+    local r=setup()
+    local p=enemy("Marcado",Vector3.new(10,43,0))
+    p.Team=Instance.new("Team")
+    p.TeamColor=BrickColor.new("Bright yellow")
+    local m,v=startMap(r)
+    local dot=v.Player1000
+    local function check(mark,hex,rotation)
+        r:SetMark(p,mark)
+        MockRoblox.advance(0.1)
+        assert(dot.Visible and dot.BackgroundColor3:ToHex()==hex,dot.BackgroundColor3:ToHex())
+        assert(dot.Elevation.Visible and dot.Elevation.Rotation==rotation)
+        for i=1,3 do
+            local arrow=dot.Elevation["Arrow"..i]
+            assert(arrow.Visible)
+            for _,line in ipairs(arrow:GetChildren()) do assert(line.BackgroundColor3:ToHex()=="FDFDFF") end
+        end
+    end
+    check("Aliado","2887FF",0)
+    p.Character.HumanoidRootPart.Position=Vector3.new(10,-40,0)
+    check("Inimigo","FF2D2D",180)
+    p.Character.HumanoidRootPart.Position=Vector3.new(500,-40,0)
+    MockRoblox.advance(0.1)
+    assert(not dot.Visible)
+    p.Character.HumanoidRootPart.Position=Vector3.new(10,-40,0)
+    check("Aliado","2887FF",180)
+    check(nil,p.TeamColor.Color:ToHex(),180)
+    assert(#r.Errors==0)
 end)
 test("Mapa vazio não varre a cada quadro",function()
     local r=setup()
@@ -2284,7 +2440,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.25.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.26.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

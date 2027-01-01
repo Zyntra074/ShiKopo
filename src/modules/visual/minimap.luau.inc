@@ -1,5 +1,9 @@
     local dots = {}
-    local drag,start
+    local drag,rim
+    local actions = game:GetService("ContextActionService")
+    local wheelAction = "ShiKopoMinimapZoom"
+    local wheelStep,edgeWidth = 10,8
+    local wheelBound = false
     local forwardX,forwardZ = 0,-1
     local headingUp = env.MinimapHeadingUp==true
     local angle
@@ -16,6 +20,7 @@
         local line = Instance.new("UIStroke")
         line.Color,line.Thickness,line.Transparency = ink,width,alpha
         line.Parent = f
+        return line
     end
     -- Silhueta preenchida com recorte na base. Dispensa fonte e imagem remota.
     local function arrow(parent,name,color,large)
@@ -112,7 +117,7 @@
                         bound = max(0,bound-height)
                         shift = math.clamp(y,-bound,bound)-y
                     end
-                    local color = other.Team and other.TeamColor and other.TeamColor.Color or white
+                    local color = Runtime:MarkColor(other) or (other.Team and other.TeamColor and other.TeamColor.Color) or white
                     if entry.color~=color then entry.dot.BackgroundColor3,entry.color=color,color end
                     if x~=entry.x or y~=entry.y then
                         entry.dot.Position = UDim2.new(0.5,x,0.5,y)
@@ -127,11 +132,85 @@
         end
     end
 
-    local function releaseDrag() drag,start=nil,nil end
+    local function highlight(on)
+        if rim then rim.Color = on and Color3.fromRGB(184,172,255) or ink end
+    end
+    local function releaseDrag()
+        drag = nil
+        highlight(false)
+    end
     local function place(x,y)
         local bounds = Runtime.Gui.AbsoluteSize
         if bounds.X<size or bounds.Y<size then return end
         container.Position = UDim2.fromOffset(math.clamp(x,0,bounds.X-size),math.clamp(y,0,bounds.Y-size))
+    end
+    -- O interior move o HUD. A borda redimensiona em torno do ponto oposto.
+    local function hit(point)
+        local half = size/2
+        local x = point.X-container.AbsolutePosition.X-half
+        local y = point.Y-container.AbsolutePosition.Y-half
+        local r = round and sqrt(x*x+y*y) or max(abs(x),abs(y))
+        if r>half then return end
+        if r<half-edgeWidth then return 0,0 end
+        if round then return x/r,y/r end
+        local a = abs(x)>=half-edgeWidth and math.sign(x) or 0
+        local b = abs(y)>=half-edgeWidth and math.sign(y) or 0
+        return a,b
+    end
+    local function topmost(point)
+        for _,node in ipairs(guiRoot:GetGuiObjectsAtPosition(point.X,point.Y)) do
+            if node==container or node:IsDescendantOf(container) then return true end
+            if node:IsDescendantOf(Runtime.Gui) then return false end
+        end
+        return true
+    end
+    local function accepts(point)
+        if not enabled or not container or not container.Visible or Runtime.Gui.Enabled==false
+            or not canvas.Visible or not Runtime.ConfigManager then return end
+        local x,y = hit(point)
+        if not x then return end
+        local ok,front = pcall(topmost,point)
+        if ok and not front then return end
+        return x,y
+    end
+    local function scroll(_,state,input)
+        if state~=Enum.UserInputState.Change or drag or UserInputService:GetFocusedTextBox()
+            or not accepts(UserInputService:GetMouseLocation()) then return Enum.ContextActionResult.Pass end
+        local nextZoom = math.clamp(math.round(zoom-wheelStep*input.Position.Z),map.MinZoom,map.MaxZoom)
+        if nextZoom~=zoom then Runtime.ConfigManager.Controls.minimapZoom.Set(nextZoom) end
+        return Enum.ContextActionResult.Sink
+    end
+    local function bindWheel(on)
+        if on==wheelBound then return end
+        if on then
+            actions:BindActionAtPriority(wheelAction,scroll,false,Enum.ContextActionPriority.High.Value+1,Enum.UserInputType.MouseWheel)
+        else
+            actions:UnbindAction(wheelAction)
+        end
+        wheelBound = on
+    end
+    local function begin(input)
+        if locked or drag or input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+        local a,b = accepts(input.Position)
+        if not a then return end
+        drag = {point=input.Position,origin=container.AbsolutePosition-Runtime.Gui.AbsolutePosition,
+            size=size,a=a,b=b}
+        highlight(a~=0 or b~=0)
+    end
+    local function move(input)
+        if not drag or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+        local delta = input.Position-drag.point
+        local a,b = drag.a,drag.b
+        if a==0 and b==0 then
+            place(drag.origin.X+delta.X,drag.origin.Y+delta.Y)
+            return
+        end
+        local change = (delta.X*a+delta.Y*b)/(a*a+b*b)
+        local nextSize = math.clamp(math.round(drag.size+change),map.MinSize,map.MaxSize)
+        if nextSize==size then return end
+        Runtime.ConfigManager.Controls.minimapSize.Set(nextSize)
+        local offset = (drag.size-size)/2
+        place(math.round(drag.origin.X+offset*(1-a)),math.round(drag.origin.Y+offset*(1-b)))
     end
     local function init()
         if container then return end
@@ -146,7 +225,7 @@
         canvas.Parent = container
         corner = Instance.new("UICorner",canvas)
         corner.CornerRadius = UDim.new(round and 1 or 0,0)
-        outline(canvas,1,0.15)
+        rim = outline(canvas,1,0.15)
         layer = frame(canvas,"Terrain",size,size,nil,1)
         layer.AnchorPoint,layer.Position = centered,UDim2.fromScale(0.5,0.5)
         pointer = frame(canvas,"Heading",13,15,nil,5)
@@ -154,22 +233,20 @@
         local shadow = arrow(pointer,"Shadow",ink,true)
         shadow.Position,shadow.ZIndex = UDim2.new(0.5,0,0.5,1),1
         arrow(pointer,"Pointer",white,true)
-        Runtime:Connect(container.InputBegan,function(input)
-            if not locked and input.UserInputType==Enum.UserInputType.MouseButton1 then
-                drag,start = input.Position,container.AbsolutePosition-Runtime.Gui.AbsolutePosition
-            end
+        Runtime:Connect(container.InputBegan,begin)
+        Runtime:Connect(container.InputChanged,function(input)
+            if locked or drag or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
+            local a,b = hit(input.Position)
+            highlight(a and (a~=0 or b~=0))
         end)
-        Runtime:Connect(UserInputService.InputChanged,function(input)
-            if drag and input.UserInputType==Enum.UserInputType.MouseMovement then
-                local delta = input.Position-drag
-                place(start.X+delta.X,start.Y+delta.Y)
-            end
-        end)
+        Runtime:Connect(container.MouseLeave,function() if not drag then highlight(false) end end)
+        Runtime:Connect(UserInputService.InputChanged,move)
         Runtime:Connect(UserInputService.InputEnded,function(input)
             if input.UserInputType==Enum.UserInputType.MouseButton1 then releaseDrag() end
         end)
         Runtime:Connect(UserInputService.WindowFocusReleased,releaseDrag)
         Runtime:Connect(Runtime.Gui:GetPropertyChangedSignal("AbsoluteSize"),function()
+            releaseDrag()
             local p = container and container.Position
             if p and p.X.Scale==0 then place(p.X.Offset,p.Y.Offset) end
         end)
@@ -222,6 +299,7 @@
     function map:SetEnabled(value)
         enabled = value==true
         env.MinimapEnabled = enabled
+        bindWheel(enabled)
         if enabled then
             init()
             if container then container.Visible=true end
@@ -236,14 +314,14 @@
         end
     end
     function map:SetSize(value)
-        size = bounded(value,150,100,300)
+        size = bounded(value,150,map.MinSize,map.MaxSize)
         env.MinimapSize = size
         if container then
             local old = container.Size.X.Offset
             local p = container.Position
             container.Position=UDim2.new(p.X.Scale,p.X.Offset+(old-size)*p.X.Scale,p.Y.Scale,p.Y.Offset)
             container.Size,layer.Size = UDim2.fromOffset(size,size),UDim2.fromOffset(size,size)
-            if p.X.Scale==0 then place(p.X.Offset,p.Y.Offset) end
+            if p.X.Scale==0 and not drag then place(p.X.Offset,p.Y.Offset) end
         end
     end
     function map:SetLocked(value)
@@ -258,6 +336,7 @@
         if enabled then update() end
     end
     function map:SetRound(value)
+        releaseDrag()
         round = value==true
         env.MinimapRound = round
         if corner then corner.CornerRadius=UDim.new(round and 1 or 0,0) end
@@ -269,9 +348,15 @@
         if not terrain then clearTerrain(true) end
     end
     function map:SetZoom(value)
-        zoom = bounded(value,250,50,500)
-        env.MinimapZoom = zoom
-        clearTerrain(false)
+        local nextZoom = bounded(value,250,map.MinZoom,map.MaxZoom)
+        env.MinimapZoom = nextZoom
+        if nextZoom==zoom then return end
+        zoom = nextZoom
+        -- Reprojetar o conjunto atual até a próxima consulta terminar.
+        epoch += 1
+        Runtime:Cancel(worker)
+        worker = nil
+        due = min(due,os.clock()+0.1)
     end
     function map:SetRender(value)
         reach = bounded(value,500,100,2000)

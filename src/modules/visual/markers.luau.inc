@@ -32,6 +32,10 @@ do
         end
     end
 
+    function Runtime:MarkColor(target)
+        return colors[self.Marks[target]]
+    end
+
     function Runtime:SetMark(target,mark)
         if target==player or self.Marks[target]==mark then return end
         self.Marks[target] = mark
@@ -54,7 +58,7 @@ do
                 gui.Parent = playerGui
                 markers[target] = gui
             end
-            gui.Dot.BackgroundColor3 = colors[mark]
+            gui.Dot.BackgroundColor3 = self:MarkColor(target)
         end
         self:SetJob("PlayerMarkers",next(markers)~=nil,RunService.Heartbeat,"ESP",update)
     end

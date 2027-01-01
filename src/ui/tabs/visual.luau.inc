@@ -108,12 +108,12 @@ do
         end)
         ConfigManager:Register("minimapTerrain", terrainToggle)
 
-        local sizeSlider = sub:Slider("Tamanho do HUD", 100, 300, MinimapCore:GetSize(), function(v)
+        local sizeSlider = sub:Slider("Tamanho do HUD", MinimapCore.MinSize, MinimapCore.MaxSize, MinimapCore:GetSize(), function(v)
             MinimapCore:SetSize(v)
         end)
         ConfigManager:Register("minimapSize", sizeSlider)
 
-        local zoomSlider = sub:Slider("Distância (Zoom)", 50, 500, MinimapCore:GetZoom(), function(v)
+        local zoomSlider = sub:Slider("Distância (Zoom)", MinimapCore.MinZoom, MinimapCore.MaxZoom, MinimapCore:GetZoom(), function(v)
             MinimapCore:SetZoom(v)
         end)
         ConfigManager:Register("minimapZoom", zoomSlider)

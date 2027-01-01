@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.26.0
+
+- A roda sobre o minimapa aproxima para frente e afasta para trás, com alcance de 50 a 500 studs.
+- Arrastar o contorno ajusta o tamanho de 100 a 300 px. O interior move o mapa. A trava bloqueia os dois arrastes e mantém a roda ativa. Tamanho e zoom ficam sincronizados com o painel e a configuração salva.
+- As marcações pessoais mudam a cor do ponto para azul ou vermelho. As setas de altura continuam brancas.
+- [Resultados do simulador](reports/2.26.0-minimapa/).
+
 ## 2.25.2
 
 - A seta local passa de 15 × 17 para 11 × 13 px. Os pontos dos outros jogadores continuam com 5 px.

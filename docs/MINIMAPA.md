@@ -1,4 +1,13 @@
-# Minimapa do ShiKopo 2.25.2
+# Minimapa do ShiKopo 2.26.0
+
+## Controle pelo mouse
+
+- A roda sobre o mapa reduz a distância em 10 studs por passo para frente e aumenta em 10 para trás. A distância vai de 50 a 500 studs do centro até a lateral. Fora do mapa, inclusive nos cantos transparentes do círculo, o evento segue para o jogo.
+- Arraste os 8 px internos da borda para redimensionar entre 100 e 300 px. O contorno fica lilás nessa área. O lado oposto serve de referência e a posição é limitada à tela. No círculo, arraste radialmente. O interior move o mapa.
+- **Travar (Não Arrastar)** impede mover e redimensionar. O zoom continua disponível. Perder o foco encerra o arraste.
+- O mouse e os controles do painel usam as mesmas chaves `minimapZoom` e `minimapSize`. Salvar e carregar a configuração conserva os dois valores. Ao mudar o alcance, o mapa reprojeta as estruturas conhecidas enquanto aguarda a nova consulta.
+
+O ponto de 5 px usa primeiro a classificação pessoal de **Jogadores**, azul `#2887FF` para aliado ou vermelho `#FF2D2D` para inimigo. Ao remover a marca, o ponto volta à cor do time ou ao branco se não houver time. As setas de altura permanecem brancas em todos os níveis.
 
 ## Desenho e atualização
 

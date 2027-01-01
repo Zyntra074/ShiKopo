@@ -1,6 +1,6 @@
 -- Minimap: XZ em studs, Y para cima. A frente da câmera aponta para o topo.
 local MinimapCore = (function()
-    local map = {}
+    local map = {MinSize=100,MaxSize=300,MinZoom=50,MaxZoom=500}
     local enabled,terrain,locked,round = false,false,false,true
     local size,zoom,reach = 150,250,500
     local container,canvas,corner,pointer,layer

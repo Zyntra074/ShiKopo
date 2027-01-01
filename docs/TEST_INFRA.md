@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.25.2
+# Infraestrutura de testes — ShiKopo 2.26.0
+
+[Resultados de 2.26.0](../reports/2.26.0-minimapa/). Quatro testes de integração simulam a roda sobre o mapa e fora dele, arraste nas bordas e cantos, limites, perda de foco, trava, salvamento, terreno e troca de classificação com desnível. O simulador invoca o callback da roda e verifica os retornos `Pass` e `Sink`. No cliente, confirme que a câmera só recebe a roda fora do minimapa e que o contorno destacado acompanha o cursor nos dois formatos.
 
 [Resultados de 2.25.2](../reports/2.25.2-visual/). A regressão verifica as dimensões da seta local, os dois formatos do mapa, giro da câmera independente do corpo e visão vertical. A interface verifica a simetria do olho e a posição do botão. A rasterização final ainda depende do cliente Roblox.
 
