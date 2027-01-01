@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.18.5", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.19.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -794,6 +794,7 @@ local AimbotCore = (function()
     local currentTarget, currentPart = nil, nil
     local ignoredPlayers, ignoredTeams = {}, {}
     local circle, nextScan, nextSwitch = nil, 0, 0
+    local lastRandom = false
     local assistKey = Enum.UserInputType.MouseButton2
     local smoothness = 3
     local function trigger() return assist and assistKey or aimKey end
@@ -801,7 +802,23 @@ local AimbotCore = (function()
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.IgnoreWater = true
-    local parts = {"Head","HumanoidRootPart","Torso","UpperTorso","LowerTorso","Left Arm","Right Arm","Left Leg","Right Leg","LeftUpperArm","RightUpperArm","LeftHand","RightHand","LeftFoot","RightFoot"}
+    local bodyRegions = {
+        {Name="Cabeça", Parts={"Head"}},
+        {Name="Torso", Parts={"Torso","UpperTorso","LowerTorso"}},
+        {Name="Braço direito", Parts={"Right Arm","RightUpperArm","RightLowerArm","RightHand"}},
+        {Name="Braço esquerdo", Parts={"Left Arm","LeftUpperArm","LeftLowerArm","LeftHand"}},
+        {Name="Perna direita", Parts={"Right Leg","RightUpperLeg","RightLowerLeg","RightFoot"}},
+        {Name="Perna esquerda", Parts={"Left Leg","LeftUpperLeg","LeftLowerLeg","LeftFoot"}},
+    }
+    local regionByName = {}
+    for _, region in ipairs(bodyRegions) do
+        region.Selected = true
+        regionByName[region.Name] = region
+    end
+    local function invalidateTarget()
+        currentTarget, currentPart = nil, nil
+        nextScan = 0
+    end
     local function visible(part, character, camera)
         if not part or not part.Parent or not camera then return false end
         local cached, now = visibility[part], os.clock()
@@ -836,29 +853,72 @@ local AimbotCore = (function()
         local delta = Vector2.new(point.X,point.Y)-center
         if delta.Magnitude<=fov then return delta end
     end
-    local function choosePart(character, camera, center, fov)
-        local candidates = {}
-        local random = getgenv().RandomParts
-        for _, name in ipairs(parts) do
-            local part = character:FindFirstChild(name)
-            if part and part:IsA("BasePart") and project(part,camera,center,fov) and visible(part, character, camera) then
-                if not random then return part end
-                table.insert(candidates, part)
+    local function nearestProjected(character, camera, center, fov)
+        local nearest
+        for _, region in ipairs(bodyRegions) do
+            if region.Selected then
+                for _, name in ipairs(region.Parts) do
+                    local part = character:FindFirstChild(name)
+                    if part and part:IsA("BasePart") then
+                        local delta = project(part,camera,center,fov)
+                        if delta and (not nearest or delta.Magnitude<nearest) then
+                            nearest = delta.Magnitude
+                        end
+                    end
+                end
             end
         end
+        return nearest
+    end
+    local function projectedCandidates(character, camera, center, fov)
+        local candidates = {}
+        for _, region in ipairs(bodyRegions) do
+            if region.Selected then
+                for _, name in ipairs(region.Parts) do
+                    local part = character:FindFirstChild(name)
+                    if part and part:IsA("BasePart") then
+                        local delta = project(part,camera,center,fov)
+                        if delta then
+                            table.insert(candidates,{Part=part,Distance=delta.Magnitude,Region=region,Order=#candidates+1})
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(candidates,function(a,b)
+            if a.Distance==b.Distance then return a.Order<b.Order end
+            return a.Distance<b.Distance
+        end)
+        return candidates
+    end
+    local function choosePart(character, camera, center, fov)
+        local candidates = projectedCandidates(character,camera,center,fov)
         if #candidates == 0 then return nil end
-        local head = character:FindFirstChild("Head")
-        if head and table.find(candidates,head) and math.random() < 0.35 then return head end
-        return candidates[math.random(1, #candidates)]
+        if not getgenv().RandomParts then
+            -- Sem Random Parts: parte marcada visível mais próxima do centro da mira.
+            for _, candidate in ipairs(candidates) do
+                if visible(candidate.Part, character, camera) then return candidate.Part end
+            end
+            return nil
+        end
+        -- Com Random Parts: cada região marcada com parte visível no FOV tem a mesma chance.
+        local regions, picks = {}, {}
+        for _, candidate in ipairs(candidates) do
+            local region = candidate.Region
+            if not picks[region] and visible(candidate.Part, character, camera) then
+                picks[region] = candidate.Part
+                table.insert(regions, region)
+            end
+        end
+        if #regions == 0 then return nil end
+        return picks[regions[math.random(1, #regions)]]
     end
     local function findTarget(camera,center,fov,enemiesOnly)
         local candidates = {}
         for _,target in pairs(enemiesOnly and Runtime.Enemies or Runtime:GetPlayers()) do
             if allowed(target) then
-                local character = target.Character
-                local part = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
-                local delta = part and part:IsA("BasePart") and project(part,camera,center,fov)
-                if delta then table.insert(candidates,{Target=target,Distance=delta.Magnitude}) end
+                local distance = nearestProjected(target.Character,camera,center,fov)
+                if distance then table.insert(candidates,{Target=target,Distance=distance}) end
             end
         end
         table.sort(candidates,function(a,b)
@@ -895,6 +955,13 @@ local AimbotCore = (function()
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
+        local random = getgenv().RandomParts and true or false
+        if random ~= lastRandom then
+            -- Trocar Random Parts em uso descarta a parte atual para reaplicar a regra nova.
+            lastRandom = random
+            currentTarget, currentPart = nil, nil
+            nextScan = 0
+        end
         local now,center,fov = os.clock(),camera.ViewportSize/2,Core:GetFOV()
         local delta
         if currentTarget then
@@ -958,6 +1025,52 @@ local AimbotCore = (function()
     function Core:GetFOV() return math.clamp(tonumber(getgenv().AimbotFOV) or 100,20,500) end
     function Core:GetSmoothness() return smoothness end
     function Core:SetSmoothness(value) smoothness=math.clamp(value,1,20) end
+    function Core:GetBodyPartNames()
+        local names = {}
+        for _,region in ipairs(bodyRegions) do table.insert(names,region.Name) end
+        return names
+    end
+    function Core:GetBodyParts()
+        local selected = {}
+        for _,region in ipairs(bodyRegions) do
+            if region.Selected then table.insert(selected,region.Name) end
+        end
+        return selected
+    end
+    function Core:ValidateBodyParts(value)
+        if type(value)~="table" then return false end
+        local seen,count = {},0
+        for key,name in pairs(value) do
+            count += 1
+            if type(key)~="number" or key%1~=0 or key<1 or key>#value then return false end
+            if type(name)~="string" or seen[name] or not regionByName[name] then return false end
+            seen[name] = true
+        end
+        return count==#value
+    end
+    function Core:SetBodyParts(value)
+        if not Core:ValidateBodyParts(value) then return false end
+        local wanted = {}
+        for _,name in ipairs(value) do wanted[name] = true end
+        for _,region in ipairs(bodyRegions) do
+            region.Selected = wanted[region.Name]==true
+        end
+        invalidateTarget()
+        return true
+    end
+    function Core:SetBodyPartEnabled(name,enabled)
+        local region = regionByName[name]
+        if not region then return false end
+        enabled = enabled==true
+        if region.Selected==enabled then return true end
+        region.Selected = enabled
+        invalidateTarget()
+        return true
+    end
+    function Core:IsBodyPartSelected(name)
+        local region = regionByName[name]
+        return region~=nil and region.Selected
+    end
     function Core:IgnorePlayer(name) ignoredPlayers[name]=true; nextScan=0 end
     function Core:UnignorePlayer(name) ignoredPlayers[name]=nil; nextScan=0 end
     function Core:IgnoreTeam(name) ignoredTeams[name]=true; nextScan=0 end
@@ -5905,7 +6018,7 @@ THE SOFTWARE.
                 return EFrame
             end
 
-            function GroupObj:FigurePreview(random)
+            function GroupObj:FigurePreview()
                 local row = CreateElementFrame()
                 row.Name = "Silhouette"
                 row.Size = UDim2.new(1,0,0,200)
@@ -5917,53 +6030,64 @@ THE SOFTWARE.
                 summary.BackgroundTransparency = 1
                 Style.paint(summary,"TextColor3","TextDim")
                 summary.Parent = row
-                local count = 6
+                local rects = {
+                    ["Cabeça"]={-14,4,28,28},["Torso"]={-26,37,52,64},
+                    ["Braço direito"]={-52,37,21,49},["Braço esquerdo"]={31,37,21,49},
+                    ["Perna direita"]={-26,106,24,55},["Perna esquerda"]={2,106,24,55}
+                }
+                local regions = {}
                 local function refresh()
+                    local count = 0
+                    for _,name in ipairs(AimbotCore:GetBodyPartNames()) do
+                        local selected = AimbotCore:IsBodyPartSelected(name)
+                        local item = regions[name]
+                        if selected then count += 1 end
+                        Style.paint(item.Button,"BackgroundColor3",selected and "Accent" or "Field")
+                        item.Outline.Transparency = selected and 1 or 0
+                    end
                     local status
                     if count==0 then
                         status = "Nenhuma parte marcada"
-                    elseif random then
+                    elseif getgenv().RandomParts then
                         status = string.format("%.2f%% por parte",100/count):gsub("%.00%%","%%"):gsub("%.",",")
                     else
                         status = count==1 and "1 parte marcada" or count.." partes marcadas"
                     end
-                    summary.Text = status.."\nNão altera a mira"
+                    summary.Text = status
                 end
-                for _,rect in ipairs({
-                    {"Cabeça",-14,4,28,28},{"Torso",-26,37,52,64},
-                    {"Braço direito",-52,37,21,49},{"Braço esquerdo",31,37,21,49},
-                    {"Perna direita",-26,106,24,55},{"Perna esquerda",2,106,24,55}
-                }) do
+                for _,name in ipairs(AimbotCore:GetBodyPartNames()) do
+                    local partName = name
+                    local rect = rects[partName]
                     local part = Instance.new("TextButton")
-                    part.Name,part.Text = rect[1],""
-                    part.Size = UDim2.fromOffset(rect[4],rect[5])
-                    part.Position = UDim2.new(0.5,rect[2],0,rect[3])
+                    part.Name,part.Text = partName,""
+                    part.Size = UDim2.fromOffset(rect[3],rect[4])
+                    part.Position = UDim2.new(0.5,rect[1],0,rect[2])
                     part.BorderSizePixel,part.AutoButtonColor = 0,false
                     Instance.new("UICorner",part).CornerRadius = UDim.new(0,4)
                     local outline = Instance.new("UIStroke",part)
                     outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
                     Style.paint(outline,"Color","TextDim")
-                    local selected = true
-                    local function draw()
-                        Style.paint(part,"BackgroundColor3",selected and "Accent" or "Field")
-                        outline.Transparency = selected and 1 or 0
-                    end
+                    regions[partName] = {Button=part,Outline=outline}
                     Runtime:Connect(part.MouseEnter,function() outline.Transparency=0; outline.Thickness=2 end)
-                    Runtime:Connect(part.MouseLeave,function() outline.Thickness=1; draw() end)
+                    Runtime:Connect(part.MouseLeave,function() outline.Thickness=1; refresh() end)
                     Runtime:Connect(part.MouseButton1Click,function()
-                        selected = not selected
-                        count += selected and 1 or -1
-                        draw()
+                        AimbotCore:SetBodyPartEnabled(partName,not AimbotCore:IsBodyPartSelected(partName))
                         refresh()
                     end)
-                    draw()
                     part.Parent = row
                 end
                 refresh()
-                return function(enabled)
-                    random = enabled
-                    refresh()
-                end
+                return {
+                    Frame=row,
+                    Refresh=refresh,
+                    Get=function() return AimbotCore:GetBodyParts() end,
+                    Set=function(value)
+                        if not AimbotCore:SetBodyParts(value) then return false end
+                        refresh()
+                        return true
+                    end,
+                    Validate=function(value) return AimbotCore:ValidateBodyParts(value) end
+                }
             end
 
             -- Criador de Hubs Secundários (Sub-Windows/Modais Arrastáveis com Engrenagem)
@@ -8286,10 +8410,11 @@ do
     ConfigManager:Register("aimAssistEnabled",assistToggle)
 
     local preview = AimbotGroup:Lists("Partes do corpo",true)
-    local updateSummary = preview:FigurePreview(getgenv().RandomParts or false)
+    local bodyParts = preview:FigurePreview()
+    ConfigManager:Register("aimbotBodyParts",bodyParts)
     ConfigManager:Register("aimbotRandomParts",preview:Toggle("Random Parts",getgenv().RandomParts or false,function(v)
         getgenv().RandomParts = v
-        updateSummary(v)
+        bodyParts.Refresh()
     end))
     ConfigManager:Register("aimSmoothness",AimbotGroup:Slider("Suavização",1,20,AimbotCore:GetSmoothness(),function(v)
         AimbotCore:SetSmoothness(v)

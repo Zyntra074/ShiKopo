@@ -587,7 +587,7 @@
                 return EFrame
             end
 
-            function GroupObj:FigurePreview(random)
+            function GroupObj:FigurePreview()
                 local row = CreateElementFrame()
                 row.Name = "Silhouette"
                 row.Size = UDim2.new(1,0,0,200)
@@ -599,53 +599,64 @@
                 summary.BackgroundTransparency = 1
                 Style.paint(summary,"TextColor3","TextDim")
                 summary.Parent = row
-                local count = 6
+                local rects = {
+                    ["Cabeça"]={-14,4,28,28},["Torso"]={-26,37,52,64},
+                    ["Braço direito"]={-52,37,21,49},["Braço esquerdo"]={31,37,21,49},
+                    ["Perna direita"]={-26,106,24,55},["Perna esquerda"]={2,106,24,55}
+                }
+                local regions = {}
                 local function refresh()
+                    local count = 0
+                    for _,name in ipairs(AimbotCore:GetBodyPartNames()) do
+                        local selected = AimbotCore:IsBodyPartSelected(name)
+                        local item = regions[name]
+                        if selected then count += 1 end
+                        Style.paint(item.Button,"BackgroundColor3",selected and "Accent" or "Field")
+                        item.Outline.Transparency = selected and 1 or 0
+                    end
                     local status
                     if count==0 then
                         status = "Nenhuma parte marcada"
-                    elseif random then
+                    elseif getgenv().RandomParts then
                         status = string.format("%.2f%% por parte",100/count):gsub("%.00%%","%%"):gsub("%.",",")
                     else
                         status = count==1 and "1 parte marcada" or count.." partes marcadas"
                     end
-                    summary.Text = status.."\nNão altera a mira"
+                    summary.Text = status
                 end
-                for _,rect in ipairs({
-                    {"Cabeça",-14,4,28,28},{"Torso",-26,37,52,64},
-                    {"Braço direito",-52,37,21,49},{"Braço esquerdo",31,37,21,49},
-                    {"Perna direita",-26,106,24,55},{"Perna esquerda",2,106,24,55}
-                }) do
+                for _,name in ipairs(AimbotCore:GetBodyPartNames()) do
+                    local partName = name
+                    local rect = rects[partName]
                     local part = Instance.new("TextButton")
-                    part.Name,part.Text = rect[1],""
-                    part.Size = UDim2.fromOffset(rect[4],rect[5])
-                    part.Position = UDim2.new(0.5,rect[2],0,rect[3])
+                    part.Name,part.Text = partName,""
+                    part.Size = UDim2.fromOffset(rect[3],rect[4])
+                    part.Position = UDim2.new(0.5,rect[1],0,rect[2])
                     part.BorderSizePixel,part.AutoButtonColor = 0,false
                     Instance.new("UICorner",part).CornerRadius = UDim.new(0,4)
                     local outline = Instance.new("UIStroke",part)
                     outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
                     Style.paint(outline,"Color","TextDim")
-                    local selected = true
-                    local function draw()
-                        Style.paint(part,"BackgroundColor3",selected and "Accent" or "Field")
-                        outline.Transparency = selected and 1 or 0
-                    end
+                    regions[partName] = {Button=part,Outline=outline}
                     Runtime:Connect(part.MouseEnter,function() outline.Transparency=0; outline.Thickness=2 end)
-                    Runtime:Connect(part.MouseLeave,function() outline.Thickness=1; draw() end)
+                    Runtime:Connect(part.MouseLeave,function() outline.Thickness=1; refresh() end)
                     Runtime:Connect(part.MouseButton1Click,function()
-                        selected = not selected
-                        count += selected and 1 or -1
-                        draw()
+                        AimbotCore:SetBodyPartEnabled(partName,not AimbotCore:IsBodyPartSelected(partName))
                         refresh()
                     end)
-                    draw()
                     part.Parent = row
                 end
                 refresh()
-                return function(enabled)
-                    random = enabled
-                    refresh()
-                end
+                return {
+                    Frame=row,
+                    Refresh=refresh,
+                    Get=function() return AimbotCore:GetBodyParts() end,
+                    Set=function(value)
+                        if not AimbotCore:SetBodyParts(value) then return false end
+                        refresh()
+                        return true
+                    end,
+                    Validate=function(value) return AimbotCore:ValidateBodyParts(value) end
+                }
             end
 
             -- Criador de Hubs Secundários (Sub-Windows/Modais Arrastáveis com Engrenagem)

@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==13)
-    assert(count(r.ConfigManager.Controls)==64,count(r.ConfigManager.Controls))
+    assert(count(r.ConfigManager.Controls)==65,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -574,6 +574,187 @@ for _,scenario in ipairs(scenarios) do
         end
     end)
 end
+test("Partes do corpo: Aimbot mira a região marcada mais próxima",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    local p=MockRoblox.createMockPlayer("Corpo",1001,nil,"Bright red",Vector3.new(0,3,-30))
+    local char=p.Character
+    local function add(name,x)
+        local part=Instance.new("Part",char)
+        part.Name,part.Size,part.Position=name,Vector3.new(1,1,1),Vector3.new(x,10,-30)
+        return part
+    end
+    local head=char.Head
+    head.Position=Vector3.new(0,10,-30)
+    local torso=add("Torso",1)
+    add("Right Arm",-3)
+    add("Left Arm",4)
+    add("Right Leg",-5)
+    local leftLeg=add("Left Leg",6)
+    local cam=workspace.CurrentCamera
+    local start=cam.CFrame
+    local function direction(part) return (part.Position-start.Position).Unit end
+    local function frame()
+        cam.CFrame=start
+        MockRoblox.advance(1/60)
+        return cam.CFrame.LookVector
+    end
+    a:SetSmoothness(1)
+    a:SetFOV(500)
+    a:SetEnabled(true)
+    MockRoblox.input("MouseButton2",true)
+    local look=frame()
+    assert(look:Dot(direction(head))>0.99999,"Cabeça deveria ser a mais próxima")
+    assert(a:SetBodyPartEnabled("Cabeça",false))
+    look=frame()
+    assert(look:Dot(direction(torso))>0.99999,"Torso deveria substituir a Cabeça")
+    assert(a:SetBodyParts({"Perna esquerda"}))
+    look=frame()
+    assert(look:Dot(direction(leftLeg))>0.99999,"Perna esquerda deveria ser o único alvo")
+    assert(#a:GetBodyParts()==1 and a:GetBodyParts()[1]=="Perna esquerda" and not a:IsBodyPartSelected("Cabeça"))
+    assert(a:SetBodyParts({}))
+    cam.CFrame=start
+    MockRoblox.advance(1/60)
+    assert(cam.CFrame==start,"Sem regiões marcadas o Aimbot não deve mover a câmera")
+    assert(r.FailureSerial==0,r.Errors[1])
+end)
+test("Partes do corpo: R15 usa subpartes da região e ignora regiões sem partes",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    local p=MockRoblox.createMockPlayer("R15",1001,nil,"Bright red",Vector3.new(0,3,-30))
+    local char=p.Character
+    char.Head.Position=Vector3.new(0,10,-30)
+    local function add(name,x)
+        local part=Instance.new("Part",char)
+        part.Name,part.Size,part.Position=name,Vector3.new(1,1,1),Vector3.new(x,10,-30)
+        return part
+    end
+    add("UpperTorso",2)
+    local lower=add("LowerTorso",0)
+    add("LeftUpperArm",5)
+    local hand=add("LeftHand",3)
+    local cam=workspace.CurrentCamera
+    local start=cam.CFrame
+    local function direction(part) return (part.Position-start.Position).Unit end
+    local function frame()
+        cam.CFrame=start
+        MockRoblox.advance(1/60)
+        return cam.CFrame.LookVector
+    end
+    a:SetSmoothness(1)
+    a:SetFOV(500)
+    a:SetEnabled(true)
+    MockRoblox.input("MouseButton2",true)
+    assert(a:SetBodyParts({"Torso"}))
+    local look=frame()
+    assert(look:Dot(direction(lower))>0.99999,"Torso R15 deve usar a subparte mais próxima")
+    assert(a:SetBodyParts({"Braço esquerdo"}))
+    look=frame()
+    assert(look:Dot(direction(hand))>0.99999,"Braço esquerdo R15 deve usar a subparte mais próxima")
+    assert(a:SetBodyParts({"Perna direita"}))
+    cam.CFrame=start
+    MockRoblox.advance(1/60)
+    assert(cam.CFrame==start,"Região sem partes não deve mover a câmera")
+    assert(r.FailureSerial==0,r.Errors[1])
+end)
+test("Partes do corpo: Random Parts divide as regiões marcadas igualmente",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    local p=MockRoblox.createMockPlayer("Aleatorio",1001,nil,"Bright red",Vector3.new(0,3,-30))
+    local char=p.Character
+    local function add(name,x)
+        local part=Instance.new("Part",char)
+        part.Name,part.Size,part.Position=name,Vector3.new(1,1,1),Vector3.new(x,10,-30)
+        return part
+    end
+    local head=char.Head
+    head.Position=Vector3.new(-3,10,-30)
+    add("Torso",-2)
+    add("UpperTorso",-1)
+    local lower=add("LowerTorso",0)
+    local rightLeg=add("Right Leg",2)
+    add("RightUpperLeg",3)
+    add("RightLowerLeg",4)
+    add("RightFoot",5)
+    add("Left Leg",-1)
+    add("Left Arm",-1)
+    local cam=workspace.CurrentCamera
+    local start=cam.CFrame
+    local targets={[head]="Cabeça",[lower]="Torso",[rightLeg]="Perna direita"}
+    local function regionOf(look)
+        for part,name in pairs(targets) do
+            if look:Dot((part.Position-start.Position).Unit)>0.99999 then return name end
+        end
+    end
+    a:SetSmoothness(1)
+    a:SetFOV(500)
+    assert(a:SetBodyParts({"Cabeça","Torso","Perna direita"}))
+    r.ConfigManager.Controls.aimbotRandomParts.Set(true)
+    a:SetEnabled(true)
+    math.randomseed(20270101)
+    MockRoblox.input("MouseButton2",true)
+    local counts={["Cabeça"]=0,["Torso"]=0,["Perna direita"]=0}
+    local total=60*180
+    for _=1,total do
+        cam.CFrame=start
+        MockRoblox.advance(1/60)
+        local region=regionOf(cam.CFrame.LookVector)
+        assert(region,"Parte não marcada ou inesperada foi escolhida")
+        counts[region]+=1
+    end
+    for name,count in pairs(counts) do
+        local ratio=count/total
+        assert(ratio>0.28 and ratio<0.39,string.format("%s: %.2f%%",name,ratio*100))
+    end
+    -- Desligar Random Parts durante o uso troca a parte sorteada pela parte marcada mais próxima da mira.
+    r.ConfigManager.Controls.aimbotRandomParts.Set(false)
+    cam.CFrame=start
+    MockRoblox.advance(1/60)
+    local look=cam.CFrame.LookVector
+    assert(look:Dot((lower.Position-start.Position).Unit)>0.99999)
+    -- Religar durante o uso volta a sortear entre as regiões marcadas.
+    local switched=false
+    for _=1,120 do
+        cam.CFrame=start
+        r.ConfigManager.Controls.aimbotRandomParts.Set(true)
+        MockRoblox.advance(1/60)
+        if regionOf(cam.CFrame.LookVector)~="Torso" then switched=true; break end
+        r.ConfigManager.Controls.aimbotRandomParts.Set(false)
+        MockRoblox.advance(1/60)
+    end
+    assert(switched,"Random Parts religado deveria voltar a sortear")
+    assert(r.FailureSerial==0,r.Errors[1])
+end)
+test("Partes do corpo persistem e configuração antiga preserva a seleção",function()
+    local r=setup()
+    local a=r.Modules.AimbotCore
+    local control=r.ConfigManager.Controls.aimbotBodyParts
+    assert(control and #a:GetBodyPartNames()==6 and #a:GetBodyParts()==6)
+    assert(control.Validate({}) and control.Validate({"Cabeça","Torso"}))
+    assert(not control.Validate({"Cabeça","Cabeça"}) and not control.Validate({"Braço"}) and not control.Validate("Cabeça"))
+    assert(not a:SetBodyParts({"Desconhecida"}) and #a:GetBodyParts()==6)
+    assert(not a:SetBodyParts({[2]="Cabeça"}) and not a:SetBodyParts({"Cabeça","Cabeça"}) and #a:GetBodyParts()==6)
+    assert(control.Set({"Cabeça","Perna esquerda"}))
+    local selected=control.Get()
+    assert(#selected==2 and selected[1]=="Cabeça" and selected[2]=="Perna esquerda")
+    assert(r.ConfigManager:Save(),r.ConfigManager.LastError)
+    assert(control.Set({"Torso"}))
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    selected=a:GetBodyParts()
+    assert(#selected==2 and selected[1]=="Cabeça" and selected[2]=="Perna esquerda")
+    assert(control.Set({}))
+    assert(r.ConfigManager:Save(),r.ConfigManager.LastError)
+    assert(control.Set({"Torso"}))
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    assert(#a:GetBodyParts()==0,"Seleção vazia deveria persistir")
+    assert(control.Set({"Cabeça","Perna esquerda"}))
+    assert(r.ConfigManager:Save(),r.ConfigManager.LastError)
+    writefile("ShiKopo/Config.json",'{"aimbotFOV":120}')
+    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
+    selected=a:GetBodyParts()
+    assert(#selected==2 and selected[1]=="Cabeça" and selected[2]=="Perna esquerda" and a:GetFOV()==120)
+    assert(r.FailureSerial==0,r.Errors[1])
+end)
 test("Lista: aliado excluído e inimigo substitui neutro dentro do raio",function()
     local r=setup()
     local a=r.Modules.AimbotCore
@@ -1423,7 +1604,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.18.5" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.19.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

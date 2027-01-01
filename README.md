@@ -1,4 +1,4 @@
-# ShiKopo 2.18.5
+# ShiKopo 2.19.0
 
 ## Interface para desktop
 
@@ -26,7 +26,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.18.5-painel/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.19.0-partes/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -82,7 +82,7 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 ## Funcionalidades
 
 - Respawn na posição de morte, com cancelamento por personagem e estado.
-- **Combate → Aim** mantém Aimbot e Aim Assist com atalhos independentes (M2 por padrão). Ativar um desliga o outro. Suavização e FOV continuam no painel principal. O bonequinho abre uma aba de 184 px com seis regiões. A aba mostra a quantidade marcada ou, com Random Parts ligado, a porcentagem ilustrativa por região. A seleção dura apenas na sessão e não altera a mira. Random Parts fica abaixo da figura e mantém o comportamento anterior. A suavização vai de 1 a 20 e começa em 3. Valores maiores tornam a resposta mais gradual. As exceções do ícone de olho e as marcações da lista continuam compartilhadas.
+- **Combate → Aim** mantém Aimbot e Aim Assist com atalhos independentes (M2 por padrão). Ativar um desliga o outro. Suavização e FOV continuam no painel principal. O bonequinho abre uma aba de 184 px com seis regiões (Cabeça, Torso, braços e pernas) que definem onde o Aimbot pode mirar. Com Random Parts desligado, o Aimbot escolhe a parte visível mais próxima do centro da mira entre as regiões marcadas; sem regiões marcadas ou sem parte visível no FOV, não adquire alvo. Com Random Parts ligado, cada região marcada com parte visível no FOV tem a mesma chance, independentemente das subpartes R6/R15 (3 regiões = 33,33% cada; 4 = 25%; 5 = 20%; 6 = 16,67%), e a parte é trocada a cada 0,15–0,4 s. Trocar Random Parts durante o uso descarta a parte atual e reaplica a regra. A aba mostra a quantidade marcada ou, com Random Parts ligado, a porcentagem por região; a seleção é salva em `aimbotBodyParts` e uma seleção vazia também é preservada. Random Parts fica abaixo da figura. A suavização vai de 1 a 20 e começa em 3. Valores maiores tornam a resposta mais gradual. As exceções do ícone de olho e as marcações da lista continuam compartilhadas.
 - Expansão de partes R6/R15 com restauração das propriedades.
 - AutoShot e Auto Click com atalhos de teclado ou mouse e liberação de entrada ao desligar.
 - ESP de caixas, nomes, vida, linhas e inventário.
@@ -106,7 +106,7 @@ O salvamento é manual pelos botões de Configs:
 
 Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
 
-São persistidos 64 controles, incluindo listas de exceção, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+São persistidos 65 controles, incluindo listas de exceção, partes do corpo do Aimbot, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Se o principal estiver ilegível ou contiver valores inválidos, o Hub tenta o backup e informa a recuperação. Uma versão desconhecida do arquivo principal bloqueia o carregamento e a gravação. Favoritos inválidos abrem como lista vazia e o arquivo é preservado até a próxima edição. Não há garantia de escrita atômica em APIs de executor.
 

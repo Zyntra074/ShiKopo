@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.18.5
+# Infraestrutura de testes — ShiKopo 2.19.0
 
-Revisão de 26/12/2026. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
+Revisão de 01/01/2027. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.18.5: [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.19.0: [reports/2.19.0-partes/](../reports/2.19.0-partes/). A validação de 2.18.5 permanece em [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -42,6 +42,10 @@ A integração verifica um time único, dois jogadores de equipes distintas, tro
 
 O simulador interpola posição e orientação em CFrame.Lerp. A integração verifica a direção da câmera durante 18 quadros e exige zero falhas no runtime. Treze cenários de cursor registram comandos simulados após interrupção, morte, troca de personagem e saída do FOV. Um caso separado cobre a interpolação de meia volta.
 
+## Partes do corpo e Random Parts
+
+A integração cobre a seleção das seis regiões do boneco no AimbotCore: com todas marcadas, escolhe a parte visível mais próxima do centro da mira; desmarcar a mais próxima passa para a seguinte; marcar apenas uma região limita o alvo a ela; R15 usa subpartes da região (UpperTorso/LowerTorso, LeftHand etc.); sem regiões marcadas ou sem partes visíveis no FOV, a câmera não se move. O teste de Random Parts marca 3 regiões com 1, 3 e 4 partes R6/R15 e simula 180 s a 60 Hz com semente fixa: cada região deve ficar entre 28% e 39% dos quadros, mostrando divisão igual por região e não por subparte; ao desligar durante o uso, a parte sorteada dá lugar à parte marcada mais próxima, e religar volta a sortear. Outro caso verifica validação, SetBodyParts inválido, salvar/carregar (inclusive seleção vazia) e configuração antiga sem aimbotBodyParts.
+
 ## Suítes presentes
 
 | Suíte | Casos | Alcance |
@@ -51,15 +55,15 @@ O simulador interpola posição e orientação em CFrame.Lerp. A integração ve
 | test_challenger_probe.py | 20 | JSON, arquivos virtuais e desenhos |
 | test_challenger_v2_deep.py | 10 | Limites e estresse do mock |
 | test_syntax_regressions.py | 7 | Continue fora de loop, strings, tipos Luau, erros e compilador ausente |
-| test_hub.py + test_cases.lua | 103 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
+| test_hub.py + test_cases.lua | 107 | Programa completo, recursos, configurações, ciclos de vida e limites de trabalho |
 
-Os 194 casos da tabela são complementados por dois testes de montagem e pela suíte de interface. O verificador nativo compila cinco arquivos Lua/Luau.
+Os 198 casos da tabela são complementados por dois testes de montagem e pela suíte de interface. O verificador nativo compila cinco arquivos Lua/Luau.
 
 ### Interface
 
 `python tests/test_hub.py --ui` executa [test_ui.lua](../tests/integration/test_ui.lua) no simulador. A suíte enumera os objetos com listeners de clique, dispara os sinais, confere os estados e falha se algum botão inicial ficar sem exercício. A contagem de botões dinâmicos mede os objetos acionados durante os cenários. A suíte também verifica os três botões da barra superior, a ausência do player e o áudio automático de abertura, a ordem entre janelas e a interrupção de um arraste. A suíte confere a visibilidade do cursor no fim do número e na seleção, a edição e o preenchimento das 11 barras, limites, entradas inválidas, cancelamento com Esc, captura e cancelamento de teclas, seleção das listas e sincronização de Favoritos. O simulador aplica os destinos das animações imediatamente. A verificação de geometria calcula dimensões e posições declaradas sem rasterizar fontes.
 
-A suíte confere a troca de extensões durante a animação, a altura das listas, o arraste, o encaixe nas bordas e a remoção de atalhos após salvar e carregar. A simulação não reproduz a prioridade do menu nativo do Roblox sobre Esc.
+A suíte confere a troca de extensões durante a animação, a altura das listas, o arraste, o encaixe nas bordas e a remoção de atalhos após salvar e carregar. A simulação não reproduz a prioridade do menu nativo do Roblox sobre Esc. Os 65 controles persistidos são visitados; na extensão do boneco, o teste clica nas seis regiões, compara cores marcada/desmarcada, valida listas inválidas e restaura a seleção por Set.
 
 A integração simula início no mudo, aumento posterior do volume, acesso restrito a MasterVolume, carregamento curto e tardio e relógio da faixa parado.
 
@@ -107,6 +111,7 @@ Cobertura funcional inclui:
 - bootstrap, ausência de Drawing e falha de serviço;
 - execução duplicada, remoção de interface e encerramento;
 - cursor, escopo de alvos, FOV e cache de amizade;
+- partes do corpo do Aimbot, Random Parts, proximidade, R15 e persistência da seleção;
 - restauração de colisões, hitbox e Shift Lock;
 - frequência de recursos em clientes simulados de 60 e 144 Hz;
 - ESP sob demanda e limite de inventário;

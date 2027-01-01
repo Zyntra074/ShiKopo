@@ -1,6 +1,6 @@
-# Estado real do ShiKopo — 2.18.5
+# Estado real do ShiKopo — 2.19.0
 
-Estrutura atualizada em 26/12/2026.
+Estrutura atualizada em 01/01/2027.
 
 ## Arquitetura implementada
 
@@ -22,11 +22,19 @@ O estado acessível fica em getgenv().ShiKopoRuntime enquanto ativo. ShiKopoLoad
 
 MouseUnlocker, RespawnCore, Flight, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, HighAlertCore, MinimapCore e FreeShiftLockCore.
 
-A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 64 controles persistidos, além de atalhos e tecla de cursor.
+A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 65 controles persistidos, além de atalhos e tecla de cursor.
 
 ## Voo
 
 [Flight](../src/modules/player/flight.luau.inc) usa LinearVelocity e AlignOrientation no HumanoidRootPart. A orientação segue a câmera, inclusive em repouso. O deslocamento usa LookVector e RightVector da mesma câmera, com normalização nas diagonais. A velocidade base em studs/s é arredondada de 65 × 2^((nível − 50)/25). Shift dobra o resultado. O módulo usa o tempo de simulação em segundos para suavizar apenas o módulo da velocidade enquanto há movimento. O atalho e os controles flightEnabled e flightLevel são registrados em User.
+
+## Partes do corpo e Random Parts
+
+Em [aimbot.luau.inc](../src/modules/combat/aimbot.luau.inc), bodyRegions mapeia as seis regiões do boneco para as partes R6/R15: Cabeça = Head; Torso = Torso, UpperTorso e LowerTorso; Braço direito/esquerdo = Right/Left Arm e subpartes R15; Perna direita/esquerda = Right/Left Leg e subpartes R15. O AimbotCore começa com todas as regiões marcadas e expõe GetBodyPartNames, GetBodyParts, SetBodyParts, SetBodyPartEnabled, IsBodyPartSelected e ValidateBodyParts. Alterar a seleção descarta o alvo atual e força nova aquisição.
+
+Sem Random Parts, choosePart considera apenas as regiões marcadas, ordena as partes visíveis dentro do FOV pela distância em pixels até o centro da mira e usa a primeira visível. Com Random Parts, cada região marcada que tenha ao menos uma parte visível no FOV participa uma única vez do sorteio por math.random(1, n); dentro da região escolhida, usa-se a parte visível mais próxima da mira. A troca de parte ocorre entre 0,15 s e 0,4 s enquanto o gatilho está pressionado. Trocar Random Parts durante o uso descarta a parte atual e reaplica a regra no quadro seguinte: desligar passa para a parte marcada mais próxima e religar volta a sortear. Sem regiões marcadas ou sem parte visível no FOV, nenhum alvo é adquirido.
+
+A seleção é persistida em aimbotBodyParts pelo ConfigManager; configurações antigas sem essa chave preservam a seleção atual. O painel lateral de 184 px (FigurePreview em [groups.luau.inc](../src/ui/groups.luau.inc)) pinta as regiões conforme o estado do AimbotCore e mostra a quantidade marcada ou a divisão percentual com Random Parts ligado.
 
 ## Fundação visual
 
@@ -66,7 +74,7 @@ A Outline só monta o modelo do avatar enquanto o painel principal está visíve
 
 A opção espTeamColors usa TeamManager.GetValidTeam e a cor da equipe ativa para Box, nomes, linhas e prévia local. O indicador de vida e o inventário mantêm as cores funcionais. A ausência de equipe válida resulta em branco. A opção começa desligada.
 
-A versão 2.18.5 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.19.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -96,7 +104,7 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Persistência com validação, backup e rollback | Implementado e testado |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa uma cópia local compatível e o identificador da viagem. Mantém a opção na chegada e depende do suporte à fila no destino |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.18.5-painel/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.19.0-partes/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
@@ -106,5 +114,5 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.18.5-painel/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.19.0-partes/. A validação de 2.18.5 permanece em reports/2.18.5-painel/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

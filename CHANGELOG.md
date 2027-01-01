@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.19.0
+
+- As seis regiões do boneco em Combate → Aim agora definem onde o Aimbot pode mirar. A seleção começa com todas marcadas e é persistida em aimbotBodyParts (65 controles).
+- Sem Random Parts, o Aimbot escolhe a parte visível mais próxima do centro da mira entre as regiões marcadas. Sem regiões marcadas ou sem parte visível no FOV, não adquire alvo.
+- Com Random Parts, cada região marcada com parte visível no FOV tem a mesma chance, independentemente da quantidade de subpartes R6/R15 (3 regiões = 33,33% cada; 4 = 25%; 5 = 20%; 6 = 16,67%). A troca periódica continua entre 0,15 s e 0,4 s. Trocar Random Parts durante o uso descarta a parte atual e reaplica a regra no quadro seguinte; seleção vazia também persiste.
+- O boneco deixa de exibir "Não altera a mira". A interface exercita o novo controle e a integração cobre proximidade, R15, distribuição e persistência.
+
 ## 2.18.5
 
 - Painel de partes com o mesmo fundo do HUB, largura de 184 px e figura menor.
