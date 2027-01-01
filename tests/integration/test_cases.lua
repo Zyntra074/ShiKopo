@@ -19,6 +19,99 @@ test("Inicializa cinco abas e todos os contratos",function()
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
+test("Galeria e Outline recompõem a pose neutra sem alterar animação, câmera ou acessórios de origem",function()
+    local r=setup()
+    local gui=r.Gui
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    MockRoblox.advance(2)
+    local localUser=Players.LocalPlayer
+    local other=enemy("Andando")
+    local function moving(user,modern)
+        local rig=user.Character
+        local root=rig.HumanoidRootPart
+        local limb=Instance.new("Part",rig)
+        limb.Name="Limb"
+        limb.Size=Vector3.new(1,2,1)
+        limb.CFrame=CFrame.new(9,3,7)*CFrame.Angles(1,0,0)
+        local joint=Instance.new(modern and "AnimationConstraint" or "Motor6D",root)
+        joint.Name="Step"
+        joint.Transform=CFrame.Angles(0.7,0,0)
+        if modern then
+            joint.Attachment0=Instance.new("Attachment",root)
+            joint.Attachment1=Instance.new("Attachment",limb)
+            joint.Attachment0.CFrame=CFrame.new(1,1,0)
+            joint.Attachment1.CFrame=CFrame.new(0,2,0)
+        else
+            joint.Part0,joint.Part1=root,limb
+            joint.C0,joint.C1=CFrame.new(1,1,0),CFrame.new(0,2,0)
+        end
+        local item=Instance.new("Accessory",rig)
+        local part=Instance.new("Part",item)
+        part.Name,part.Size,part.CFrame="Handle",Vector3.new(1,1,1),CFrame.new(1,7,9)
+        local weld=Instance.new("Weld",part)
+        weld.Part0,weld.Part1=part,limb
+        weld.C0,weld.C1=CFrame.new(),CFrame.new(0,0,1)
+        Instance.new("Animator",rig.Humanoid)
+        return limb.CFrame,joint.Transform
+    end
+    local a,b=moving(localUser,false)
+    local c,d=moving(other,true)
+    local panel=gui.PlayerPanel
+    local original=workspace.CurrentCamera.CameraSubject
+    gui.AbsoluteSize=Vector2.new(570,720)
+    set(r,"avatarPreviewEnabled",true)
+    gui.TopBar.Players.MouseButton1Click:Fire()
+    assert(panel.Visible and panel.Size.X.Offset==432 and not panel.AvatarPreview.Visible)
+    panel.Roster.User1000.MouseButton1Click:Fire()
+    assert(panel.AvatarPreview.Visible and panel.Size.X.Offset==626 and panel.AvatarPreview.Position.X.Offset==432)
+    assert(panel.Position.X.Offset+626*panel:FindFirstChildOfClass("UIScale").Scale<=570)
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    assert(panel.Details.Portrait.Image==panel.Roster.User1000.Portrait.Image)
+    local function check(view,user,cf,transform)
+        local clone=assert(view.Scene:FindFirstChildOfClass("Model"),view.Parent.Status.Text)
+        assert(#view.Scene:GetChildren()==1 and clone~=user.Character)
+        assert((clone.Limb.CFrame.Position-Vector3.new(1,-1,0)).Magnitude<0.001)
+        assert((clone.Accessory.Handle.CFrame.Position-Vector3.new(1,-1,1)).Magnitude<0.001)
+        assert((clone.Limb.CFrame.LookVector-Vector3.new(0,0,-1)).Magnitude<0.001)
+        assert(not clone.Humanoid:FindFirstChildOfClass("Animator"))
+        assert(user.Character.Limb.CFrame==cf and user.Character.HumanoidRootPart.Step.Transform==transform)
+        assert(user.Character.Humanoid:FindFirstChildOfClass("Animator"))
+        return clone
+    end
+    local mine=gui.AvatarPreview.Outline.Avatar
+    local theirs=panel.AvatarPreview.Outline.Avatar
+    local remote=check(theirs,other,c,d)
+    local own=check(mine,localUser,a,b)
+    local eye=theirs.CurrentCamera.CFrame.Position
+    assert(theirs.CurrentCamera~=mine.CurrentCamera)
+    MockRoblox.advance(1)
+    assert((eye-theirs.CurrentCamera.CFrame.Position).Magnitude>1)
+    assert(workspace.CurrentCamera.CameraSubject==original)
+    assert(check(theirs,other,c,d)==remote and check(mine,localUser,a,b)==own)
+    other.CharacterAppearanceLoaded:Fire(other.Character)
+    panel.Roster["User"..localUser.UserId].MouseButton1Click:Fire()
+    MockRoblox.advance(0.3)
+    assert(not remote.Parent and panel.AvatarPreview.Player.Text==localUser.DisplayName)
+    check(theirs,localUser,a,b)
+    panel.Roster.User1000.MouseButton1Click:Fire()
+    other.CharacterRemoving:Fire(other.Character)
+    assert(#theirs.Scene:GetChildren()==0)
+    other.Character=MockRoblox.createMockCharacter("Respawn")
+    other.CharacterAdded:Fire(other.Character)
+    assert(theirs.Scene:FindFirstChild("Respawn"))
+    panel.Close.MouseButton1Click:Fire()
+    assert(#theirs.Scene:GetChildren()==0 and own.Parent==mine.Scene)
+    MockRoblox.advance(0.3)
+    local countBefore=r:GetDiagnostics().Connections
+    for i=1,5 do
+        gui.TopBar.Players.MouseButton1Click:Fire()
+        assert(#theirs.Scene:GetChildren()==1)
+        panel.Close.MouseButton1Click:Fire()
+        MockRoblox.advance(0.3)
+        assert(#theirs.Scene:GetChildren()==0 and r:GetDiagnostics().Connections<=countBefore)
+    end
+    assert(r.FailureSerial==0)
+end)
 local function setupOutline(getBounds)
     return setup({BeforeBoot=function()
         local new=Instance.new
@@ -1893,7 +1986,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.23.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.24.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

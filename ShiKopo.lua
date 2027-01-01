@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.23.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.24.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -7684,6 +7684,7 @@ THE SOFTWARE.
     
     -- All coordinates are local to the 160 x 220 viewport, before desktop scaling.
     local function createAvatarOverlay(parent,camera)
+        local target
         local layer = panel(parent,"PreviewESP",Themes.Background)
         layer.Size = UDim2.fromScale(1,1)
         layer.BackgroundTransparency = 1
@@ -7698,7 +7699,7 @@ THE SOFTWARE.
         local stroke = Instance.new("UIStroke")
         stroke.Thickness = 2
         stroke.Parent = box
-        local tag = label(layer,"NameTag",player.Name,12,white)
+        local tag = label(layer,"NameTag","",12,white)
         tag.TextXAlignment = Enum.TextXAlignment.Center
         tag.TextStrokeTransparency = 0.12
         tag.TextStrokeColor3 = Color3.new(0,0,0)
@@ -7716,7 +7717,7 @@ THE SOFTWARE.
         local slots,items,nextScan = {},{},0
         local function scan(now)
             table.clear(items)
-            for _,source in ipairs({player.Character,player:FindFirstChild("Backpack")}) do
+            for _,source in ipairs({target.Character,target:FindFirstChild("Backpack")}) do
                 for _,item in ipairs(source:GetChildren()) do
                     if item:IsA("Tool") then table.insert(items,item) end
                     if #items==9 then break end
@@ -7734,7 +7735,7 @@ THE SOFTWARE.
                     cell.BackgroundTransparency = 0.15
                     slots[i] = cell
                 end
-                local held = item.Parent==player.Character
+                local held = item.Parent==target.Character
                 cell.Visible = true
                 cell.BackgroundColor3 = held and Color3.fromRGB(255,200,0) or Color3.fromRGB(35,35,45)
                 cell.TextColor3 = held and white or Color3.fromRGB(200,200,210)
@@ -7755,7 +7756,9 @@ THE SOFTWARE.
             return 80+p.X*k,110-p.Y*k
         end
         local overlay = {}
-        function overlay.reset(bounds,size)
+        function overlay.reset(bounds,size,owner)
+            target = owner
+            tag.Text = owner and owner.Name or ""
             layer.Visible=false
             table.clear(corners)
             table.clear(items)
@@ -7784,7 +7787,7 @@ THE SOFTWARE.
             local now = os.clock()
             if layer.Visible and now-last<1/60-1e-6 then return end
             last=now
-            local character = player.Character
+            local character = target.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             layer.Visible = humanoid~=nil and humanoid.Health>0
             if not layer.Visible then return end
@@ -7800,7 +7803,7 @@ THE SOFTWARE.
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            local teamColor = ESPCore.TeamColor(player)
+            local teamColor = ESPCore.TeamColor(target)
             stroke.Color = teamColor or env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)
@@ -7838,20 +7841,77 @@ THE SOFTWARE.
         end
         return overlay
     end
-    -- Local avatar only. The preview never shares a camera or rig with the game.
-    do
+    -- Anchoring a clone freezes its current animation frame. Rebuild the rest
+    -- transforms from the root before measuring it, including accessory welds.
+    local function restPose(copy)
+        local links = {}
+        local function connect(a,b,delta)
+            links[a] = links[a] or {}
+            table.insert(links[a],{part=b,delta=delta})
+        end
+        for _,node in ipairs(copy:GetDescendants()) do
+            local a,b,delta
+            if node:IsA("Motor6D") or node:IsA("Weld") or node:IsA("ManualWeld") then
+                if node:IsA("Motor6D") then node.Transform = CFrame.new() end
+                a,b = node.Part0,node.Part1
+                delta = node.C0*node.C1:Inverse()
+            elseif node:IsA("AnimationConstraint") or node:IsA("RigidConstraint") then
+                if node:IsA("AnimationConstraint") then node.Transform = CFrame.new() end
+                local first,second = node.Attachment0,node.Attachment1
+                if first and second then
+                    a,b = first.Parent,second.Parent
+                    delta = first.CFrame*second.CFrame:Inverse()
+                end
+            elseif node:IsA("WeldConstraint") then
+                a,b = node.Part0,node.Part1
+                if a and b then delta = a.CFrame:Inverse()*b.CFrame end
+            elseif node:IsA("Bone") then
+                node.Transform = CFrame.new()
+            end
+            if a and b and a:IsA("BasePart") and b:IsA("BasePart")
+                and a:IsDescendantOf(copy) and b:IsDescendantOf(copy) then
+                connect(a,b,delta)
+                connect(b,a,delta:Inverse())
+            end
+        end
+        local root = copy.PrimaryPart
+        local queue,frames = {root},{[root]=CFrame.new()}
+        local index = 1
+        while index<=#queue do
+            local part = queue[index]
+            index += 1
+            part.CFrame = frames[part]
+            if links[part] then
+                for _,link in ipairs(links[part]) do
+                    if not frames[link.part] then
+                        frames[link.part] = frames[part]*link.delta
+                        table.insert(queue,link.part)
+                    end
+                end
+            end
+        end
+    end
+
+    local function createAvatarPreview(host)
+        local target
         local width,height,pad = 184,264,8
-        local card = panel(ScreenGui,"AvatarPreview",Themes.Sidebar,8)
+        local card = panel(host or ScreenGui,"AvatarPreview",Themes.Sidebar,8)
         card.Size = UDim2.fromOffset(width,height)
         card.Active,card.Visible = true,false
-        card.ZIndex = 60
-        local scale = Instance.new("UIScale")
-        scale.Scale = 1
-        scale.Parent = card
+        if host then
+            card.Position = UDim2.fromOffset(432,10)
+        else
+            card.ZIndex = 60
+        end
+        local scale = host and host:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+        if not host then
+            scale.Scale = 1
+            scale.Parent = card
+        end
         local title = label(card,"Title","Outline",Style.Size.Caption,Themes.Text)
         title.Position = UDim2.fromOffset(12,4)
         title.Size = UDim2.fromOffset(60,22)
-        local name = label(card,"Player",player.DisplayName or player.Name,Style.Size.Detail,Themes.TextDim)
+        local name = label(card,"Player","",Style.Size.Detail,Themes.TextDim)
         name.Font = Style.Font.Body
         name.TextXAlignment = Enum.TextXAlignment.Right
         name.Position = UDim2.fromOffset(74,4)
@@ -7881,7 +7941,7 @@ THE SOFTWARE.
         local status = label(rim,"Status","Aguardando avatar",Style.Size.Detail,Themes.TextDim)
         status.Size = UDim2.fromScale(1,1)
         status.TextXAlignment = Enum.TextXAlignment.Center
-        local active,dirty,drag,desired,model,pending
+        local active,dirty,drag,desired,model,pending,sourceRig
         local watches,characterEvents = {},{}
         local center,distance,orbit,render,spinStart
         local yaw,pitch,manualAt = 0,0,nil
@@ -7920,8 +7980,8 @@ THE SOFTWARE.
         end
         local function rebuild()
             pending = nil
-            local source = player.Character
-            if not active or not source or not source:FindFirstChild("HumanoidRootPart") then return end
+            local source = target and target.Character
+            if not active or not source or source~=sourceRig or not source:FindFirstChild("HumanoidRootPart") then return end
             local previous = source.Archivable
             source.Archivable = true
             local ok,copy = pcall(source.Clone,source)
@@ -7929,7 +7989,7 @@ THE SOFTWARE.
             if not ok or not copy then status.Text="Avatar indisponível"; return end
             local built,err = pcall(function()
                 for _,node in ipairs(copy:GetDescendants()) do
-                    if node:IsA("LuaSourceContainer") or node:IsA("Tool") or node:IsA("Sound")
+                    if node:IsA("LuaSourceContainer") or node:IsA("Animator") or node:IsA("Tool") or node:IsA("Sound")
                         or node:IsA("LayerCollector") or node:IsA("ParticleEmitter") or node:IsA("Trail") then
                         node:Destroy()
                     elseif node:IsA("BasePart") then
@@ -7938,6 +7998,7 @@ THE SOFTWARE.
                 end
                 copy.PrimaryPart = assert(copy:FindFirstChild("HumanoidRootPart"))
                 copy:PivotTo(CFrame.new())
+                restPose(copy)
                 local box,size = copy:GetBoundingBox()
                 -- Fixed orbit radius covers all headings, even with wide accessories.
                 local vfov = math.rad(camera.FieldOfView/2)
@@ -7951,7 +8012,7 @@ THE SOFTWARE.
                 copy.Parent = world
                 if not center then spinStart = os.clock() end
                 center,distance = box.Position,radius
-                overlay.reset(box,size)
+                overlay.reset(box,size,target)
             end)
             if not built then
                 copy:Destroy()
@@ -7970,6 +8031,7 @@ THE SOFTWARE.
             pending = Runtime:Delay(0.15,rebuild)
         end
         local function character(source)
+            sourceRig = source
             clear(characterEvents)
             discard()
             if not active or not source then return end
@@ -7978,12 +8040,28 @@ THE SOFTWARE.
             end
             rebuild()
         end
-        Runtime:Connect(player.CharacterAdded,character)
-        Runtime:Connect(player.CharacterRemoving,function() character(nil) end)
-        if player.CharacterAppearanceLoaded then
-            Runtime:Connect(player.CharacterAppearanceLoaded,function(source)
-                if active and source==player.Character then schedule() end
-            end)
+        local ownerEvents = {}
+        local function bind(owner)
+            clear(ownerEvents)
+            target = owner
+            name.Text = owner and (owner.DisplayName or owner.Name) or ""
+            if owner then
+                local function listen(signal,callback)
+                    table.insert(ownerEvents,Runtime:Connect(signal,function(source)
+                        if target==owner then callback(source) end
+                    end))
+                end
+                listen(owner.CharacterAdded,character)
+                listen(owner.CharacterRemoving,function(source)
+                    if not source or sourceRig==source then character(nil) end
+                end)
+                if owner.CharacterAppearanceLoaded then
+                    listen(owner.CharacterAppearanceLoaded,function(source)
+                        if source==owner.Character then schedule() end
+                    end)
+                end
+            end
+            character(owner and owner.Character)
         end
 
         -- Find the nearest unobstructed rectangle. While dragging, the pointer
@@ -8078,7 +8156,9 @@ THE SOFTWARE.
         Runtime:Connect(card.InputBegan,function(input)
             if not card.Visible or input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
             local p = Vector2.new(input.Position.X,input.Position.Y)-ScreenGui.AbsolutePosition
-            local offset = p-Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)
+            local origin = host and card.AbsolutePosition-ScreenGui.AbsolutePosition
+                or Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)
+            local offset = p-origin
             local x,y = offset.X/scale.Scale,offset.Y/scale.Scale
             if center and x>=12 and x<172 and y>=31 and y<251 then
                 orbit = p
@@ -8086,7 +8166,7 @@ THE SOFTWARE.
                 manualAt = os.clock()
                 return
             end
-            drag = {pointer=p,offset=offset}
+            if not host then drag = {pointer=p,offset=offset} end
         end)
         Runtime:Connect(UIS.InputChanged,function(input)
             if not (drag or orbit) or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
@@ -8114,6 +8194,18 @@ THE SOFTWARE.
             if input.UserInputType==Enum.UserInputType.MouseButton1 then release() end
         end)
         Runtime:Connect(UIS.WindowFocusReleased,release)
+        if host then
+            return function(owner)
+                if owner==target then return end
+                release()
+                Runtime:Disconnect(render)
+                render = nil
+                active = owner~=nil
+                card.Visible = active
+                bind(owner)
+                if active then render = Runtime:Connect(RunService.RenderStepped,renderOrbit) end
+            end
+        end
         local requested = false
         local function syncPreview()
             local enabled = requested and Main.Visible
@@ -8121,7 +8213,7 @@ THE SOFTWARE.
             active=enabled
             release()
             clear(watches)
-            character(enabled and player.Character or nil)
+            bind(enabled and player or nil)
             Runtime:Disconnect(nextLayout)
             nextLayout = nil
             Runtime:Disconnect(render)
@@ -8142,20 +8234,24 @@ THE SOFTWARE.
             syncPreview()
         end
     end
+    createAvatarPreview()
     function desk.mountPlayers(bar,tool)
         local frame = panel(ScreenGui,"PlayerPanel",Themes.Background,12)
         frame.Visible = false
         local header = label(frame,"Header","Jogadores",Style.Size.Body,Themes.Text)
         header.Position = UDim2.fromOffset(14,0)
-        header.Size = UDim2.new(1,-56,0,40)
+        header.Size = UDim2.fromOffset(206,40)
         header.Active = true
         MakeDraggable(header,frame)
         local scale = frame:FindFirstChildOfClass("UIScale")
+        local preview = createAvatarPreview(frame)
+        local selected,watching,camera,original,subject
         function desk.layoutPlayers()
             settle(frame)
             local w,h = viewport()
-            frame.Size = UDim2.fromOffset(432,284)
-            local fit = math.min(1,(w-12)/432,(h-desk.top-6)/284)
+            local width = selected and 626 or 432
+            frame.Size = UDim2.fromOffset(width,284)
+            local fit = math.min(1,(w-12)/width,(h-desk.top-6)/284)
             scale.Scale = math.max(0.01,fit)
             if desk.moved[frame] then
                 contain(frame,frame.Position.X.Offset,frame.Position.Y.Offset)
@@ -8176,26 +8272,117 @@ THE SOFTWARE.
             return b
         end
         local close = button(frame,"Close","×",394,4,32)
+        local search = Instance.new("TextBox")
+        search.Name,search.PlaceholderText,search.Text = "Search","Buscar jogador",""
+        search.Position,search.Size = UDim2.fromOffset(233,7),UDim2.fromOffset(153,26)
+        search.BackgroundColor3,search.BorderSizePixel = Themes.Element,0
+        search.TextColor3,search.PlaceholderColor3 = Themes.Text,Themes.TextDim
+        search.Font,search.TextSize,search.ClearTextOnFocus = Style.Font.Body,12,false
+        search.Parent = frame
+        Instance.new("UICorner",search).CornerRadius = UDim.new(0,7)
         local list = Instance.new("ScrollingFrame")
         list.Name = "Roster"
-        list.Position,list.Size = UDim2.fromOffset(10,42),UDim2.fromOffset(202,230)
+        list.Position,list.Size = UDim2.fromOffset(10,42),UDim2.fromOffset(412,140)
         list.BackgroundTransparency,list.BorderSizePixel,list.ScrollBarThickness = 1,0,4
-        list.ScrollBarImageColor3 = Themes.Accent
+        list.CanvasPosition = Vector2.new(0,0)
+        list.ScrollingDirection = Enum.ScrollingDirection.Y
+        Style.paint(list,"ScrollBarImageColor3","Accent")
         list.Parent = frame
         local card = panel(frame,"Details",Themes.Sidebar,9)
-        card.Position,card.Size = UDim2.fromOffset(220,42),UDim2.fromOffset(202,230)
-        local title = label(card,"Display","Selecione alguém",Style.Size.Body,Themes.Text)
-        title.Position,title.Size = UDim2.fromOffset(12,10),UDim2.fromOffset(178,22)
-        local account = label(card,"Account","",Style.Size.Caption,Themes.TextDim)
-        account.Position,account.Size = UDim2.fromOffset(12,32),UDim2.fromOffset(178,20)
-        local status = label(card,"Status","",Style.Size.Caption,Themes.Accent)
-        status.Position,status.Size = UDim2.fromOffset(12,54),UDim2.fromOffset(178,20)
-        local watch = button(card,"Watch","Espectar",12,86,178)
-        local ally = button(card,"Ally","Aliado",12,132,178)
-        local enemy = button(card,"Enemy","Inimigo",12,172,178)
+        card.Position,card.Size = UDim2.fromOffset(10,192),UDim2.fromOffset(412,82)
+        local function text(name,value,x,y,w,h,size,color)
+            local item = label(card,name,value,size,color)
+            item.Position,item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
+            return item
+        end
+        local title = text("Display","Selecione alguém",80,9,180,19,14,Themes.Text)
+        local account = text("Account","",80,28,180,17,12,Themes.TextDim)
+        account.Font = Style.Font.Body
+        local status = text("Status","",80,50,64,20,11,Themes.Text)
+        status.TextXAlignment,status.BackgroundTransparency = Enum.TextXAlignment.Center,0
+        Instance.new("UICorner",status).CornerRadius = UDim.new(0,6)
+        local function portrait(parent,x,y,size)
+            local image = Instance.new("ImageLabel")
+            image.Name,image.Image = "Portrait",""
+            image.Position,image.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(size,size)
+            image.BackgroundColor3,image.BorderSizePixel = Themes.Field,0
+            image.Parent = parent
+            Instance.new("UICorner",image).CornerRadius = UDim.new(0,8)
+            return image
+        end
+        local photo = portrait(card,10,10,62)
+        local mint,forest = Color3.fromHex("#6EE1BC"),Color3.fromHex("#1B3734")
+        local function glyph(parent,kind,color)
+            local icon = panel(parent,"Icon",color)
+            icon.BackgroundTransparency = 1
+            icon.Size,icon.Position = UDim2.fromOffset(20,20),UDim2.new(0.5,-10,0.5,-10)
+            local function path(points)
+                for i=3,#points,2 do
+                    local x,y = points[i-2],points[i-1]
+                    local dx,dy = points[i]-x,points[i+1]-y
+                    local line = panel(icon,"Line",color,1)
+                    line.AnchorPoint = Vector2.new(0.5,0.5)
+                    line.Position = UDim2.fromOffset(x+dx/2,y+dy/2)
+                    line.Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+1,2)
+                    line.Rotation = math.deg(math.atan2(dy,dx))
+                end
+            end
+            if kind=="Watch" then
+                path({1,10,5,6,10,4,15,6,19,10,15,14,10,16,5,14,1,10})
+                local pupil = panel(icon,"Pupil",color,4)
+                pupil.Position,pupil.Size = UDim2.fromOffset(7,7),UDim2.fromOffset(6,6)
+            elseif kind=="Ally" then
+                path({10,1,18,4,17,12,14,16,10,19,6,16,3,12,2,4,10,1})
+                path({6,9,9,12,14,7})
+            else
+                path({18,18,3,3,6,4})
+                path({3,3,4,6})
+                path({12,17,17,12})
+                path({2,18,17,3,14,4})
+                path({17,3,16,6})
+                path({3,12,8,17})
+            end
+            return icon
+        end
+        local hint = label(frame,"Hint","",11,Themes.Text)
+        hint.BackgroundColor3,hint.BackgroundTransparency = Themes.Field,0
+        hint.TextXAlignment,hint.Visible,hint.ZIndex = Enum.TextXAlignment.Center,false,5
+        hint.Size = UDim2.fromOffset(140,24)
+        Instance.new("UICorner",hint).CornerRadius = UDim.new(0,6)
+        local function help(node,caption,x,y)
+            node.MouseEnter:Connect(function()
+                local center = x or node.Position.X.Offset+41
+                local top = y or node.Position.Y.Offset-list.CanvasPosition.Y+42
+                hint.Position = UDim2.fromOffset(math.clamp(center-70,8,284),top>72 and top-27 or top+65)
+                hint.Text,hint.Visible = caption(),true
+            end)
+            node.MouseLeave:Connect(function()
+                hint.Visible = false
+            end)
+        end
+        Runtime:Connect(list:GetPropertyChangedSignal("CanvasPosition"),function() hint.Visible=false end)
+        local function action(kind,x,color)
+            local b = button(card,kind,"",x,21,40)
+            b.Size = UDim2.fromOffset(40,40)
+            b.AutoButtonColor = false
+            glyph(b,kind,color)
+            return b
+        end
+        local watch = action("Watch",268,Themes.Accent)
+        local ally = action("Ally",315,mint)
+        local enemy = action("Enemy",362,Themes.Danger)
+        local waiting = text("Waiting","Aguardando",150,50,105,20,11,Themes.TextDim)
+        local function paint(b,on,ink,surface)
+            b.BackgroundColor3 = on and ink or surface
+            for _,piece in ipairs(b.Icon:GetChildren()) do
+                piece.BackgroundColor3 = on and Themes.Background or ink
+            end
+        end
         -- Personal notes only. Never override the game team or TeamManager.
         local rows,marks = {},Runtime.Marks
-        local selected,watching,camera,original,subject
+        help(watch,function() return watching and "Parar de espectar" or "Espectar" end,298,182)
+        help(ally,function() return marks[selected]=="Aliado" and "Voltar a neutro" or "Marcar aliado" end,345,182)
+        help(enemy,function() return marks[selected]=="Inimigo" and "Voltar a neutro" or "Marcar inimigo" end,392,182)
         local function humanoid(p)
             return p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
         end
@@ -8221,47 +8408,95 @@ THE SOFTWARE.
             if camera and hum and hum.Health>0 then
                 if camera.CameraSubject~=hum then camera.CameraSubject = hum end
                 subject = hum
-                watch.Text = "Parar de espectar"
+                waiting.Visible = false
             else
-                watch.Text = "Parar (aguardando)"
+                waiting.Visible = true
             end
         end
-        local function highlight(b,on)
-            Style.paint(b,"BackgroundColor3",on and "Selected" or "Element")
-            Style.paint(b,"TextColor3",on and "Accent" or "Text")
+        local function badgeFor(row,mark)
+            local badge = row:FindFirstChild("Badge")
+            if not mark then
+                if badge then badge:Destroy() end
+                return
+            end
+            if badge and badge:FindFirstChild(mark) then return end
+            if badge then badge:Destroy() end
+            badge = panel(row,"Badge",Themes.Background,6)
+            badge.Position,badge.Size = UDim2.fromOffset(39,39),UDim2.fromOffset(21,21)
+            local friendly = mark=="Aliado"
+            local symbol = glyph(badge,friendly and "Ally" or "Enemy",friendly and mint or Themes.Danger)
+            symbol.Name = mark
+            symbol.AnchorPoint,symbol.Position = Vector2.new(0.5,0.5),UDim2.fromScale(0.5,0.5)
+            Instance.new("UIScale",symbol).Scale = 0.72
         end
         local function refresh()
+            hint.Visible = false
             local enabled = selected~=nil and selected~=player
             watch.Visible,ally.Visible,enemy.Visible = enabled,enabled,enabled
-            title.Text = selected and selected.DisplayName or "Selecione alguém"
+            local mark = marks[selected]
+            title.Text = selected and selected.DisplayName or "Selecione um jogador"
+            title.Position = selected and UDim2.fromOffset(80,9) or UDim2.fromOffset(16,31)
             account.Text = selected and "@"..selected.Name or ""
-            status.Text = enabled and (marks[selected] or "Neutro") or selected and "Você" or ""
-            if not watching then watch.Text = "Espectar" end
-            highlight(watch,watching)
-            highlight(ally,marks[selected]=="Aliado")
-            highlight(enemy,marks[selected]=="Inimigo")
+            photo.Visible,status.Visible = selected~=nil,selected~=nil
+            photo.Image = selected and rows[selected].Portrait.Image or ""
+            status.Text = enabled and (mark or "Neutro") or selected and "Você" or ""
+            status.TextColor3 = mark=="Aliado" and mint or mark=="Inimigo" and Themes.Danger or Themes.TextDim
+            status.BackgroundColor3 = mark=="Aliado" and forest or mark=="Inimigo" and Themes.DangerSurface or Themes.Field
+            if not watching then waiting.Visible=false end
+            paint(watch,watching,Themes.Accent,Themes.Selected)
+            paint(ally,mark=="Aliado",mint,forest)
+            paint(enemy,mark=="Inimigo",Themes.Danger,Themes.DangerSurface)
             for p,row in pairs(rows) do
-                row.Text = (p==player and "Você · " or marks[p] and marks[p].." · " or "").."@"..p.Name
-                highlight(row,p==selected)
+                row.Ring.Enabled = p==selected
+                badgeFor(row,marks[p])
             end
+            preview(frame.Visible and selected or nil)
         end
         local function arrange()
             local order = {}
-            for p in pairs(rows) do table.insert(order,p) end
+            local query = search.Text:lower():gsub("^@","")
+            for p,row in pairs(rows) do
+                row.Visible = p.Name:lower():find(query,1,true)~=nil or p.DisplayName:lower():find(query,1,true)~=nil
+                if row.Visible then table.insert(order,p) end
+            end
             table.sort(order,function(a,b) return a.Name:lower()<b.Name:lower() end)
-            for i,p in ipairs(order) do rows[p].Position = UDim2.fromOffset(0,(i-1)*37) end
-            list.CanvasSize = UDim2.fromOffset(0,#order*37)
+            for i,p in ipairs(order) do
+                rows[p].Position = UDim2.fromOffset(3+68*((i-1)%6),3+72*math.floor((i-1)/6))
+            end
+            list.CanvasSize = UDim2.fromOffset(0,math.max(0,math.ceil(#order/6)*72-4))
             header.Text = "Jogadores  ·  "..#order
             refresh()
         end
+        Runtime:Connect(search:GetPropertyChangedSignal("Text"),function()
+            list.CanvasPosition = Vector2.new(0,0)
+            arrange()
+        end)
         local function add(p)
             if rows[p] then return end
-            local row = button(list,"User"..p.UserId,"",0,0,194)
+            local row = button(list,"User"..p.UserId,"",0,0,62)
+            row.Size = UDim2.fromOffset(62,62)
+            row.AutoButtonColor = false
+            local image = portrait(row,0,0,62)
+            image.Image = "rbxthumb://type=AvatarHeadShot&id="..p.UserId.."&w=150&h=150"
+            local ring = Instance.new("UIStroke")
+            ring.Name,ring.Thickness,ring.Enabled = "Ring",2,false
+            ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+            Style.paint(ring,"Color","Accent")
+            ring.Parent = row
+            local fallback = label(row,"Fallback",p.Name:sub(1,2):upper(),16,Themes.TextDim)
+            fallback.Size,fallback.TextXAlignment = UDim2.fromScale(1,1),Enum.TextXAlignment.Center
+            fallback.Visible = not image.IsLoaded
+            image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+                fallback.Visible = not image.IsLoaded
+            end)
             rows[p] = row
-            -- Destroying the row disconnects its own click listener.
+            help(row,function() return "@"..p.Name end)
             row.MouseButton1Click:Connect(function()
+                if not rows[p] then return end
                 if selected~=p then stop() end
+                local expand = not selected
                 selected = p
+                if expand then desk.layoutPlayers() end
                 refresh()
             end)
         end
@@ -8269,7 +8504,11 @@ THE SOFTWARE.
         arrange()
         Runtime:Connect(Players.PlayerAdded,function(p) add(p) arrange() end)
         Runtime:Connect(Players.PlayerRemoving,function(p)
-            if selected==p then stop() selected=nil end
+            if selected==p then
+                stop()
+                selected = nil
+                desk.layoutPlayers()
+            end
             if rows[p] then rows[p]:Destroy() end
             rows[p] = nil
             Runtime:SetMark(p,nil)
@@ -8286,9 +8525,10 @@ THE SOFTWARE.
             refresh()
         end)
         for _,b in ipairs({ally,enemy}) do
+            local role = b==ally and "Aliado" or "Inimigo"
             Runtime:Connect(b.MouseButton1Click,function()
                 if not selected or selected==player then return end
-                Runtime:SetMark(selected,marks[selected]~=b.Text and b.Text or nil)
+                Runtime:SetMark(selected,marks[selected]~=role and role or nil)
                 refresh()
             end)
         end
@@ -8298,7 +8538,8 @@ THE SOFTWARE.
         end,function() return frame.Visible end)
         Runtime:Connect(close.MouseButton1Click,function() frame.Visible=false end)
         Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
-            if not frame.Visible then stop() refresh() end
+            if not frame.Visible then stop() end
+            refresh()
             update()
         end)
     end

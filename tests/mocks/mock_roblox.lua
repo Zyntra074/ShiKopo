@@ -1178,15 +1178,51 @@ function Instance.new(className, parent)
         return true
     end
     
-    function obj:Clone()
+    if className=="Model" then
+        function obj:PivotTo(frame)
+            local offset=frame*self.PrimaryPart.CFrame:Inverse()
+            for _,part in ipairs(self:GetDescendants()) do
+                if part:IsA("BasePart") and part.CFrame then
+                    part.CFrame=offset*part.CFrame
+                    part.Position=part.CFrame.Position
+                end
+            end
+        end
+        function obj:GetBoundingBox()
+            local low,high=Vector3.new(1e9,1e9,1e9),Vector3.new(-1e9,-1e9,-1e9)
+            for _,part in ipairs(self:GetDescendants()) do
+                if part:IsA("BasePart") and part.CFrame and part.Size then
+                    local size=part.Size
+                    for i=0,7 do
+                        local p=part.CFrame:PointToWorldSpace(Vector3.new((i%2-0.5)*size.X,
+                            (math.floor(i/2)%2-0.5)*size.Y,(math.floor(i/4)-0.5)*size.Z))
+                        low=Vector3.new(math.min(low.X,p.X),math.min(low.Y,p.Y),math.min(low.Z,p.Z))
+                        high=Vector3.new(math.max(high.X,p.X),math.max(high.Y,p.Y),math.max(high.Z,p.Z))
+                    end
+                end
+            end
+            return CFrame.new((low+high)*0.5),high-low
+        end
+    end
+
+    function obj:Clone(mapping)
+        local nodes=mapping or {}
         local copy = Instance.new(self.ClassName)
+        nodes[self]=copy
         copy.Name = self.Name
         for k, v in pairs(self._properties) do
             copy[k] = v
         end
         for _, c in ipairs(self._children) do
-            local childCopy = c:Clone()
+            local childCopy = c:Clone(nodes)
             childCopy.Parent = copy
+        end
+        if not mapping then
+            for source,dest in pairs(nodes) do
+                for key,value in pairs(source._properties) do
+                    if type(value)=="table" and nodes[value] then dest[key]=nodes[value] end
+                end
+            end
         end
         return copy
     end
@@ -1872,6 +1908,9 @@ function MockRoblox.createMockPlayer(name, userId, teamName, teamColorName, char
     local player = Instance.new("Player", Players)
     player.Name = name
     player.DisplayName = name
+    player.CharacterAdded = createSignal()
+    player.CharacterRemoving = createSignal()
+    player.CharacterAppearanceLoaded = createSignal()
     player.UserId = userId or math.random(100000, 999999)
     
     if teamName then

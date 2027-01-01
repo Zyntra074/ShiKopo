@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.24.0
+
+- A janela Jogadores recebe a galeria de retratos com busca, ficha de perfil e ações por ícones. Ao selecionar alguém, a área de 432 × 284 px se expande para 626 × 284 px com o Outline à direita. As duas áreas compartilham arraste e escala.
+- Os Outlines usam cópias independentes. Antes do enquadramento, cada cópia perde o Animator e volta à pose de repouso pela hierarquia de juntas e soldas. O giro e o ajuste manual continuam disponíveis nos dois visores.
+- O simulador cobre troca de jogador durante uma atualização pendente, acessórios, respawn, saída e fechamento. A renderização de avatares no Roblox ainda requer validação no cliente.
+
 ## 2.23.0
 
 - Novo Noclip em User → Voo, com tecla N configurável e estado salvo em noclipEnabled. A implementação segue a ideia de percorrer as partes locais no Stepped do [Infinite Yield](https://github.com/DarkNetworks/Infinite-Yield/blob/bd7d651997bad79add9428ee147eb88307524de8/latest.lua#L6719-L6739).

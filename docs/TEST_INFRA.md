@@ -1,4 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.23.0
+# Infraestrutura de testes — ShiKopo 2.24.0
+
+[Relatórios da Galeria e do Outline](../reports/2.24.0-galeria/). O teste de regressão coloca um membro em movimento em dois modelos sintéticos. Um usa Motor6D e o outro AnimationConstraint. Ele verifica posição e orientação de repouso, solda de acessório em sentido inverso, preservação da origem e independência das câmeras. A suíte de interface verifica busca, perfil, ícones e marcações.
+
+Para validar no cliente, abra o Outline local durante uma corrida. Selecione na galeria alguém que esteja andando. Observe os braços e pernas durante uma volta completa de 20 segundos. Arraste um dos modelos e confirme que só a câmera desse visor responde. Troque a seleção, aguarde o respawn e feche a galeria. Confira as miniaturas, os acessórios e a câmera da partida. Repita com R6 e R15. Rigs personalizados que alteram diretamente os offsets de repouso podem exigir validação específica.
 
 Revisão de 01/01/2027. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 

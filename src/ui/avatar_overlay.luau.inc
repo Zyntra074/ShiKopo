@@ -1,5 +1,6 @@
     -- All coordinates are local to the 160 x 220 viewport, before desktop scaling.
     local function createAvatarOverlay(parent,camera)
+        local target
         local layer = panel(parent,"PreviewESP",Themes.Background)
         layer.Size = UDim2.fromScale(1,1)
         layer.BackgroundTransparency = 1
@@ -14,7 +15,7 @@
         local stroke = Instance.new("UIStroke")
         stroke.Thickness = 2
         stroke.Parent = box
-        local tag = label(layer,"NameTag",player.Name,12,white)
+        local tag = label(layer,"NameTag","",12,white)
         tag.TextXAlignment = Enum.TextXAlignment.Center
         tag.TextStrokeTransparency = 0.12
         tag.TextStrokeColor3 = Color3.new(0,0,0)
@@ -32,7 +33,7 @@
         local slots,items,nextScan = {},{},0
         local function scan(now)
             table.clear(items)
-            for _,source in ipairs({player.Character,player:FindFirstChild("Backpack")}) do
+            for _,source in ipairs({target.Character,target:FindFirstChild("Backpack")}) do
                 for _,item in ipairs(source:GetChildren()) do
                     if item:IsA("Tool") then table.insert(items,item) end
                     if #items==9 then break end
@@ -50,7 +51,7 @@
                     cell.BackgroundTransparency = 0.15
                     slots[i] = cell
                 end
-                local held = item.Parent==player.Character
+                local held = item.Parent==target.Character
                 cell.Visible = true
                 cell.BackgroundColor3 = held and Color3.fromRGB(255,200,0) or Color3.fromRGB(35,35,45)
                 cell.TextColor3 = held and white or Color3.fromRGB(200,200,210)
@@ -71,7 +72,9 @@
             return 80+p.X*k,110-p.Y*k
         end
         local overlay = {}
-        function overlay.reset(bounds,size)
+        function overlay.reset(bounds,size,owner)
+            target = owner
+            tag.Text = owner and owner.Name or ""
             layer.Visible=false
             table.clear(corners)
             table.clear(items)
@@ -100,7 +103,7 @@
             local now = os.clock()
             if layer.Visible and now-last<1/60-1e-6 then return end
             last=now
-            local character = player.Character
+            local character = target.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             layer.Visible = humanoid~=nil and humanoid.Health>0
             if not layer.Visible then return end
@@ -116,7 +119,7 @@
             local width = math.round((bottom-top)*0.6)
             local left = math.clamp(math.round(rootX-width/2),2,(env.ESPHealth and 152 or 158)-width)
             local right = left+width
-            local teamColor = ESPCore.TeamColor(player)
+            local teamColor = ESPCore.TeamColor(target)
             stroke.Color = teamColor or env.ESPBoxColor
             box.Position = UDim2.fromOffset(left,top)
             box.Size = UDim2.fromOffset(width,bottom-top)

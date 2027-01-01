@@ -1,17 +1,74 @@
-    -- Local avatar only. The preview never shares a camera or rig with the game.
-    do
+    -- Anchoring a clone freezes its current animation frame. Rebuild the rest
+    -- transforms from the root before measuring it, including accessory welds.
+    local function restPose(copy)
+        local links = {}
+        local function connect(a,b,delta)
+            links[a] = links[a] or {}
+            table.insert(links[a],{part=b,delta=delta})
+        end
+        for _,node in ipairs(copy:GetDescendants()) do
+            local a,b,delta
+            if node:IsA("Motor6D") or node:IsA("Weld") or node:IsA("ManualWeld") then
+                if node:IsA("Motor6D") then node.Transform = CFrame.new() end
+                a,b = node.Part0,node.Part1
+                delta = node.C0*node.C1:Inverse()
+            elseif node:IsA("AnimationConstraint") or node:IsA("RigidConstraint") then
+                if node:IsA("AnimationConstraint") then node.Transform = CFrame.new() end
+                local first,second = node.Attachment0,node.Attachment1
+                if first and second then
+                    a,b = first.Parent,second.Parent
+                    delta = first.CFrame*second.CFrame:Inverse()
+                end
+            elseif node:IsA("WeldConstraint") then
+                a,b = node.Part0,node.Part1
+                if a and b then delta = a.CFrame:Inverse()*b.CFrame end
+            elseif node:IsA("Bone") then
+                node.Transform = CFrame.new()
+            end
+            if a and b and a:IsA("BasePart") and b:IsA("BasePart")
+                and a:IsDescendantOf(copy) and b:IsDescendantOf(copy) then
+                connect(a,b,delta)
+                connect(b,a,delta:Inverse())
+            end
+        end
+        local root = copy.PrimaryPart
+        local queue,frames = {root},{[root]=CFrame.new()}
+        local index = 1
+        while index<=#queue do
+            local part = queue[index]
+            index += 1
+            part.CFrame = frames[part]
+            if links[part] then
+                for _,link in ipairs(links[part]) do
+                    if not frames[link.part] then
+                        frames[link.part] = frames[part]*link.delta
+                        table.insert(queue,link.part)
+                    end
+                end
+            end
+        end
+    end
+
+    local function createAvatarPreview(host)
+        local target
         local width,height,pad = 184,264,8
-        local card = panel(ScreenGui,"AvatarPreview",Themes.Sidebar,8)
+        local card = panel(host or ScreenGui,"AvatarPreview",Themes.Sidebar,8)
         card.Size = UDim2.fromOffset(width,height)
         card.Active,card.Visible = true,false
-        card.ZIndex = 60
-        local scale = Instance.new("UIScale")
-        scale.Scale = 1
-        scale.Parent = card
+        if host then
+            card.Position = UDim2.fromOffset(432,10)
+        else
+            card.ZIndex = 60
+        end
+        local scale = host and host:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+        if not host then
+            scale.Scale = 1
+            scale.Parent = card
+        end
         local title = label(card,"Title","Outline",Style.Size.Caption,Themes.Text)
         title.Position = UDim2.fromOffset(12,4)
         title.Size = UDim2.fromOffset(60,22)
-        local name = label(card,"Player",player.DisplayName or player.Name,Style.Size.Detail,Themes.TextDim)
+        local name = label(card,"Player","",Style.Size.Detail,Themes.TextDim)
         name.Font = Style.Font.Body
         name.TextXAlignment = Enum.TextXAlignment.Right
         name.Position = UDim2.fromOffset(74,4)
@@ -41,7 +98,7 @@
         local status = label(rim,"Status","Aguardando avatar",Style.Size.Detail,Themes.TextDim)
         status.Size = UDim2.fromScale(1,1)
         status.TextXAlignment = Enum.TextXAlignment.Center
-        local active,dirty,drag,desired,model,pending
+        local active,dirty,drag,desired,model,pending,sourceRig
         local watches,characterEvents = {},{}
         local center,distance,orbit,render,spinStart
         local yaw,pitch,manualAt = 0,0,nil
@@ -80,8 +137,8 @@
         end
         local function rebuild()
             pending = nil
-            local source = player.Character
-            if not active or not source or not source:FindFirstChild("HumanoidRootPart") then return end
+            local source = target and target.Character
+            if not active or not source or source~=sourceRig or not source:FindFirstChild("HumanoidRootPart") then return end
             local previous = source.Archivable
             source.Archivable = true
             local ok,copy = pcall(source.Clone,source)
@@ -89,7 +146,7 @@
             if not ok or not copy then status.Text="Avatar indisponível"; return end
             local built,err = pcall(function()
                 for _,node in ipairs(copy:GetDescendants()) do
-                    if node:IsA("LuaSourceContainer") or node:IsA("Tool") or node:IsA("Sound")
+                    if node:IsA("LuaSourceContainer") or node:IsA("Animator") or node:IsA("Tool") or node:IsA("Sound")
                         or node:IsA("LayerCollector") or node:IsA("ParticleEmitter") or node:IsA("Trail") then
                         node:Destroy()
                     elseif node:IsA("BasePart") then
@@ -98,6 +155,7 @@
                 end
                 copy.PrimaryPart = assert(copy:FindFirstChild("HumanoidRootPart"))
                 copy:PivotTo(CFrame.new())
+                restPose(copy)
                 local box,size = copy:GetBoundingBox()
                 -- Fixed orbit radius covers all headings, even with wide accessories.
                 local vfov = math.rad(camera.FieldOfView/2)
@@ -111,7 +169,7 @@
                 copy.Parent = world
                 if not center then spinStart = os.clock() end
                 center,distance = box.Position,radius
-                overlay.reset(box,size)
+                overlay.reset(box,size,target)
             end)
             if not built then
                 copy:Destroy()
@@ -130,6 +188,7 @@
             pending = Runtime:Delay(0.15,rebuild)
         end
         local function character(source)
+            sourceRig = source
             clear(characterEvents)
             discard()
             if not active or not source then return end
@@ -138,12 +197,28 @@
             end
             rebuild()
         end
-        Runtime:Connect(player.CharacterAdded,character)
-        Runtime:Connect(player.CharacterRemoving,function() character(nil) end)
-        if player.CharacterAppearanceLoaded then
-            Runtime:Connect(player.CharacterAppearanceLoaded,function(source)
-                if active and source==player.Character then schedule() end
-            end)
+        local ownerEvents = {}
+        local function bind(owner)
+            clear(ownerEvents)
+            target = owner
+            name.Text = owner and (owner.DisplayName or owner.Name) or ""
+            if owner then
+                local function listen(signal,callback)
+                    table.insert(ownerEvents,Runtime:Connect(signal,function(source)
+                        if target==owner then callback(source) end
+                    end))
+                end
+                listen(owner.CharacterAdded,character)
+                listen(owner.CharacterRemoving,function(source)
+                    if not source or sourceRig==source then character(nil) end
+                end)
+                if owner.CharacterAppearanceLoaded then
+                    listen(owner.CharacterAppearanceLoaded,function(source)
+                        if source==owner.Character then schedule() end
+                    end)
+                end
+            end
+            character(owner and owner.Character)
         end
 
         -- Find the nearest unobstructed rectangle. While dragging, the pointer
@@ -238,7 +313,9 @@
         Runtime:Connect(card.InputBegan,function(input)
             if not card.Visible or input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
             local p = Vector2.new(input.Position.X,input.Position.Y)-ScreenGui.AbsolutePosition
-            local offset = p-Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)
+            local origin = host and card.AbsolutePosition-ScreenGui.AbsolutePosition
+                or Vector2.new(card.Position.X.Offset,card.Position.Y.Offset)
+            local offset = p-origin
             local x,y = offset.X/scale.Scale,offset.Y/scale.Scale
             if center and x>=12 and x<172 and y>=31 and y<251 then
                 orbit = p
@@ -246,7 +323,7 @@
                 manualAt = os.clock()
                 return
             end
-            drag = {pointer=p,offset=offset}
+            if not host then drag = {pointer=p,offset=offset} end
         end)
         Runtime:Connect(UIS.InputChanged,function(input)
             if not (drag or orbit) or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
@@ -274,6 +351,18 @@
             if input.UserInputType==Enum.UserInputType.MouseButton1 then release() end
         end)
         Runtime:Connect(UIS.WindowFocusReleased,release)
+        if host then
+            return function(owner)
+                if owner==target then return end
+                release()
+                Runtime:Disconnect(render)
+                render = nil
+                active = owner~=nil
+                card.Visible = active
+                bind(owner)
+                if active then render = Runtime:Connect(RunService.RenderStepped,renderOrbit) end
+            end
+        end
         local requested = false
         local function syncPreview()
             local enabled = requested and Main.Visible
@@ -281,7 +370,7 @@
             active=enabled
             release()
             clear(watches)
-            character(enabled and player.Character or nil)
+            bind(enabled and player or nil)
             Runtime:Disconnect(nextLayout)
             nextLayout = nil
             Runtime:Disconnect(render)
@@ -302,3 +391,4 @@
             syncPreview()
         end
     end
+    createAvatarPreview()
