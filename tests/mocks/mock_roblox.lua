@@ -31,6 +31,7 @@ local function typeof_impl(val)
     if t == "table" then
         if val.ClassName then return "Instance" end
         if val.EnumType then return "EnumItem" end
+        if val.Density and val.Friction and val.Elasticity and val.FrictionWeight and val.ElasticityWeight then return "PhysicalProperties" end
         if val.X and val.Y and val.Z then return "Vector3" end
         if val.X and val.Y then return "Vector2" end
         if val.R and val.G and val.B then return "Color3" end
@@ -804,6 +805,23 @@ function TweenInfo.new(time, easingStyle, easingDirection, repeatCount, reverses
 end
 _genv.TweenInfo = TweenInfo
 
+-- PhysicalProperties
+local PhysicalProperties = {}
+PhysicalProperties.__index = PhysicalProperties
+function PhysicalProperties.new(density, friction, elasticity, frictionWeight, elasticityWeight)
+    return setmetatable({
+        Density = tonumber(density) or 0.7,
+        Friction = tonumber(friction) or 0.3,
+        Elasticity = tonumber(elasticity) or 0.5,
+        FrictionWeight = tonumber(frictionWeight) or 1,
+        ElasticityWeight = tonumber(elasticityWeight) or 1
+    }, PhysicalProperties)
+end
+PhysicalProperties.__tostring = function(p)
+    return string.format("PhysicalProperties(%s, %s, %s)", tostring(p.Density), tostring(p.Friction), tostring(p.Elasticity))
+end
+_genv.PhysicalProperties = PhysicalProperties
+
 -- RaycastParams
 local RaycastParams = {}
 RaycastParams.__index = RaycastParams
@@ -917,6 +935,7 @@ function Instance.new(className, parent)
         Anchored = false,
         CanCollide = true,
         CanTouch = true,
+        Massless = false,
         AssemblyLinearVelocity = Vector3.new(0, 0, 0),
         AssemblyAngularVelocity = Vector3.new(0, 0, 0),
         AssemblyMass = 1,
@@ -1908,6 +1927,7 @@ MockRoblox.StarterGui = StarterGui
 MockRoblox.ReplicatedStorage = ReplicatedStorage
 MockRoblox.ContextActionService = ContextActionService
 MockRoblox.Drawing = Drawing
+MockRoblox.PhysicalProperties = PhysicalProperties
 MockRoblox.vfsFiles = _vfsFiles
 
 return MockRoblox

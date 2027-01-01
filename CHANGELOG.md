@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.21.0
+
+- O interruptor Fling em User → Fling e a chave flingEnabled continuam iguais, mas o mecanismo agora reproduz o fling do Infinite Yield (DarkNetworks/Infinite-Yield, latest.lua 5.9.3): todas as BaseParts do avatar local recebem CustomPhysicalProperties com densidade math.huge, atrito 0,3 e elasticidade 0,5; o noclip é reaplicado a cada passo; partes diretas ficam com CanCollide=false, Massless=true e velocidade linear zerada; após 0,1 s, um BodyAngularVelocity é criado no HumanoidRootPart (ou Torso/UpperTorso) com AngularVelocity (0, 99999, 0), MaxTorque (0, math.huge, 0) e P=math.huge.
+- O giro alterna 0,2 s ligado e 0,1 s desligado, repetidamente, enquanto Fling estiver ativo. O job acompanha partes novas para o noclip.
+- Diferente do original, o ShiKopo guarda e restaura os valores anteriores de CustomPhysicalProperties, CanCollide e Massless ao desligar, morrer, trocar de personagem ou encerrar o runtime. Apenas o BodyAngularVelocity criado pelo Fling (ShiKopoFlingSpin) é removido; outros BodyAngularVelocity do avatar são preservados.
+- A integração cobre propriedades, agenda do giro, restauração, partes novas, morte/respawn, fallback de Torso, encerramento, persistência e valor inválido. O Fling continua somente cliente, sem script de servidor nem RemoteEvent; a física e a replicação para outros jogadores no Roblox real não foram verificadas.
+
 ## 2.20.0
 
 - A categoria "Proteção" da aba User passou a se chamar "Fling" e mantém Anti-Fling. O novo interruptor Fling fica logo abaixo, começa desligado e é persistido em flingEnabled (66 controles).

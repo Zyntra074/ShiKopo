@@ -1,133 +1,184 @@
--- [2.20] FLING CORE (contato, somente cliente)
--- Escuta o toque nas partes do avatar local e aplica um impulso ao jogador
--- tocado. Sem componente de servidor, a replicação do impulso depende da
--- posse de rede de cada personagem no jogo.
+-- Fling por contato no metodo do Infinite Yield (somente cliente).
+-- Referencia: DarkNetworks/Infinite-Yield, latest.lua (fling/unfling, 5.9.3).
+-- Densidade infinita + noclip + Massless + velocidade zerada e um
+-- BodyAngularVelocity alternando 99999 rad/s por 0,2 s e zero por 0,1 s.
+-- Ao contrario do original, as propriedades originais sao restauradas e
+-- apenas o BodyAngularVelocity criado aqui e removido.
 local FlingCore = (function()
     local core = {}
-    local OUTWARD_SPEED, UPWARD_SPEED = 450, 220
-    local REPEAT_SECONDS, REACH = 1, 16
+    local ZERO = Vector3.new(0, 0, 0)
+    local SPIN = Vector3.new(0, 99999, 0)
+    local TORQUE = Vector3.new(0, math.huge, 0)
+    local DENSITY, FRICTION, ELASTICITY = math.huge, 0.3, 0.5
+    local PREPARE_TIME, SPIN_TIME, PAUSE_TIME = 0.1, 0.2, 0.1
+    local BODY_NAME = "ShiKopoFlingSpin"
     local active = false
-    local character = nil
-    local addedConnection, removedConnection = nil, nil
-    local touches = {}
-    local nextLaunch = {}
+    local rig = nil
 
-    local function activeRoot(who)
-        local char = who and who.Character
-        if not char or not char:IsDescendantOf(workspace) then return nil end
+    local function getRoot(char)
+        return char:FindFirstChild("HumanoidRootPart")
+            or char:FindFirstChild("Torso")
+            or char:FindFirstChild("UpperTorso")
+    end
+
+    local function track(current, part)
+        local info = current.Originals[part]
+        if not info then
+            info = { Collide = part.CanCollide }
+            current.Originals[part] = info
+        end
+        return info
+    end
+
+    local function applyPhysics(current, part)
+        local info = track(current, part)
+        if not info.PhysicsSaved then
+            info.PhysicsSaved = true
+            info.Physics = part.CustomPhysicalProperties
+        end
+        part.CustomPhysicalProperties = PhysicalProperties.new(DENSITY, FRICTION, ELASTICITY)
+    end
+
+    local function applyDirect(current, part)
+        applyPhysics(current, part)
+        local info = track(current, part)
+        if not info.MasslessSaved then
+            info.MasslessSaved = true
+            info.Massless = part.Massless
+        end
+        part.CanCollide = false
+        part.Massless = true
+        part.AssemblyLinearVelocity = ZERO
+    end
+
+    local function applyNoclip(current)
+        for _, child in ipairs(current.Character:GetDescendants()) do
+            if child:IsA("BasePart") then
+                track(current, child)
+                if child.CanCollide then child.CanCollide = false end
+            end
+        end
+    end
+
+    local function cleanup()
+        local current = rig
+        if not current then return end
+        rig = nil
+        if current.Body then
+            pcall(function() current.Body:Destroy() end)
+            current.Body = nil
+        end
+        for part, info in pairs(current.Originals) do
+            if part.Parent then
+                if info.Collide ~= nil then
+                    pcall(function() part.CanCollide = info.Collide end)
+                end
+                if info.MasslessSaved then
+                    pcall(function() part.Massless = info.Massless end)
+                end
+                if info.PhysicsSaved then
+                    pcall(function() part.CustomPhysicalProperties = info.Physics end)
+                end
+            end
+        end
+        current.Originals = {}
+    end
+
+    local function createBody(current)
+        local body = Instance.new("BodyAngularVelocity")
+        body.Name = BODY_NAME
+        body.Parent = current.Root
+        body.AngularVelocity = SPIN
+        body.MaxTorque = TORQUE
+        body.P = math.huge
+        current.Body = body
+        current.SpinOn = true
+        current.PhaseTime = 0
+    end
+
+    local function update(current, dt)
+        if not current.Body then
+            current.Elapsed = current.Elapsed + dt
+            if current.Elapsed + 0.000001 < PREPARE_TIME then return end
+            createBody(current)
+            return
+        end
+        if current.Body.Parent ~= current.Root then
+            pcall(function() current.Body:Destroy() end)
+            current.Body = nil
+            createBody(current)
+            return
+        end
+        current.PhaseTime = current.PhaseTime + dt
+        local limit = current.SpinOn and SPIN_TIME or PAUSE_TIME
+        if current.PhaseTime + 0.000001 >= limit then
+            current.PhaseTime = 0
+            current.SpinOn = not current.SpinOn
+        end
+        current.Body.AngularVelocity = current.SpinOn and SPIN or ZERO
+    end
+
+    local function setup(char)
+        if not char or not char.Parent then return false end
         local hum = char:FindFirstChildOfClass("Humanoid")
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not hum or hum.Health <= 0 or hum.Sit or hum.SeatPart then return nil end
-        if not root or not root:IsA("BasePart") or root.Anchored then return nil end
-        return root
-    end
-
-    local function playerFromHit(hit)
-        local node = hit.Parent
-        while node do
-            if node:IsA("Model") then
-                local target = Players:GetPlayerFromCharacter(node)
-                if target then return target, node end
-            end
-            node = node.Parent
+        local root = getRoot(char)
+        if not hum or not root or hum.Health <= 0 then return false end
+        local current = {
+            Character = char, Root = root, Humanoid = hum,
+            Originals = {}, Elapsed = 0, PhaseTime = 0, SpinOn = false, Body = nil,
+        }
+        for _, child in ipairs(char:GetDescendants()) do
+            if child:IsA("BasePart") then applyPhysics(current, child) end
         end
-        return nil
-    end
-
-    local function launch(char, part, hit)
-        if not active or character ~= char or player.Character ~= char then return end
-        if part.Parent ~= char or not part.CanTouch then return end
-        if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit.Parent then return end
-        if hit == part or hit:IsDescendantOf(char) then return end
-        local target, targetModel = playerFromHit(hit)
-        if not target or target == player or target.Parent ~= Players or target.Character ~= targetModel then return end
-        local sourceRoot = activeRoot(player)
-        local root = activeRoot(target)
-        if not sourceRoot or not root or root == sourceRoot then return end
-        local delta = root.Position - sourceRoot.Position
-        local length = math.sqrt(delta.X * delta.X + delta.Z * delta.Z)
-        if length > REACH or math.abs(delta.Y) > REACH then return end
-        local direction
-        if length > 0.01 then
-            direction = Vector3.new(delta.X / length, 0, delta.Z / length)
-        else
-            local look = sourceRoot.CFrame.LookVector
-            local flat = math.sqrt(look.X * look.X + look.Z * look.Z)
-            direction = flat > 0.01 and Vector3.new(look.X / flat, 0, look.Z / flat) or Vector3.new(0, 0, -1)
+        for _, child in ipairs(char:GetChildren()) do
+            if child:IsA("BasePart") then applyDirect(current, child) end
         end
-        local mass = root.AssemblyMass
-        if type(mass) ~= "number" or not (mass > 0 and mass < math.huge) then return end
-        local now = os.clock()
-        if now < (nextLaunch[target] or 0) then return end
-        nextLaunch[target] = now + REPEAT_SECONDS
-        root:ApplyImpulse((direction * OUTWARD_SPEED + Vector3.new(0, UPWARD_SPEED, 0)) * mass)
+        applyNoclip(current)
+        rig = current
+        return true
     end
 
-    local function watch(char, child)
-        if not active or character ~= char or touches[child] then return end
-        if typeof(child) ~= "Instance" or not child:IsA("BasePart") or not child.CanTouch then return end
-        local connection = Runtime:Connect(child.Touched, function(hit)
-            if active and character == char and player.Character == char and child.Parent == char and child.CanTouch then
-                Runtime:Try("Fling", launch, char, child, hit)
-            end
-        end)
-        if connection then touches[child] = connection end
+    local function valid(char)
+        if not rig or rig.Character ~= char or not char.Parent then return false end
+        if not rig.Humanoid.Parent or not rig.Root.Parent then return false end
+        if rig.Root.Parent ~= char or getRoot(char) ~= rig.Root then return false end
+        return rig.Humanoid.Health > 0
     end
 
-    local function unwatch(child)
-        local connection = touches[child]
-        if connection then
-            touches[child] = nil
-            Runtime:Disconnect(connection)
+    local function step(dt)
+        local char = player.Character
+        if rig and not valid(char) then cleanup() end
+        if not rig and active and char then setup(char) end
+        if rig then
+            applyNoclip(rig)
+            update(rig, tonumber(dt) or 1/60)
         end
-    end
-
-    local function detach()
-        for child in pairs(touches) do unwatch(child) end
-        if addedConnection then Runtime:Disconnect(addedConnection); addedConnection = nil end
-        if removedConnection then Runtime:Disconnect(removedConnection); removedConnection = nil end
-        character = nil
-    end
-
-    local function attach(char)
-        detach()
-        if not active or not char then return end
-        character = char
-        addedConnection = Runtime:Connect(char.ChildAdded, function(child)
-            if active and character == char then watch(char, child) end
-        end)
-        removedConnection = Runtime:Connect(char.ChildRemoved, function(child)
-            if character == char then unwatch(child) end
-        end)
-        for _, child in ipairs(char:GetChildren()) do watch(char, child) end
     end
 
     function core:SetEnabled(enabled)
         enabled = enabled == true
         if active == enabled then
-            if active and character ~= player.Character then attach(player.Character) end
+            if active and not rig then setup(player.Character) end
             return
         end
         active = enabled
-        nextLaunch = {}
         if active then
-            if player.Character then attach(player.Character) end
+            Runtime:SetJob("Fling", true, RunService.Stepped, 0, step)
+            setup(player.Character)
         else
-            detach()
+            Runtime:SetJob("Fling", false, RunService.Stepped, 0, step)
+            cleanup()
         end
     end
     function core:IsEnabled() return active end
 
-    Runtime:Connect(player.CharacterAdded, function(char)
-        if active then attach(char) end
-    end)
     Runtime:Connect(player.CharacterRemoving, function(char)
-        if character == char then detach() end
+        if rig and rig.Character == char then cleanup() end
     end)
-    Runtime:Connect(Players.PlayerRemoving, function(leaving)
-        nextLaunch[leaving] = nil
+    Runtime:AddCleanup(function()
+        active = false
+        cleanup()
     end)
-    Runtime:AddCleanup(function() core:SetEnabled(false) end)
     return core
 end)()
 local enableFling = function(enabled) FlingCore:SetEnabled(enabled) end
