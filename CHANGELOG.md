@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.25.2
+
+- A seta local passa de 15 × 17 para 11 × 13 px. Os pontos dos outros jogadores continuam com 5 px.
+- O cenário e os marcadores seguem a câmera também com a mira ligada. A seta fica para cima nesse modo. Com a mira desligada, só a seta mostra a direção relativa do corpo.
+- A guia Visual usa um olho simétrico com bordas suavizadas. O barquinho fica na extremidade direita do cabeçalho, alinhado com o controle de ESP.
+- [Resultados do simulador](reports/2.25.2-visual/).
+
 ## 2.25.1
 
 - A guia Visual ganhou um olho com contorno contínuo. O botão de barquinho após ESP Jogadores substitui a linha Outline e mantém a chave avatarPreviewEnabled, a busca e os favoritos.

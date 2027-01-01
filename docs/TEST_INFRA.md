@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.25.1
+# Infraestrutura de testes — ShiKopo 2.25.2
+
+[Resultados de 2.25.2](../reports/2.25.2-visual/). A regressão verifica as dimensões da seta local, os dois formatos do mapa, giro da câmera independente do corpo e visão vertical. A interface verifica a simetria do olho e a posição do botão. A rasterização final ainda depende do cliente Roblox.
 
 [Resultados de 2.25.1](../reports/2.25.1-visual/). A integração testa o giro relativo entre corpo e câmera, os pontos de 5 px e a persistência da mira e do Outline. O teste de interface aciona os dois botões e verifica que a mira não altera o formato do minimapa.
 

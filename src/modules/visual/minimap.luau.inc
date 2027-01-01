@@ -19,7 +19,7 @@
     end
     -- Silhueta preenchida com recorte na base. Dispensa fonte e imagem remota.
     local function arrow(parent,name,color,large)
-        local w,h = large and 15 or 7,large and 17 or 6
+        local w,h = large and 11 or 7,large and 13 or 6
         local body = frame(parent,name,w,h,nil,2)
         body.AnchorPoint,body.Position = centered,UDim2.fromScale(0.5,0.5)
         local function strip(x,y,n)
@@ -27,7 +27,7 @@
             line.Position = UDim2.fromOffset(x,y)
         end
         local half = (w-1)/2
-        local notch = large and 4 or 1
+        local notch = large and 3 or 1
         for y=0,h-1 do
             local r = math.floor(half*y/(h-1)+0.5)
             local cut = math.floor((y-h+1+notch)*(half-1)/notch+0.5)
@@ -149,7 +149,7 @@
         outline(canvas,1,0.15)
         layer = frame(canvas,"Terrain",size,size,nil,1)
         layer.AnchorPoint,layer.Position = centered,UDim2.fromScale(0.5,0.5)
-        pointer = frame(canvas,"Heading",17,19,nil,5)
+        pointer = frame(canvas,"Heading",13,15,nil,5)
         pointer.AnchorPoint,pointer.Position = centered,UDim2.fromScale(0.5,0.5)
         local shadow = arrow(pointer,"Shadow",ink,true)
         shadow.Position,shadow.ZIndex = UDim2.new(0.5,0,0.5,1),1
@@ -189,15 +189,25 @@
             canvas.Visible=false
             return
         end
-        local heading = root.CFrame.LookVector
-        local look = headingUp and heading or camera.CFrame.LookVector
+        -- A câmera sempre orienta a projeção. A mira só fixa o desenho da seta.
+        local cameraFrame = camera.CFrame
+        local look = cameraFrame.LookVector
         if not valid(look) then canvas.Visible=false return end
         local length = sqrt(look.X^2+look.Z^2)
-        if length>0.001 then forwardX,forwardZ=look.X/length,look.Z/length end
+        if length>0.001 then
+            forwardX,forwardZ = look.X/length,look.Z/length
+        else
+            local right = cameraFrame.RightVector
+            local span = sqrt(right.X^2+right.Z^2)
+            if valid(right) and span>0.001 then forwardX,forwardZ=right.Z/span,-right.X/span end
+        end
         local cos,sin = -forwardZ,-forwardX
         local rotation = 0
-        if not headingUp and valid(heading) and heading.X^2+heading.Z^2>0.000001 then
-            rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
+        if not headingUp then
+            local heading = root.CFrame.LookVector
+            if valid(heading) and heading.X^2+heading.Z^2>0.000001 then
+                rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
+            end
         end
         if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
         local k = size/(zoom*2)

@@ -379,7 +379,6 @@
     local icons = {
         Combate={{8,0,2,6},{8,12,2,6},{0,8,6,2},{12,8,6,2},{8,8,2,2}},
         User={{6,1,6,6,3},{2,9,14,7,4}},
-        Visual={{6.5,6.5,5,5,3}},
         Local={{1,1,7,7,2},{10,1,7,7,2},{1,10,7,7,2},{10,10,7,7,2}},
         Configs={{1,2,16,2},{1,8,16,2},{1,14,16,2},{4,0,4,6},{10,6,4,6},{4,12,4,6}},
     }
@@ -445,14 +444,40 @@
         return {Frame=button,Get=function() return active end,Set=set}
     end
 
+    -- Uma única metade espelhada nos dois eixos. A cobertura parcial suaviza
+    -- as bordas em 18 px sem juntar segmentos rotacionados no centro.
+    local function visualEye(icon)
+        for row=0,5 do
+            local y = row+0.5
+            local keys = {NumberSequenceKeypoint.new(0,1)}
+            for column=0,17 do
+                local x = math.abs(column-8.5)
+                local edge = 5.8*(1-(x/9)^2)
+                local radius = math.sqrt(x*x+y*y)
+                local lid = math.clamp(0.5+edge-y,0,1)
+                local iris = math.clamp(radius-3.5,0,1)
+                local pupil = math.clamp(2.6-radius,0,1)
+                local coverage = lid*math.max(iris,pupil)
+                table.insert(keys,NumberSequenceKeypoint.new((column+0.5)/18,1-coverage))
+            end
+            table.insert(keys,NumberSequenceKeypoint.new(1,1))
+            local mask = NumberSequence.new(keys)
+            for _,top in ipairs({8-row,9+row}) do
+                local band = panel(icon,"Lid",Themes.TextDim)
+                band.Position,band.Size = UDim2.fromOffset(0,top),UDim2.fromOffset(18,1)
+                Instance.new("UIGradient",band).Transparency = mask
+            end
+        end
+    end
+
     local function drawIcon(parent,name)
         local icon = panel(parent,"Index",Themes.Element)
         icon.BackgroundTransparency = 1
         icon.Size = UDim2.fromOffset(18,18)
         icon.Position = UDim2.new(0,-31,0.5,-9)
         if name=="Visual" then
-            strokePath(icon,{1,9,3,6.5,6,4.5,9,4,12,4.5,15,6.5,17,9,
-                15,11.5,12,13.5,9,14,6,13.5,3,11.5,1,9},1.7)
+            visualEye(icon)
+            return icon
         end
         for _,p in ipairs(icons[name] or icons.Local) do
             local part = panel(icon,"Segment",Themes.TextDim,p[5] or 1)
@@ -635,13 +660,10 @@
             function GroupObj:OutlineButton(callback)
                 local control = iconToggle(GroupFrame,"Outline",28,false,callback)
                 AttachSocketInteractions(GTitle,"Outline")
-                local function align()
-                    local width = math.min(GTitle.TextBounds.X,150)
-                    control.Frame.Position = UDim2.fromOffset(14+width,0)
-                    GTitle.FavoriteTarget.Size = UDim2.fromOffset(width,Style.Gap.Header)
-                end
-                Runtime:Connect(GTitle:GetPropertyChangedSignal("TextBounds"),align)
-                align()
+                -- Mesmo centro horizontal do switch ESP, inclusive ao redimensionar.
+                control.Frame.Position = UDim2.new(1,-39,0,0)
+                GTitle.Size = UDim2.new(1,-52,0,Style.Gap.Header)
+                entry.page.Position = UDim2.new(1,-138,0,0)
                 env.RegisteredSockets.Outline = {type="Toggle",text="Outline",get=control.Get,set=control.Set}
                 return control
             end

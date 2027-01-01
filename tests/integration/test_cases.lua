@@ -1093,6 +1093,8 @@ test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",
     local m,v=startMap(r)
     local dot=v.Player1000
     assert(dot.Visible and dot.Size.X.Offset==5 and dot.Size.Y.Offset==5 and dot.Position.X.Offset==10 and dot.Position.Y.Offset==-20)
+    assert(v.Heading.Pointer.Size.X.Offset==11 and v.Heading.Pointer.Size.Y.Offset==13)
+    assert(v.Heading.Shadow.Size.X.Offset==11 and v.Heading.Shadow.Size.Y.Offset==13)
     assert(v.Heading.Pointer and not v:FindFirstChild("DirLine") and not dot:FindFirstChild("Elevation"))
     for _,a in ipairs({{5.99,0},{6,1},{13.99,1},{14,2},{27.99,2},{28,3},{100,3},{0,0}}) do
         for _,sign in ipairs({-1,1}) do
@@ -1119,7 +1121,7 @@ test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",
     assert(math.abs(v.Heading.Rotation)<0.01 and math.abs(dot.Position.X.Offset+20)<0.01)
     assert(math.abs(dot.Position.Y.Offset+10)<0.01 and math.abs(v.Terrain.Rotation+90)<0.01)
 end)
-test("Mira do minimapa fixa ponteiro, gira o cenário pelo corpo e mantém a escolha ao recarregar",function()
+test("Mira fixa a seta e orienta o cenário pela câmera sem seguir o corpo",function()
     local r=setup()
     local p=enemy("Leste",Vector3.new(25,3,0))
     mapPart(20,3,5,10,6,1)
@@ -1135,13 +1137,31 @@ test("Mira do minimapa fixa ponteiro, gira o cenário pelo corpo e mantém a esc
     assert(dot.Position.X.Offset==25 and v.Terrain.Rotation==0)
     set(r,"minimapHeadingUp",true)
     assert(m:IsHeadingUp() and v.Heading.Rotation==0 and v.Heading.Position.X.Scale==0.5 and v.Heading.Position.Y.Scale==0.5)
-    assert(math.abs(v.Terrain.Rotation+90)<0.01 and dot.Position.Y.Offset==-25)
-    workspace.CurrentCamera.CFrame=CFrame.Angles(0,1.2,0)
-    MockRoblox.advance(0.1)
-    assert(v.Heading.Rotation==0 and dot.Position.Y.Offset==-25 and math.abs(v.Terrain.Rotation+90)<0.01)
-    m:SetRound(false)
+    local camera=workspace.CurrentCamera
+    local function check(direction)
+        local angle=math.rad(direction)
+        assert(v.Heading.Rotation==0)
+        assert(math.abs(dot.Position.X.Offset-25*math.cos(angle))<0.01)
+        assert(math.abs(dot.Position.Y.Offset-25*math.sin(angle))<0.01)
+        assert(math.abs(math.sin(math.rad(v.Terrain.Rotation)-angle))<0.001)
+        assert(math.cos(math.rad(v.Terrain.Rotation)-angle)>0.999)
+    end
+    check(0)
     turn(-1,0)
-    assert(v.Heading.Rotation==0 and dot.Position.Y.Offset==25 and math.abs(v.Terrain.Rotation-90)<0.01)
+    check(0)
+    for _,round in ipairs({true,false}) do
+        m:SetRound(round)
+        for yaw=-180,180,30 do
+            camera.CFrame=CFrame.Angles(0,math.rad(yaw),0)*CFrame.Angles(-0.45,0,0)
+            turn(0,1)
+            check(yaw)
+            turn(-1,0)
+            check(yaw)
+        end
+    end
+    camera.CFrame=CFrame.Angles(0,math.pi/2,0)*CFrame.Angles(-math.pi/2,0,0)
+    MockRoblox.advance(0.1)
+    check(90)
     workspace.CurrentCamera.CFrame=CFrame.new()
     set(r,"minimapHeadingUp",false)
     assert(math.abs(v.Heading.Rotation+90)<0.01 and dot.Position.X.Offset==25)
@@ -2264,7 +2284,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.25.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.25.2" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

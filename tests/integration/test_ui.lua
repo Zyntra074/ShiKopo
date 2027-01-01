@@ -490,6 +490,20 @@ local function runUI(setup)
             if boat then
                 assert(row.Parent.Name=="ESP Jogadores" and row.Parent==controls.espEnabled.Frame.Parent.Parent)
                 assert(row.Position.Y.Offset==0 and #matching(row,function(node) return node.Name=="Segment" end)==8)
+                assert(row.Position.X.Scale==1 and row.Position.X.Offset+row.Size.X.Offset/2==-25)
+                local eye=main.Tabs.Visual.Index
+                local bands={}
+                for _,band in ipairs(eye:GetChildren()) do
+                    assert(band.Name=="Lid" and band.Size.X.Offset==18 and band.Size.Y.Offset==1)
+                    local mask=band.UIGradient.Transparency.Keypoints
+                    assert(#mask==20)
+                    for i=1,10 do assert(mask[i].Value==mask[21-i].Value) end
+                    bands[band.Position.Y.Offset]=mask
+                end
+                for i=3,8 do
+                    for j=1,20 do assert(bands[i][j].Value==bands[17-i][j].Value) end
+                end
+                assert(bands[8][10].Value==0 and bands[8][7].Value>0.95 and bands[7][8].Value==1)
             else
                 assert(row.Parent==controls.minimapRound.Frame and row.Position.X.Offset==-98)
             end
