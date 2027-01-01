@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.21.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.22.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -684,22 +684,25 @@ local enableAntiFling = (function()
         Runtime:SetJob("AntiFling",enabled,RunService.Heartbeat,0,sample)
     end
 end)()
--- Fling por contato no metodo do Infinite Yield (somente cliente).
--- Referencia: DarkNetworks/Infinite-Yield, latest.lua (fling/unfling, 5.9.3).
--- Densidade infinita + noclip + Massless + velocidade zerada e um
--- BodyAngularVelocity alternando 99999 rad/s por 0,2 s e zero por 0,1 s.
--- Ao contrario do original, as propriedades originais sao restauradas e
--- apenas o BodyAngularVelocity criado aqui e removido.
+-- Fling por caminhada (walkfling), somente cliente.
+-- O avatar local continua normal: sem noclip, densidade, Massless ou giro.
+-- O mecanismo segue o walkfling usado em scripts da comunidade: a cada
+-- Heartbeat aplica um pulso breve de AssemblyLinearVelocity no HumanoidRootPart
+-- (ou Torso/UpperTorso), restaura o valor original no RenderStepped e aplica
+-- um pequeno acrescimo vertical alternado no Stepped. O pulso e o contato
+-- resultante arremessam outros jogadores sem deixar residuo no avatar local.
+-- Referencia comunitaria: 18drsl-bot/walkfling-gui e o prototipo local
+-- fling-basico.lua. O Infinite Yield oficial nao possui comando walkfling.
 local FlingCore = (function()
     local core = {}
-    local ZERO = Vector3.new(0, 0, 0)
-    local SPIN = Vector3.new(0, 99999, 0)
-    local TORQUE = Vector3.new(0, math.huge, 0)
-    local DENSITY, FRICTION, ELASTICITY = math.huge, 0.3, 0.5
-    local PREPARE_TIME, SPIN_TIME, PAUSE_TIME = 0.1, 0.2, 0.1
-    local BODY_NAME = "ShiKopoFlingSpin"
+    local POWER = 50000
+    local UPWARD = Vector3.new(0, 50000, 0)
+    local FLIP = 0.1
+
     local active = false
-    local rig = nil
+    local pulse = nil
+    local settle = nil
+    local flipSign = 1
 
     local function getRoot(char)
         return char:FindFirstChild("HumanoidRootPart")
@@ -707,163 +710,137 @@ local FlingCore = (function()
             or char:FindFirstChild("UpperTorso")
     end
 
-    local function track(current, part)
-        local info = current.Originals[part]
-        if not info then
-            info = { Collide = part.CanCollide }
-            current.Originals[part] = info
-        end
-        return info
-    end
-
-    local function applyPhysics(current, part)
-        local info = track(current, part)
-        if not info.PhysicsSaved then
-            info.PhysicsSaved = true
-            info.Physics = part.CustomPhysicalProperties
-        end
-        part.CustomPhysicalProperties = PhysicalProperties.new(DENSITY, FRICTION, ELASTICITY)
-    end
-
-    local function applyDirect(current, part)
-        applyPhysics(current, part)
-        local info = track(current, part)
-        if not info.MasslessSaved then
-            info.MasslessSaved = true
-            info.Massless = part.Massless
-        end
-        part.CanCollide = false
-        part.Massless = true
-        part.AssemblyLinearVelocity = ZERO
-    end
-
-    local function applyNoclip(current)
-        for _, child in ipairs(current.Character:GetDescendants()) do
-            if child:IsA("BasePart") then
-                track(current, child)
-                if child.CanCollide then child.CanCollide = false end
-            end
+    local function setVelocity(part, velocity)
+        if part and part.Parent then
+            pcall(function() part.AssemblyLinearVelocity = velocity end)
         end
     end
 
-    local function cleanup()
-        local current = rig
-        if not current then return end
-        rig = nil
-        if current.Body then
-            pcall(function() current.Body:Destroy() end)
-            current.Body = nil
-        end
-        for part, info in pairs(current.Originals) do
-            if part.Parent then
-                if info.Collide ~= nil then
-                    pcall(function() part.CanCollide = info.Collide end)
-                end
-                if info.MasslessSaved then
-                    pcall(function() part.Massless = info.Massless end)
-                end
-                if info.PhysicsSaved then
-                    pcall(function() part.CustomPhysicalProperties = info.Physics end)
-                end
-            end
-        end
-        current.Originals = {}
-    end
-
-    local function createBody(current)
-        local body = Instance.new("BodyAngularVelocity")
-        body.Name = BODY_NAME
-        body.Parent = current.Root
-        body.AngularVelocity = SPIN
-        body.MaxTorque = TORQUE
-        body.P = math.huge
-        current.Body = body
-        current.SpinOn = true
-        current.PhaseTime = 0
-    end
-
-    local function update(current, dt)
-        if not current.Body then
-            current.Elapsed = current.Elapsed + dt
-            if current.Elapsed + 0.000001 < PREPARE_TIME then return end
-            createBody(current)
-            return
-        end
-        if current.Body.Parent ~= current.Root then
-            pcall(function() current.Body:Destroy() end)
-            current.Body = nil
-            createBody(current)
-            return
-        end
-        current.PhaseTime = current.PhaseTime + dt
-        local limit = current.SpinOn and SPIN_TIME or PAUSE_TIME
-        if current.PhaseTime + 0.000001 >= limit then
-            current.PhaseTime = 0
-            current.SpinOn = not current.SpinOn
-        end
-        current.Body.AngularVelocity = current.SpinOn and SPIN or ZERO
-    end
-
-    local function setup(char)
-        if not char or not char.Parent then return false end
+    local function validRoot(char)
+        if not char or not char.Parent then return nil end
         local hum = char:FindFirstChildOfClass("Humanoid")
         local root = getRoot(char)
-        if not hum or not root or hum.Health <= 0 then return false end
-        local current = {
-            Character = char, Root = root, Humanoid = hum,
-            Originals = {}, Elapsed = 0, PhaseTime = 0, SpinOn = false, Body = nil,
-        }
-        for _, child in ipairs(char:GetDescendants()) do
-            if child:IsA("BasePart") then applyPhysics(current, child) end
-        end
-        for _, child in ipairs(char:GetChildren()) do
-            if child:IsA("BasePart") then applyDirect(current, child) end
-        end
-        applyNoclip(current)
-        rig = current
-        return true
+        if not hum or not hum.Parent or not root or root.Parent ~= char then return nil end
+        if hum.Health <= 0 then return nil end
+        return root
     end
 
-    local function valid(char)
-        if not rig or rig.Character ~= char or not char.Parent then return false end
-        if not rig.Humanoid.Parent or not rig.Root.Parent then return false end
-        if rig.Root.Parent ~= char or getRoot(char) ~= rig.Root then return false end
-        return rig.Humanoid.Health > 0
+    local function dropPulse(restore)
+        local p = pulse
+        pulse = nil
+        if restore and p and p.Root.Parent then
+            setVelocity(p.Root, p.Original)
+        end
+        return p
     end
 
-    local function step(dt)
+    local function dropSettle(restore)
+        local s = settle
+        settle = nil
+        if restore and s and s.Root.Parent then
+            setVelocity(s.Root, s.Original)
+        end
+        return s
+    end
+
+    local function release()
+        dropPulse(true)
+        dropSettle(true)
+        flipSign = 1
+    end
+
+    local function stepPulse()
+        if not active then return end
         local char = player.Character
-        if rig and not valid(char) then cleanup() end
-        if not rig and active and char then setup(char) end
-        if rig then
-            applyNoclip(rig)
-            update(rig, tonumber(dt) or 1/60)
+        local root = validRoot(char)
+        if pulse and (not root or pulse.Char ~= char or pulse.Root ~= root) then
+            dropPulse(true)
         end
+        if settle and (not root or settle.Char ~= char or settle.Root ~= root) then
+            dropSettle(true)
+        end
+        if not root or root.Anchored then
+            dropPulse(true)
+            dropSettle(true)
+            return
+        end
+        if pulse then return end
+        local base = root.AssemblyLinearVelocity
+        if settle then
+            -- Remove apenas o acrescimo vertical aplicado pelo proprio Fling.
+            if settle.Delta then
+                base = base - Vector3.new(0, settle.Delta, 0)
+            end
+            settle = nil
+        end
+        pulse = { Char = char, Root = root, Original = base }
+        setVelocity(root, base * POWER + UPWARD)
+    end
+
+    local function stepRestore()
+        if not active then return end
+        local p = pulse
+        if not p then return end
+        pulse = nil
+        if p.Root.Parent then setVelocity(p.Root, p.Original) end
+        local char = player.Character
+        local root = validRoot(char)
+        if root and root == p.Root and char == p.Char and not root.Anchored then
+            settle = { Char = p.Char, Root = p.Root, Original = p.Original, Delta = nil }
+        end
+    end
+
+    local function stepFlip()
+        if not active then return end
+        local s = settle
+        if not s or s.Delta ~= nil then return end
+        local char = player.Character
+        local root = validRoot(char)
+        if not root or root ~= s.Root or char ~= s.Char or root.Anchored then
+            settle = nil
+            return
+        end
+        local delta = FLIP * flipSign
+        flipSign = -flipSign
+        setVelocity(s.Root, s.Original + Vector3.new(0, delta, 0))
+        s.Delta = delta
+    end
+
+    local function releaseCharacter(char)
+        if pulse and pulse.Char == char then dropPulse(true) end
+        if settle and settle.Char == char then dropSettle(true) end
     end
 
     function core:SetEnabled(enabled)
         enabled = enabled == true
-        if active == enabled then
-            if active and not rig then setup(player.Character) end
-            return
-        end
+        if active == enabled then return end
         active = enabled
         if active then
-            Runtime:SetJob("Fling", true, RunService.Stepped, 0, step)
-            setup(player.Character)
+            flipSign = 1
+            Runtime:SetJob("Fling", true, RunService.Heartbeat, 0, stepPulse)
+            Runtime:SetJob("FlingRestore", true, RunService.RenderStepped, 0, stepRestore)
+            Runtime:SetJob("FlingFlip", true, RunService.Stepped, 0, stepFlip)
         else
-            Runtime:SetJob("Fling", false, RunService.Stepped, 0, step)
-            cleanup()
+            Runtime:SetJob("Fling", false, RunService.Heartbeat, 0, stepPulse)
+            Runtime:SetJob("FlingRestore", false, RunService.RenderStepped, 0, stepRestore)
+            Runtime:SetJob("FlingFlip", false, RunService.Stepped, 0, stepFlip)
+            release()
         end
     end
     function core:IsEnabled() return active end
 
     Runtime:Connect(player.CharacterRemoving, function(char)
-        if rig and rig.Character == char then cleanup() end
+        releaseCharacter(char)
+    end)
+    Runtime:Connect(player.CharacterAdded, function()
+        if not active then return end
+        local char = player.Character
+        if pulse and pulse.Char ~= char then dropPulse(true) end
+        if settle and settle.Char ~= char then dropSettle(true) end
     end)
     Runtime:AddCleanup(function()
         active = false
-        cleanup()
+        release()
     end)
     return core
 end)()

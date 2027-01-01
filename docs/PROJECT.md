@@ -1,4 +1,4 @@
-# Estado real do ShiKopo — 2.21.0
+# Estado real do ShiKopo — 2.22.0
 
 Estrutura atualizada em 01/01/2027.
 
@@ -28,13 +28,13 @@ A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa tecla
 
 [Flight](../src/modules/player/flight.luau.inc) usa LinearVelocity e AlignOrientation no HumanoidRootPart. A orientação segue a câmera, inclusive em repouso. O deslocamento usa LookVector e RightVector da mesma câmera, com normalização nas diagonais. A velocidade base em studs/s é arredondada de 65 × 2^((nível − 50)/25). Shift dobra o resultado. O módulo usa o tempo de simulação em segundos para suavizar apenas o módulo da velocidade enquanto há movimento. O atalho e os controles flightEnabled e flightLevel são registrados em User.
 
-## Fling (método do Infinite Yield)
+## Fling (walkfling)
 
-[FlingCore](../src/modules/player/fling.luau.inc) fica em User → Fling, abaixo de Anti-Fling, e persiste em flingEnabled. O mecanismo reproduz o comando fling do [DarkNetworks/Infinite-Yield](https://github.com/DarkNetworks/Infinite-Yield) (latest.lua 5.9.3). Ao ativar com o personagem local vivo, todas as BaseParts descendentes recebem CustomPhysicalProperties = PhysicalProperties.new(math.huge, 0.3, 0.5), o noclip é reaplicado a cada passo do job e as partes diretas recebem CanCollide = false, Massless = true e AssemblyLinearVelocity = Vector3.zero. Após 0,1 s, é criado um BodyAngularVelocity chamado ShiKopoFlingSpin no HumanoidRootPart (ou Torso/UpperTorso) com AngularVelocity = (0, 99999, 0), MaxTorque = (0, math.huge, 0) e P = math.huge. O giro alterna 0,2 s ligado e 0,1 s desligado, repetidamente.
+[FlingCore](../src/modules/player/fling.luau.inc) fica em User → Fling, abaixo de Anti-Fling, e persiste em flingEnabled. O avatar local continua normal: o módulo não usa noclip, CustomPhysicalProperties, Massless, PlatformStand nem BodyAngularVelocity. O mecanismo é o walkfling usado em scripts públicos da comunidade (como 18drsl-bot/walkfling-gui) e no protótipo local fling-basico.lua; o repositório oficial do [DarkNetworks/Infinite-Yield](https://github.com/DarkNetworks/Infinite-Yield) (latest.lua 5.9.3) não possui comando walkfling.
 
-O job usa RunService.Stepped e acompanha partes novas do avatar, aplicando o noclip e guardando os valores originais na primeira vez que cada parte é vista. Diferente do Infinite Yield, que restaura padrões fixos no unfling, o ShiKopo guarda CustomPhysicalProperties (inclusive nil), CanCollide e Massless e restaura os valores anteriores ao desligar, morrer, trocar de personagem ou encerrar o runtime. Apenas o BodyAngularVelocity criado pelo Fling é destruído; outros BodyAngularVelocity do avatar são preservados. Anti-Fling e Fling não compartilham estado.
+Três jobs do runtime acompanham o personagem local: no Heartbeat, o HumanoidRootPart (ou Torso/UpperTorso) recebe AssemblyLinearVelocity = velocidade × 50000 + (0, 50000, 0); no RenderStepped, a velocidade anterior é restaurada; no Stepped, é aplicado um acréscimo vertical de +0,1 ou −0,1 studs/s, alternado a cada ciclo. O pulso breve e o contato resultante arremessam outros jogadores. O valor base é recuperado descontando o acréscimo do ciclo anterior, sem acumular resíduo. Pulsos repetidos no mesmo ciclo não empilham e o root ancorado não recebe pulso. Ao desligar, morrer, trocar de personagem ou encerrar o runtime, a velocidade base do root é restaurada e os jobs Fling, FlingRestore e FlingFlip são removidos. Nenhuma outra parte, acessório, propriedade física ou BodyAngularVelocity é alterado. Anti-Fling e Fling não compartilham estado.
 
-O Fling é somente cliente e não usa script de servidor nem RemoteEvent. No Roblox real, o avatar gira com densidade infinita e sem colisão e o contato com outro jogador depende da física e da posse de rede do cliente; a eficácia não foi verificada em jogo. O simulador confirma chamadas, propriedades, agenda e ciclo de vida, não a física nem a replicação.
+O Fling é somente cliente e não usa script de servidor nem RemoteEvent. No Roblox real, o contato com outro jogador depende da física e da posse de rede do cliente; a eficácia não foi verificada em jogo. O simulador confirma chamadas, propriedades, agenda e ciclo de vida, não a física nem a replicação.
 
 ## Partes do corpo e Random Parts
 
@@ -82,7 +82,7 @@ A Outline só monta o modelo do avatar enquanto o painel principal está visíve
 
 A opção espTeamColors usa TeamManager.GetValidTeam e a cor da equipe ativa para Box, nomes, linhas e prévia local. O indicador de vida e o inventário mantêm as cores funcionais. A ausência de equipe válida resulta em branco. A opção começa desligada.
 
-A versão 2.21.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
+A versão 2.22.0 usa Roboto regular nos controles e Gotham Medium nos títulos. Cada grupo tem uma única superfície. A linha de 1 px indica a aba ativa. As caixas de 14 px preservam a área de clique do botão e os três pontos abrem os ajustes. Style.caption mantém o nome anterior disponível para o filtro enquanto o controle existir.
 
 As janelas entram em até 200 ms com UIScale. As abas se deslocam 12 px no sentido da navegação e as listas deslizam 4 px em 160 ms. A troca de visibilidade é imediata. O fechamento interrompe a entrada e restaura a geometria. Arrastar ou redimensionar também encerra a transição da janela. A barra superior continua visível ao minimizar.
 
@@ -110,10 +110,10 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 | Correções funcionais da auditoria | Implementadas nos caminhos cobertos pelos testes |
 | Trabalho sob demanda e limites de atualização | Implementado e comparado por contadores |
 | Persistência com validação, backup e rollback | Implementado e testado |
-| Fling no método do Infinite Yield (somente cliente) | Implementado e testado no simulador; física e replicação para outros clientes dependem do jogo e da posse de rede e não foram verificadas em jogo real |
+| Fling walkfling (somente cliente) | Implementado e testado no simulador; física e replicação para outros clientes dependem do jogo e da posse de rede e não foram verificadas em jogo real |
 | Remover execução remota da animação | Concluído |
 | Reexecução após teleporte | Usa uma cópia local compatível e o identificador da viagem. Mantém a opção na chegada e depende do suporte à fila no destino |
-| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.21.0-fling/) |
+| Testes nativos Luau e integração completa | [Validação do HUD e do programa](../reports/2.22.0-walkfling/) |
 | Refatorar para arquivos modules/ e ui/ | Implementado em src/modules e src/ui |
 | Medição de FPS, física e permissões em jogo real | Não realizada |
 | Confirmar origem e licença | Pendente de informação do autor |
@@ -123,5 +123,5 @@ O clique direito no campo de atalho aplica Unbound diretamente. A área de Favor
 
 Validar sintaxe com Luau nativo e executar tests/run_all.py após mudanças funcionais. Comparações do simulador são evidência de trabalho/ciclo de vida, sem substituir perfil de desempenho no cliente real.
 
-Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.21.0-fling/. A validação de 2.19.0 permanece em reports/2.19.0-partes/. A validação de 2.18.5 permanece em reports/2.18.5-painel/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
+Por solicitação explícita do proprietário em 25/10/2026, GitHub é a fonte oficial do script e cada alteração concluída e validada deve ser publicada em Zyntra074/ShiKopo, main. As orientações antigas para outro repositório foram substituídas. Cópias locais são temporárias para preparação e testes. A suíte completa está em tests/ e as evidências da versão atual em reports/2.22.0-walkfling/. A validação de 2.19.0 permanece em reports/2.19.0-partes/. A validação de 2.18.5 permanece em reports/2.18.5-painel/. A pasta reports/2026-10-25-shikopo preserva a troca de marca. A pasta reports/2026-10-25 conserva a entrega histórica.
 

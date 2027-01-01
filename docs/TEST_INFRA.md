@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.21.0
+# Infraestrutura de testes — ShiKopo 2.22.0
 
 Revisão de 01/01/2027. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.21.0: [reports/2.21.0-fling/](../reports/2.21.0-fling/). A validação de 2.19.0 permanece em [reports/2.19.0-partes/](../reports/2.19.0-partes/). A validação de 2.18.5 permanece em [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.22.0: [reports/2.22.0-walkfling/](../reports/2.22.0-walkfling/). A validação de 2.19.0 permanece em [reports/2.19.0-partes/](../reports/2.19.0-partes/). A validação de 2.18.5 permanece em [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 
@@ -46,13 +46,13 @@ O simulador interpola posição e orientação em CFrame.Lerp. A integração ve
 
 A integração cobre a seleção das seis regiões do boneco no AimbotCore: com todas marcadas, escolhe a parte visível mais próxima do centro da mira; desmarcar a mais próxima passa para a seguinte; marcar apenas uma região limita o alvo a ela; R15 usa subpartes da região (UpperTorso/LowerTorso, LeftHand etc.); sem regiões marcadas ou sem partes visíveis no FOV, a câmera não se move. O teste de Random Parts marca 3 regiões com 1, 3 e 4 partes R6/R15 e simula 180 s a 60 Hz com semente fixa: cada região deve ficar entre 28% e 39% dos quadros, mostrando divisão igual por região e não por subparte; ao desligar durante o uso, a parte sorteada dá lugar à parte marcada mais próxima, e religar volta a sortear. Outro caso verifica validação, SetBodyParts inválido, salvar/carregar (inclusive seleção vazia) e configuração antiga sem aimbotBodyParts.
 
-## Fling no método do Infinite Yield
+## Fling walkfling
 
-O mock ganhou o tipo PhysicalProperties e valores padrão para BodyAngularVelocity, Massless e CustomPhysicalProperties. A integração liga e desliga Fling pelo ConfigManager e avança o relógio virtual com RunService.Stepped a 60 Hz. Os casos conferem: início desligado; CustomPhysicalProperties (math.huge, 0,3, 0,5) em todas as BaseParts descendentes, incluindo acessório, sem tocar em partes soltas do workspace; CanCollide=false, Massless=true e AssemblyLinearVelocity zerada apenas nas partes diretas; reaplicação do noclip a cada passo; ausência do giro antes de 0,1 s; BodyAngularVelocity chamado ShiKopoFlingSpin com AngularVelocity (0, 99999, 0), MaxTorque (0, math.huge, 0) e P=math.huge; alternância de 0,2 s ligado e 0,1 s desligado; preservação de outro BodyAngularVelocity; recriação se o corpo for destruído.
+A integração liga e desliga Fling pelo ConfigManager e controla RunService.Heartbeat, RenderStepped e Stepped no relógio virtual. Os casos conferem: início desligado e ausência dos jobs Fling, FlingRestore e FlingFlip; velocidade inicial preservada antes do primeiro Heartbeat; pulso (velocidade × 50000 + (0, 50000, 0)) somente no HumanoidRootPart; restauração da velocidade no RenderStepped; acréscimo vertical alternado de +0,1 e −0,1 no Stepped; pulsos repetidos sem acúmulo; ausência de listener de Touched e de alterações em CanCollide, Massless, CustomPhysicalProperties, BodyAngularVelocity existente ou partes novas e soltas.
 
-Também verificam partes novas durante o uso (noclip e restauração), partes removidas ou movidas para fora do avatar, morte com limpeza e reaplicação no respawn/troca de personagem, fallback para Torso sem HumanoidRootPart, restauração de CustomPhysicalProperties original (inclusive nil), CanCollide e Massless ao desligar e no Destroy do runtime, persistência ao salvar/carregar e rejeição de valor inválido.
+Também verificam o root ancorado sem pulso, personagem ausente ou morto, pausa na morte e retomada com vida ou respawn, troca de personagem restaurando a velocidade do root anterior, fallback para Torso sem HumanoidRootPart, restauração da velocidade base ao desligar e no Destroy do runtime, persistência ao salvar/carregar e rejeição de valor inválido.
 
-O simulador não executa física, replicação nem posse de rede. O teste confirma chamadas, propriedades e agenda no mock; não comprova que o avatar giratório lançará outro jogador no Roblox real.
+O mock mantém o suporte a PhysicalProperties, Massless e CustomPhysicalProperties usado pelos testes das versões anteriores. O simulador não executa física, replicação nem posse de rede. O teste confirma chamadas, propriedades e agenda no mock; não comprova que o pulso lançará outro jogador no Roblox real.
 
 ## Suítes presentes
 
@@ -120,7 +120,7 @@ Cobertura funcional inclui:
 - execução duplicada, remoção de interface e encerramento;
 - cursor, escopo de alvos, FOV e cache de amizade;
 - partes do corpo do Aimbot, Random Parts, proximidade, R15 e persistência da seleção;
-- Fling no método do Infinite Yield: propriedades físicas, noclip, BodyAngularVelocity alternado, restauração, respawn e limpeza;
+- Fling walkfling: pulso de AssemblyLinearVelocity, restauração, alternância vertical, pausas, respawn, troca de personagem e limpeza;
 - restauração de colisões, hitbox e Shift Lock;
 - frequência de recursos em clientes simulados de 60 e 144 Hz;
 - ESP sob demanda e limite de inventário;

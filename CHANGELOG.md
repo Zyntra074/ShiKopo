@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.22.0
+
+- O Fling em User → Fling passa a usar o mecanismo walkfling: o avatar local continua normal, sem noclip, densidade infinita, Massless, giro nem BodyAngularVelocity. A referência é o walkfling usado em scripts públicos da comunidade (como 18drsl-bot/walkfling-gui) e o protótipo local fling-basico.lua; o repositório oficial do Infinite Yield não possui comando walkfling.
+- Enquanto flingEnabled estiver ligado, o HumanoidRootPart (ou Torso/UpperTorso) recebe no Heartbeat AssemblyLinearVelocity = velocidade × 50000 + (0, 50000, 0). No RenderStepped a velocidade anterior é restaurada e no Stepped é aplicado um acréscimo vertical alternado de +0,1 e −0,1 studs/s. O pulso breve e o contato resultante arremessam outros jogadores.
+- O Fling altera somente a velocidade do root local, sem tocar nas demais partes, acessórios, propriedades físicas, colisões ou BodyAngularVelocity existentes. Pulsos repetidos não acumulam e um root ancorado não recebe pulso. Ao desligar, morrer, trocar de personagem ou encerrar o runtime, a velocidade base é restaurada e os jobs Fling, FlingRestore e FlingFlip são removidos.
+- A integração cobre o ciclo Heartbeat → RenderStepped → Stepped, ausência de alterações visuais ou físicas, pulsos repetidos sem acúmulo, partes novas e soltas, root ancorado, personagem ausente ou morto, retomada com vida, respawn e troca de personagem, fallback de Torso, Destroy do runtime, persistência e valor inválido. O Fling continua somente cliente, sem script de servidor nem RemoteEvent; a física e a replicação para outros jogadores no Roblox real não foram verificadas.
+
 ## 2.21.0
 
 - O interruptor Fling em User → Fling e a chave flingEnabled continuam iguais, mas o mecanismo agora reproduz o fling do Infinite Yield (DarkNetworks/Infinite-Yield, latest.lua 5.9.3): todas as BaseParts do avatar local recebem CustomPhysicalProperties com densidade math.huge, atrito 0,3 e elasticidade 0,5; o noclip é reaplicado a cada passo; partes diretas ficam com CanCollide=false, Massless=true e velocidade linear zerada; após 0,1 s, um BodyAngularVelocity é criado no HumanoidRootPart (ou Torso/UpperTorso) com AngularVelocity (0, 99999, 0), MaxTorque (0, math.huge, 0) e P=math.huge.
