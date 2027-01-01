@@ -16,6 +16,8 @@ modules/combat/auto_clicker.luau.inc
 modules/visual/esp.luau.inc
 modules/visual/markers.luau.inc
 modules/visual/high_alert.luau.inc
+modules/visual/map_geometry.luau.inc
+modules/visual/map_survey.luau.inc
 modules/visual/minimap.luau.inc
 modules/player/shift_lock.luau.inc
 ui/config.luau.inc

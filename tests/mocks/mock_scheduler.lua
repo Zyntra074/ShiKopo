@@ -96,6 +96,31 @@ end
 OverlapParams={new=function() return {} end}
 _G.OverlapParams=OverlapParams
 MockRoblox.SpatialParts={}
+function workspace:GetPartBoundsInBox(box,size,params)
+    MockRoblox.Counters.SpatialQueries+=1
+    MockRoblox.LastQuery={box=box,size=size,limit=params.MaxParts}
+    local result={}
+    for _,part in ipairs(MockRoblox.SpatialParts) do
+        if not part.Parent or part.CanQuery==false then continue end
+        local excluded=false
+        for _,owner in ipairs(params.FilterDescendantsInstances) do
+            if part:IsDescendantOf(owner) then excluded=true break end
+        end
+        if excluded then continue end
+        local cf,s=part.CFrame,part.Size
+        local a,b,c=cf.RightVector,cf.UpVector,cf.LookVector
+        local d=cf.Position-box.Position
+        local function overlaps(axis)
+            local extent=math.abs(a[axis])*s.X+math.abs(b[axis])*s.Y+math.abs(c[axis])*s.Z
+            return 2*math.abs(d[axis])<=size[axis]+extent
+        end
+        if overlaps("X") and overlaps("Y") and overlaps("Z") then
+            table.insert(result,part)
+            if #result>=params.MaxParts then break end
+        end
+    end
+    return result
+end
 function workspace:GetPartBoundsInRadius(center,radius,params)
     MockRoblox.Counters.SpatialQueries=MockRoblox.Counters.SpatialQueries+1
     local result={}

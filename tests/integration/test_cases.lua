@@ -1062,6 +1062,249 @@ test("High Alert alterna bordas e setas independentemente",function()
     core:SetArrowEnabled(false)
     assert(not r.Jobs.HighAlert)
 end)
+local function mapPart(x,y,z,w,h,t,rotation,parent)
+    local p=Instance.new("Part",parent or workspace)
+    p.Size,p.Position=Vector3.new(w,h,t),Vector3.new(x,y,z)
+    p.CFrame=CFrame.new(p.Position)*(rotation or CFrame.new())
+    p.Anchored=true
+    table.insert(MockRoblox.SpatialParts,p)
+    return p
+end
+local function startMap(r)
+    local m=r.Modules.MinimapCore
+    m:SetSize(200)
+    m:SetZoom(100)
+    m:SetTerrain(true)
+    m:SetEnabled(true)
+    MockRoblox.advance(0.2)
+    assert(#r.Errors==0 and #MockRoblox.AsyncErrors==0)
+    return m,r.Gui.ShiKopoMinimap.Map
+end
+local function visibleTiles(view,kind)
+    local n=0
+    for _,item in ipairs(view.Terrain:GetChildren()) do
+        if item.Visible and (not kind or kind==item.Name) then n+=1 end
+    end
+    return n
+end
+test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",function()
+    local r=setup()
+    local p=enemy("Altitude",Vector3.new(10,3,-20))
+    local m,v=startMap(r)
+    local dot=v.Player1000
+    assert(dot.Visible and dot.Size.X.Offset==6 and dot.Position.X.Offset==10 and dot.Position.Y.Offset==-20)
+    assert(v.Heading.Pointer and not v:FindFirstChild("DirLine") and not dot:FindFirstChild("Elevation"))
+    for _,a in ipairs({{5.99,0},{6,1},{13.99,1},{14,2},{27.99,2},{28,3},{100,3},{0,0}}) do
+        for _,sign in ipairs({-1,1}) do
+            p.Character.HumanoidRootPart.Position=Vector3.new(10,3+sign*a[1],-20)
+            MockRoblox.advance(0.1)
+            local stack=dot:FindFirstChild("Elevation")
+            if a[2]==0 then
+                assert(not stack or not stack.Visible)
+            else
+                assert(stack.Visible and stack.Position.X.Offset==9 and stack.Position.Y.Offset==0)
+                assert(stack.Rotation==(sign<0 and 180 or 0))
+                local count=0
+                for _,arrow in ipairs(stack:GetChildren()) do if arrow.Visible then count+=1 end end
+                assert(count==a[2] and dot.Size.X.Offset==6)
+            end
+        end
+    end
+    local root=Players.LocalPlayer.Character.HumanoidRootPart
+    root.CFrame=CFrame.lookAt(root.Position,root.Position+Vector3.new(1,0,0))
+    MockRoblox.advance(0.1)
+    assert(math.abs(v.Heading.Rotation-90)<0.01)
+    workspace.CurrentCamera.CFrame=root.CFrame
+    MockRoblox.advance(0.1)
+    assert(math.abs(v.Heading.Rotation)<0.01 and math.abs(dot.Position.X.Offset+20)<0.01)
+    assert(math.abs(dot.Position.Y.Offset+10)<0.01 and math.abs(v.Terrain.Rotation+90)<0.01)
+end)
+test("Minimapa recorta jogadores antes de criar marcadores e limpa respawn, morte e saída",function()
+    local r=setup()
+    local p=enemy("Fora",Vector3.new(85,35,85))
+    local m,v=startMap(r)
+    assert(not v:FindFirstChild("Player1000"))
+    m:SetRound(false)
+    MockRoblox.advance(0.1)
+    assert(v.Player1000.Visible and v.Player1000.Elevation.Position.X.Offset==9)
+    p.Character.HumanoidRootPart.Position=Vector3.new(99,35,0)
+    m:SetRound(true)
+    MockRoblox.advance(0.1)
+    assert(v.Player1000.Elevation.Position.X.Offset==-9)
+    p.Character.HumanoidRootPart.Position=Vector3.new(0,35,96)
+    MockRoblox.advance(0.1)
+    assert(v.Player1000.Position.Y.Offset==96 and v.Player1000.Elevation.Position.Y.Offset<0)
+    for i=0,71 do
+        local a=math.rad(i*5)
+        p.Character.HumanoidRootPart.Position=Vector3.new(99*math.cos(a),35,99*math.sin(a))
+        MockRoblox.advance(0.05)
+        local dot=v.Player1000
+        local x=dot.Position.X.Offset+dot.Elevation.Position.X.Offset
+        local y=dot.Position.Y.Offset+dot.Elevation.Position.Y.Offset
+        assert((math.abs(x)+3.5)^2+(math.abs(y)+8)^2<=10000)
+    end
+    p.Character.Humanoid.Health=0
+    MockRoblox.advance(0.1)
+    assert(not v.Player1000.Visible)
+    p.Character=MockRoblox.createMockCharacter("Novo",Vector3.new(2,3,3))
+    MockRoblox.advance(0.1)
+    assert(v.Player1000.Visible and not v.Player1000.Elevation.Visible)
+    Players.PlayerRemoving:Fire(p)
+    p:Destroy()
+    assert(not v:FindFirstChild("Player1000"))
+    local root=Players.LocalPlayer.Character
+    Players.LocalPlayer.Character=nil
+    MockRoblox.advance(0.1)
+    assert(not v.Visible)
+    Players.LocalPlayer.Character=root
+    MockRoblox.advance(0.1)
+    assert(v.Visible)
+end)
+test("Minimapa distingue pisos, teto, parede alta, rampa, objetos móveis e transparência local",function()
+    local r=setup()
+    mapPart(0,-0.5,0,100,1,100)
+    mapPart(0,-8.5,0,60,1,60)
+    mapPart(0,1.5,0,12,1,14)
+    mapPart(0,4,0,50,1,50)
+    mapPart(0,16,0,2,32,18)
+    mapPart(10,0,5,5,1,12,CFrame.Angles(0.4,0,0))
+    mapPart(1,3,0,5,6,1).Transparency=1
+    mapPart(2,3,0,5,6,1).LocalTransparencyModifier=1
+    mapPart(3,3,0,5,6,1,nil,Instance.new("Folder",Instance.new("Accessory",workspace)))
+    local door=mapPart(10,2,12,5,4,1)
+    door.Anchored=false
+    local m,v=startMap(r)
+    assert(visibleTiles(v)==6,visibleTiles(v))
+    assert(visibleTiles(v,"Floor")==1 and visibleTiles(v,"Lower")==1 and visibleTiles(v,"Raised")==1)
+    assert(visibleTiles(v,"Wall")==2 and visibleTiles(v,"Ramp")==1)
+    door.CFrame=CFrame.new(400,2,0)
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v,"Wall")==1)
+    door.CFrame=CFrame.new(5,2,2)
+    door.Size=Vector3.new(6,4,1)
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v,"Wall")==2)
+    door.Transparency=1
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v,"Wall")==1)
+    door:Destroy()
+    Players.LocalPlayer.Character.HumanoidRootPart.Position=Vector3.new(0,7.5,0)
+    MockRoblox.advance(0.2)
+    assert(visibleTiles(v,"Floor")==1 and visibleTiles(v,"Lower")==2)
+end)
+test("Minimapa aceita parede cujo centro está fora, recorta a diagonal e respeita os cantos",function()
+    local r=setup()
+    mapPart(170,3,0,162,6,2)
+    mapPart(82,3,82,4,6,1)
+    mapPart(80,3,80,40,6,1,CFrame.Angles(0,math.pi/4,0))
+    mapPart(130,3,0,2,6,12)
+    local m,v=startMap(r)
+    assert(visibleTiles(v)==1,visibleTiles(v))
+    assert(MockRoblox.LastQuery.size.X<240 and MockRoblox.LastQuery.size.Y==24)
+    m:SetRound(false)
+    MockRoblox.advance(0.15)
+    assert(visibleTiles(v)==3,visibleTiles(v))
+    m:SetZoom(50)
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v)==0)
+    m:SetZoom(200)
+    m:SetRender(100)
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v)==1)
+    m:SetRender(500)
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v)==4)
+end)
+test("Minimapa atualiza peças novas, remove fantasmas e não reescreve paredes ao girar",function()
+    local r=setup()
+    local m,v=startMap(r)
+    local p=mapPart(10,3,0,8,6,2)
+    MockRoblox.advance(1.1)
+    local tile=v.Terrain.Wall
+    local writes=0
+    tile.Changed:Connect(function() writes+=1 end)
+    for i=1,15 do
+        workspace.CurrentCamera.CFrame=CFrame.Angles(0,i/10,0)
+        MockRoblox.advance(0.05)
+    end
+    assert(writes==0 and tile.Visible)
+    p:Destroy()
+    MockRoblox.advance(0.1)
+    assert(visibleTiles(v)==0)
+    mapPart(600,3,2,6,6,2)
+    Players.LocalPlayer.Character.HumanoidRootPart.Position=Vector3.new(600,3,0)
+    MockRoblox.advance(0.15)
+    assert(visibleTiles(v)==1)
+    m:SetTerrain(false)
+    assert(#v.Terrain:GetChildren()==0)
+end)
+test("Minimapa mantém orçamento em cenário saturado e prioriza a área próxima",function()
+    local r=setup()
+    r:SetProfile("Econômico")
+    for i=1,630 do mapPart(70,3,i%40,4,6,1) end
+    mapPart(1,1,1,2,2,2)
+    local m,v=startMap(r)
+    MockRoblox.advance(1)
+    assert(visibleTiles(v,"Object")==1 and visibleTiles(v)==150,visibleTiles(v))
+    assert(#v.Terrain:GetChildren()<=150)
+    assert(MockRoblox.Counters.DescendantScans==0)
+    m:SetEnabled(false)
+    assert(#v.Terrain:GetChildren()==0 and not r.Jobs.Minimap)
+end)
+test("Minimapa descarta consulta antiga ao trocar zoom, perfil e personagem",function()
+    local r=setup()
+    for i=1,560 do mapPart(90,3,i%10,3,6,2) end
+    local m=r.Modules.MinimapCore
+    m:SetTerrain(true)
+    m:SetEnabled(true)
+    m:SetZoom(50)
+    r:SetProfile("Econômico")
+    MockRoblox.advance(0.5)
+    local v=r.Gui.ShiKopoMinimap.Map
+    assert(visibleTiles(v)==0)
+    m:SetZoom(150)
+    local previous=0
+    for i=1,8 do
+        MockRoblox.advance(0.1)
+        local current=#v.Terrain:GetChildren()
+        assert(current-previous<=48,"criação de estruturas sem limite")
+        previous=current
+    end
+    assert(visibleTiles(v)==150)
+    Players.LocalPlayer.Character=MockRoblox.createMockCharacter("Outro",Vector3.new(-700,3,0))
+    MockRoblox.advance(0.15)
+    assert(visibleTiles(v)==0)
+    assert(#MockRoblox.AsyncErrors==0 and #r.Errors==0)
+end)
+test("Minimapa reduz o pool, acompanha a janela e libera o arraste ao perder foco",function()
+    local r=setup()
+    r.Gui.AbsoluteSize=Vector2.new(800,600)
+    local m=r.Modules.MinimapCore
+    r:SetProfile("Alta atualização")
+    for i=1,750 do mapPart(i%50,3,i%60,2,6,2) end
+    m:SetTerrain(true)
+    m:SetEnabled(true)
+    MockRoblox.advance(1)
+    local hud=r.Gui.ShiKopoMinimap
+    local v=hud.Map
+    assert(#v.Terrain:GetChildren()==600)
+    r:SetProfile("Econômico")
+    MockRoblox.advance(1)
+    assert(#v.Terrain:GetChildren()==150)
+    local function mouse(kind,x,y) return {UserInputType=Enum.UserInputType[kind],Position=Vector3.new(x,y,0)} end
+    hud.InputBegan:Fire(mouse("MouseButton1",10,10))
+    UserInputService.InputChanged:Fire(mouse("MouseMovement",1000,1000))
+    assert(hud.Position.X.Offset==650 and hud.Position.Y.Offset==450)
+    UserInputService.WindowFocusReleased:Fire()
+    UserInputService.InputChanged:Fire(mouse("MouseMovement",0,0))
+    assert(hud.Position.X.Offset==650)
+    m:SetSize(300)
+    assert(hud.Position.X.Offset==500 and hud.Position.Y.Offset==300)
+    m:SetLocked(true)
+    hud.InputBegan:Fire(mouse("MouseButton1",100,100))
+    UserInputService.InputChanged:Fire(mouse("MouseMovement",50,50))
+    assert(hud.Position.X.Offset==500 and #r.Errors==0)
+end)
 test("Mapa vazio não varre a cada quadro",function()
     local r=setup()
     r.Modules.MinimapCore:SetTerrain(true)
@@ -1082,10 +1325,10 @@ test("Minimapa limita estruturas e libera pool ao desligar terreno",function()
     MockRoblox.advance(1)
     local frame=CoreGui.ShiKopoGui.ShiKopoMinimap
     local content=frame:GetChildren()[1]
-    assert(#content:GetChildren()<=r.MaxMapParts+4,"pool sem limite")
+    assert(#content.Terrain:GetChildren()==r.MaxMapParts,"pool sem limite")
     r.Modules.MinimapCore:SetTerrain(false)
     MockRoblox.advance(0.2)
-    assert(#content:GetChildren()<10,"terreno não foi liberado")
+    assert(#content.Terrain:GetChildren()==0,"terreno não foi liberado")
 end)
 test("Minimapa tolera câmera temporariamente ausente",function()
     local r=setup()
@@ -1986,7 +2229,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.24.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.25.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.25.0
+
+- O minimapa ganhou um ponteiro de direção e indicadores laterais de desnível com uma, duas ou três setas. O ponto de jogador mantém o tamanho nos três níveis.
+- O recorte considera a extensão das paredes, a rotação da câmera, a forma do mapa e os andares próximos aos pés do avatar. Peças móveis passam a atualizar a posição. As totalmente invisíveis deixam de aparecer mesmo com colisão.
+- A camada de estruturas gira em conjunto. A consulta espacial e a criação de elementos têm limites de trabalho. A configuração existente de tamanho, alcance, formato, terreno, arraste e perfis continua válida.
+- [Relatórios do simulador](reports/2.25.0-minimapa/) e [método de comparação](docs/MINIMAPA.md).
+
 ## 2.24.0
 
 - A janela Jogadores recebe a galeria de retratos com busca, ficha de perfil e ações por ícones. Ao selecionar alguém, a área de 432 × 284 px se expande para 626 × 284 px com o Outline à direita. As duas áreas compartilham arraste e escala.

@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.24.0
+# Infraestrutura de testes — ShiKopo 2.25.0
+
+[Minimapa](MINIMAPA.md) e [resultados da versão 2.25.0](../reports/2.25.0-minimapa/). A consulta de caixa no simulador testa a caixa alinhada ao mundo que envolve cada peça orientada. O recorte final usa o código Luau da distribuição.
 
 [Relatórios da Galeria e do Outline](../reports/2.24.0-galeria/). O teste de regressão coloca um membro em movimento em dois modelos sintéticos. Um usa Motor6D e o outro AnimationConstraint. Ele verifica posição e orientação de repouso, solda de acessório em sentido inverso, preservação da origem e independência das câmeras. A suíte de interface verifica busca, perfil, ícones e marcações.
 

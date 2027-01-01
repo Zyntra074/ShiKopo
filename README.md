@@ -1,4 +1,19 @@
-# ShiKopo 2.24.0
+# ShiKopo 2.25.0
+
+## Minimapa
+
+Em **Visual → Minimapa (Radar)**, ligue o minimapa e ative **Mostrar Mapa (Terreno)** para incluir estruturas. O topo acompanha a câmera. O ponteiro branco indica a direção do corpo. A coluna ao lado do ponto de cada jogador aponta para cima ou para baixo e troca de lado perto da borda.
+
+| Diferença de altura em studs | Indicação |
+| --- | --- |
+| Menos de 6 | Só o ponto |
+| 6 a menos de 14 | Uma seta |
+| 14 a menos de 28 | Duas setas |
+| 28 ou mais | Três setas |
+
+**Zoom** define o alcance do centro à borda em studs. **Render** limita a distância das estruturas. Aumentá-lo além da área visível não amplia o mapa. No formato quadrado, os jogadores também aparecem nos cantos. O padrão continua com 150 px de diâmetro, zoom de 250 studs e render de 500 studs.
+
+O piso inferior aparece mais escuro. Plataformas elevadas, rampas e paredes ganham tons progressivamente mais claros. Só entram peças consultáveis no cliente. MeshParts, uniões e rampas usam aproximações orientadas. O minimapa não reconstrói os voxels de Terrain. Veja [arquitetura e medições](docs/MINIMAPA.md).
 
 ## Noclip
 
@@ -33,7 +48,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.24.0-galeria/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.25.0-minimapa/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
