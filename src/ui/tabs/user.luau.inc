@@ -20,6 +20,17 @@ do
         end
     end)
 
+    local noclipKey = Enum.KeyCode.N
+    local noclipToggle = flightGroup:ToggleKeybind("Noclip",false,noclipKey,AvatarCollision.setNoclip,function(key)
+        noclipKey = key
+    end)
+    ConfigManager:Register("noclipEnabled",noclipToggle)
+    Runtime:Connect(UserInputService.InputBegan,function(input,processed)
+        if not processed and Runtime:Matches(input,noclipKey) and Flight.canReceiveInput() then
+            noclipToggle.Set(not noclipToggle.Get())
+        end
+    end)
+
     local flingGroup = User:Group("Fling",2)
     ConfigManager:Register("antiFlingEnabled",flingGroup:Toggle("Anti-Fling",false,enableAntiFling))
     ConfigManager:Register("flingEnabled",flingGroup:Toggle("Fling",false,enableFling))

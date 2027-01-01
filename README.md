@@ -1,4 +1,10 @@
-# ShiKopo 2.22.0
+# ShiKopo 2.23.0
+
+## Noclip
+
+Em **User → Voo**, use **Noclip** ou pressione **N**. O atalho é configurável e o controle começa desligado (`noclipEnabled`). O Fly continua independente em **J**. O Noclip desativa também a colisão com o chão. Para manter a altura, ative o Fly antes.
+
+Ao desligar, o hub restaura as colisões originais, exceto nas partes ainda usadas pelo TP de jogador. O Noclip acompanha o respawn. Os testes usam o simulador local. O comportamento no Roblox e a correção de posição pelo servidor ainda não foram verificados.
 
 ## Interface para desktop
 
@@ -27,7 +33,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.22.0-walkfling/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.23.0-noclip/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 

@@ -71,14 +71,6 @@ local KillAuraCore = (function()
     end
 
     local currentTarget = nil
-    local collisions = setmetatable({}, {__mode="k"})
-    local function restoreCollisions()
-        for part, value in pairs(collisions) do
-            if part.Parent then part.CanCollide=value end
-        end
-        collisions=setmetatable({}, {__mode="k"})
-    end
-
     local function update()
         if not isEnabled then 
             currentTarget = nil
@@ -112,18 +104,6 @@ local KillAuraCore = (function()
         end
     end
 
-    -- Noclip Logic
-    local function noclip()
-        if isEnabled and player.Character then
-            for _, part in pairs(player.Character:GetChildren()) do
-                if part:IsA("BasePart") and part.CanCollide then
-                    if collisions[part]==nil then collisions[part]=part.CanCollide end
-                    part.CanCollide = false
-                end
-            end
-        end
-    end
-
     function KillAura:TeleportOnce()
         local target = findNearestTarget()
         if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
@@ -140,9 +120,8 @@ local KillAuraCore = (function()
     function KillAura:SetEnabled(enabled)
         isEnabled = enabled==true
         currentTarget=nil
-        if not isEnabled then restoreCollisions() end
         Runtime:SetJob("TpPlayer",isEnabled,RunService.Heartbeat,0,update)
-        Runtime:SetJob("TpPlayerColisao",isEnabled,RunService.Stepped,0,noclip)
+        AvatarCollision.setTP(isEnabled)
         if getgenv then getgenv().KillAuraEnabled = isEnabled end
     end
     function KillAura:SetTargetMode(mode)

@@ -858,8 +858,8 @@ local function runUI(setup)
             end
         end
     end
-    assert(binds==7 and favorites==#getgenv().FavoritedOrder,binds)
-    print("[PASS] Seletor M1/M2 e remoção nos seis campos, M2 fora do campo e Favoritos no nome")
+    assert(binds==8 and favorites==#getgenv().FavoritedOrder,binds)
+    print("[PASS] Seletor M1/M2 e remoção nos sete campos, M2 fora do campo e Favoritos no nome")
     print("[PASS] "..binds.." atalhos com cancelamento por foco, navegação e clique processado, "..favorites.." favoritos")
     local function actions(root)
         trigger(root,"Ir ao alvo")

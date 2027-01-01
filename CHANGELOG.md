@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.23.0
+
+- Novo Noclip em User → Voo, com tecla N configurável e estado salvo em noclipEnabled. A implementação segue a ideia de percorrer as partes locais no Stepped do [Infinite Yield](https://github.com/DarkNetworks/Infinite-Yield/blob/bd7d651997bad79add9428ee147eb88307524de8/latest.lua#L6719-L6739).
+- O TP e o Noclip compartilham a restauração de CanCollide. A suíte cobre acessórios removidos, morte, respawn, encerramento e desligamento dos controles nas duas ordens.
+
 ## 2.22.0
 
 - O Fling em User → Fling passa a usar o mecanismo walkfling: o avatar local continua normal, sem noclip, densidade infinita, Massless, giro nem BodyAngularVelocity. A referência é o walkfling usado em scripts públicos da comunidade (como 18drsl-bot/walkfling-gui) e o protótipo local fling-basico.lua; o repositório oficial do Infinite Yield não possui comando walkfling.

@@ -1,10 +1,10 @@
-# Infraestrutura de testes — ShiKopo 2.22.0
+# Infraestrutura de testes — ShiKopo 2.23.0
 
 Revisão de 01/01/2027. As metas anteriores de uma arquitetura modular futura foram substituídas pela descrição dos testes realmente existentes.
 
 O teste de interrupção mantém as animações pendentes para verificar cancelamento, restauração da escala e direção das abas. O simulador não mede a fluidez no cliente.
 
-A suíte completa está publicada em [tests/](../tests/). Evidências da versão 2.22.0: [reports/2.22.0-walkfling/](../reports/2.22.0-walkfling/). A validação de 2.19.0 permanece em [reports/2.19.0-partes/](../reports/2.19.0-partes/). A validação de 2.18.5 permanece em [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
+A suíte completa está publicada em [tests/](../tests/). [Resultados de 2.23.0](../reports/2.23.0-noclip/) com 114 testes de integração, 67 controles e 8 atalhos na interface. Evidências da versão 2.22.0: [reports/2.22.0-walkfling/](../reports/2.22.0-walkfling/). A validação de 2.19.0 permanece em [reports/2.19.0-partes/](../reports/2.19.0-partes/). A validação de 2.18.5 permanece em [reports/2.18.5-painel/](../reports/2.18.5-painel/). A troca de marca está registrada em reports/2026-10-25-shikopo/. A pasta reports/2026-10-25 conserva a validação histórica da versão 2.1.0.
 
 ## Ambiente
 

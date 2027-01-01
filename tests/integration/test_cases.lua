@@ -15,7 +15,7 @@ test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
     assert(count(r.Modules)==14)
-    assert(count(r.ConfigManager.Controls)==66,count(r.ConfigManager.Controls))
+    assert(count(r.ConfigManager.Controls)==67,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -1057,6 +1057,60 @@ test("Anti-Fling local preserva quedas, assentos e troca de personagem",function
     set(r,"antiFlingEnabled",false)
     assert(not r.Jobs.AntiFling and step(460,0,60).X==460)
 end)
+test("Noclip respeita entrada, acessórios, morte, respawn e encerramento",function()
+    local r=setup()
+    local lp=Players.LocalPlayer
+    local me=lp.Character
+    local root,head=me.HumanoidRootPart,me.Head
+    local control=r.ConfigManager.Controls.noclipEnabled
+    head.CanCollide=false
+    assert(not control.Get() and control.GetKey()==Enum.KeyCode.N and not r.Jobs.Noclip)
+    MockRoblox.input("N",true,true)
+    assert(not control.Get())
+    MockRoblox.input("N",false)
+    MockRoblox.input("N",true)
+    assert(control.Get() and r.Jobs.Noclip and not root.CanCollide)
+    local handle=Instance.new("Part",Instance.new("Accessory",me))
+    root.CanCollide=true
+    RunService.Stepped:Fire(0,1/60)
+    assert(not root.CanCollide and not handle.CanCollide)
+    handle.Parent=workspace
+    RunService.Stepped:Fire(0,1/60)
+    assert(handle.CanCollide)
+    me.Humanoid.Health=0
+    RunService.Stepped:Fire(0,1/60)
+    assert(root.CanCollide and not head.CanCollide)
+    me.Humanoid.Health=100
+    RunService.Stepped:Fire(0,1/60)
+    assert(not root.CanCollide)
+    lp.CharacterRemoving:Fire(me)
+    assert(root.CanCollide and not head.CanCollide)
+    lp.Character=MockRoblox.createMockCharacter("Novo",Vector3.new(0,3,0))
+    lp.CharacterAdded:Fire(lp.Character)
+    RunService.Stepped:Fire(0,1/60)
+    local replacement=lp.Character.HumanoidRootPart
+    assert(not replacement.CanCollide)
+    r:Destroy()
+    assert(replacement.CanCollide and not r.Jobs.Noclip)
+end)
+test("Noclip e TP preservam colisões nas duas ordens de desligamento",function()
+    local r=setup()
+    local me=Players.LocalPlayer.Character
+    local handle=Instance.new("Part",Instance.new("Accessory",me))
+    local root=me.HumanoidRootPart
+    me.Head.CanCollide=false
+    for _,first in ipairs({"noclipEnabled","killAuraEnabled"}) do
+        local second=first=="noclipEnabled" and "killAuraEnabled" or "noclipEnabled"
+        set(r,first,true)
+        set(r,second,true)
+        assert(not root.CanCollide and not handle.CanCollide)
+        set(r,first,false)
+        assert(not root.CanCollide and handle.CanCollide==(first=="noclipEnabled"))
+        set(r,second,false)
+        assert(root.CanCollide and handle.CanCollide and not me.Head.CanCollide)
+        assert(not r.Jobs.Noclip and not r.Jobs.TpPlayerColisao)
+    end
+end)
 local function flingNear(a,b) return math.abs(a-b)<0.001 end
 local function flingVec(v,x,y,z)
     return flingNear(v.X,x) and flingNear(v.Y,y) and flingNear(v.Z,z)
@@ -1459,7 +1513,7 @@ test("Atalhos removidos sobrevivem à gravação e não reativam os valores padr
             control.SetKey(r.Unbound)
         end
     end
-    assert(count(bindings)==6)
+    assert(count(bindings)==7)
     getgenv().UnlockMouseKey=r.Unbound
     assert(config:Save(),config.LastError)
     for name,key in pairs(bindings) do config.Controls[name].SetKey(key) end
@@ -1839,7 +1893,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.22.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.23.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

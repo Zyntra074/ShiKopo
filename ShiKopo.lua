@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.22.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.23.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -532,6 +532,67 @@ local RespawnCore = (function()
     if player.Character then onCharacter(player.Character) end
     Runtime:AddCleanup(function() Core:SetEnabled(false); Runtime:Disconnect(died) end)
     return Core
+end)()
+
+-- A referência do Infinite Yield (latest.lua, bd7d651) usa Stepped antes da física.
+-- O TP cobre filhos diretos. O Noclip também cobre acessórios e ferramentas.
+local AvatarCollision = (function()
+    local saved = {}
+    local activeCharacter
+    local full, direct = false, false
+
+    local function restore()
+        for part,value in pairs(saved) do part.CanCollide = value end
+        table.clear(saved)
+        activeCharacter = nil
+    end
+
+    local function step()
+        local character = player.Character
+        if character ~= activeCharacter then restore() end
+        if not character or not (full or direct) then return end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local allParts = full and humanoid and humanoid.Health > 0
+        if not (allParts or direct) then restore() return end
+        activeCharacter = character
+        for part,value in pairs(saved) do
+            if not ((direct and part.Parent == character) or (allParts and part:IsDescendantOf(character))) then
+                part.CanCollide = value
+                saved[part] = nil
+            end
+        end
+        local parts = allParts and character:GetDescendants() or character:GetChildren()
+        for _,part in ipairs(parts) do
+            if part:IsA("BasePart") then
+                if saved[part] == nil then saved[part] = part.CanCollide end
+                if part.CanCollide then part.CanCollide = false end
+            end
+        end
+    end
+
+    local function configure()
+        Runtime:SetJob("Noclip",full,RunService.Stepped,0,step)
+        Runtime:SetJob("TpPlayerColisao",direct and not full,RunService.Stepped,0,step)
+        if full or direct then step() else restore() end
+    end
+
+    Runtime:Connect(player.CharacterRemoving,function(character)
+        if character == activeCharacter then restore() end
+    end)
+    Runtime:AddCleanup(function()
+        full,direct = false,false
+        restore()
+    end)
+    return {
+        setNoclip = function(enabled)
+            full = enabled == true
+            configure()
+        end,
+        setTP = function(enabled)
+            direct = enabled == true
+            configure()
+        end,
+    }
 end)()
 
 -- Desktop flight. The slider is logarithmic, velocity is in studs/second.
@@ -1324,14 +1385,6 @@ local KillAuraCore = (function()
     end
 
     local currentTarget = nil
-    local collisions = setmetatable({}, {__mode="k"})
-    local function restoreCollisions()
-        for part, value in pairs(collisions) do
-            if part.Parent then part.CanCollide=value end
-        end
-        collisions=setmetatable({}, {__mode="k"})
-    end
-
     local function update()
         if not isEnabled then 
             currentTarget = nil
@@ -1365,18 +1418,6 @@ local KillAuraCore = (function()
         end
     end
 
-    -- Noclip Logic
-    local function noclip()
-        if isEnabled and player.Character then
-            for _, part in pairs(player.Character:GetChildren()) do
-                if part:IsA("BasePart") and part.CanCollide then
-                    if collisions[part]==nil then collisions[part]=part.CanCollide end
-                    part.CanCollide = false
-                end
-            end
-        end
-    end
-
     function KillAura:TeleportOnce()
         local target = findNearestTarget()
         if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
@@ -1393,9 +1434,8 @@ local KillAuraCore = (function()
     function KillAura:SetEnabled(enabled)
         isEnabled = enabled==true
         currentTarget=nil
-        if not isEnabled then restoreCollisions() end
         Runtime:SetJob("TpPlayer",isEnabled,RunService.Heartbeat,0,update)
-        Runtime:SetJob("TpPlayerColisao",isEnabled,RunService.Stepped,0,noclip)
+        AvatarCollision.setTP(isEnabled)
         if getgenv then getgenv().KillAuraEnabled = isEnabled end
     end
     function KillAura:SetTargetMode(mode)
@@ -8695,6 +8735,17 @@ do
     Runtime:Connect(UserInputService.InputBegan,function(input,processed)
         if not processed and Runtime:Matches(input,flightKey) and Flight.canReceiveInput() then
             flightToggle.Set(not flightToggle.Get())
+        end
+    end)
+
+    local noclipKey = Enum.KeyCode.N
+    local noclipToggle = flightGroup:ToggleKeybind("Noclip",false,noclipKey,AvatarCollision.setNoclip,function(key)
+        noclipKey = key
+    end)
+    ConfigManager:Register("noclipEnabled",noclipToggle)
+    Runtime:Connect(UserInputService.InputBegan,function(input,processed)
+        if not processed and Runtime:Matches(input,noclipKey) and Flight.canReceiveInput() then
+            noclipToggle.Set(not noclipToggle.Get())
         end
     end)
 
