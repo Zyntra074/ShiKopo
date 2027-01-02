@@ -72,6 +72,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
     local ServerGroup = Settings:Group("Servidores",2)
     ServerGroup:ActionButton("Reload no Server", "Reload", function()
         if pending or preparing then return end
+        ConfigManager:Flush()
         preparing=true
         local message = "Reconectando..."
         local travel
@@ -294,7 +295,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
     end
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
     ConfigManager:Register("decorationsEnabled",decorations)
-    PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)
+    ConfigManager.Profiling=PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)
     PerfGroup:Button("Mostrar diagnóstico",function()
         local info=Runtime:GetDiagnostics()
         print("[ShiKopo] "..HttpService:JSONEncode(info))
@@ -307,6 +308,14 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
         game:GetService("StarterGui"):SetCore("SendNotification", {Title="ShiKopo", Text=msg, Duration=3})
     end
 
+    local automatic
+    automatic=ManagerGroup:Toggle("Salvar automaticamente",false,function(on)
+        if not ConfigManager:SetAutomatic(on) then
+            Runtime:Delay(0,function() automatic.Set(not on) end)
+        end
+    end)
+    ConfigManager.Automatic=automatic
+    ManagerGroup:ProfilePicker()
     ManagerGroup:Button("Salvar Configurações", function()
         if writefile then
             local success = ConfigManager:Save()

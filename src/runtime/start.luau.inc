@@ -2,6 +2,7 @@ Runtime.Modules={Flight=Flight,MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCo
     KillAuraCore=KillAuraCore,HitboxExpand=HitboxExpand,AutoShotCore=AutoShotCore,AutoClickerCore=AutoClickerCore,
     ESPCore=ESPCore,MinimapCore=MinimapCore,FreeShiftLockCore=FreeShiftLockCore,FlingCore=FlingCore}
 Runtime.ConfigManager=ConfigManager
+ConfigManager:StartAutomatic()
 Win.Reveal()
 Runtime.Initializing=false
 env.ShiKopoLoaded=true

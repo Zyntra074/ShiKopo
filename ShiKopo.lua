@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.27.2", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.28.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -2544,9 +2544,11 @@ local MinimapCore = (function()
         drag = nil
         highlight(false)
     end
+    local savedPosition
     local function place(x,y)
         local bounds = Runtime.Gui.AbsoluteSize
-        if bounds.X<size or bounds.Y<size then return end
+        savedPosition={x=x,y=y}
+        if not container or bounds.X<size or bounds.Y<size then return end
         container.Position = UDim2.fromOffset(math.clamp(x,0,bounds.X-size),math.clamp(y,0,bounds.Y-size))
     end
     -- O interior move o HUD. A borda redimensiona em torno do ponto oposto.
@@ -2634,6 +2636,7 @@ local MinimapCore = (function()
         container = frame(Runtime.Gui,"ShiKopoMinimap",size,size,nil,1)
         container.Active = true
         container.Position = UDim2.new(1,-size-20,0,20)
+        if savedPosition then place(savedPosition.x,savedPosition.y) end
         canvas = Instance.new("CanvasGroup")
         canvas.Name,canvas.Size = "Map",UDim2.fromScale(1,1)
         canvas.BackgroundColor3,canvas.BackgroundTransparency = Color3.fromRGB(26,28,38),0.16
@@ -2663,8 +2666,7 @@ local MinimapCore = (function()
         Runtime:Connect(UserInputService.WindowFocusReleased,releaseDrag)
         Runtime:Connect(Runtime.Gui:GetPropertyChangedSignal("AbsoluteSize"),function()
             releaseDrag()
-            local p = container and container.Position
-            if p and p.X.Scale==0 then place(p.X.Offset,p.Y.Offset) end
+            if savedPosition then place(savedPosition.x,savedPosition.y) end
         end)
     end
 
@@ -2766,6 +2768,15 @@ local MinimapCore = (function()
             container.Size,layer.Size = UDim2.fromOffset(size,size),UDim2.fromOffset(size,size)
             if p.X.Scale==0 and not drag then place(p.X.Offset,p.Y.Offset) end
         end
+    end
+    function map:GetPosition()
+        return savedPosition and table.clone(savedPosition) or false
+    end
+    function map:SetPosition(value)
+        releaseDrag()
+        savedPosition=nil
+        if value then place(value.x,value.y)
+        elseif container then container.Position=UDim2.new(1,-size-20,0,20) end
     end
     function map:SetLocked(value)
         locked = value==true
@@ -3126,14 +3137,30 @@ function ConfigManager:Validate(key,value)
     local expected=type(current)
     return type(value)==expected
 end
-function ConfigManager:Save()
+local function transient(key)
+    return key=="tpTarget" or key=="tpTeam" or key:match("^lista:.*:Exceção Times$")
+end
+local function playerList(key)
+    return key:match("^lista:.*:Exceção Jogadores$")
+end
+local function sameData(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" then return false end
+    for k,v in pairs(a) do if not sameData(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
+local autoPath = FOLDER_NAME.."/Automatic.json"
+function ConfigManager:Save(path)
+    path=path or FILE_PATH
     self.LastError=nil
-    EnsureFolder()
     if not writefile then self.LastError="Executor sem escrita de arquivos"; return false end
     local data={SchemaVersion=2,Controls={},Keys={},UnlockKey=getgenv().UnlockMouseKey.Name}
     for key,control in pairs(self.Controls) do
+        if transient(key) then continue end
         local ok,value=pcall(control.Get)
         if not ok or not self:Validate(key,value) then self.LastError="Não foi possível ler "..key; return false end
+        if playerList(key) then value=table.find(value,"Amigos") and {"Amigos"} or {} end
         data.Controls[key]=value
         if control.GetKey then
             local keyOk,binding=pcall(control.GetKey)
@@ -3141,28 +3168,33 @@ function ConfigManager:Save()
             data.Keys[key]=binding.Name
         end
     end
+    data.Desktop=self.ReadDesktop()
+    if path==autoPath and sameData(data,self.LastAuto) then return true end
+    EnsureFolder()
     local ok,encoded=pcall(function() return HttpService:JSONEncode(data) end)
     if not ok then self.LastError=tostring(encoded); return false end
     local ready,reason=self:Prepare(encoded)
     if not ready then self.LastError=reason; return false end
     local saved,err=pcall(function()
-        if isfile and readfile and isfile(FILE_PATH) then
-            local previous=readfile(FILE_PATH)
+        if isfile and readfile and isfile(path) then
+            local previous=readfile(path)
+            if previous==encoded then return end
             local valid,reason,unsupported=self:Prepare(previous)
             if unsupported then error(reason) end
             if valid then
-                writefile(FILE_PATH..".bak",previous)
-                assert(readfile(FILE_PATH..".bak")==previous,"Backup incompleto")
+                writefile(path..".bak",previous)
+                assert(readfile(path..".bak")==previous,"Backup incompleto")
             end
         end
         -- Staging e backup: não assumir renamefile/atomicidade em APIs de executor.
-        writefile(FILE_PATH..".tmp",encoded)
-        if readfile then assert(readfile(FILE_PATH..".tmp")==encoded,"Verificação da escrita falhou") end
-        writefile(FILE_PATH,encoded)
-        if readfile then assert(readfile(FILE_PATH)==encoded,"Arquivo final incompleto") end
-        if delfile then pcall(delfile,FILE_PATH..".tmp") end
+        writefile(path..".tmp",encoded)
+        if readfile then assert(readfile(path..".tmp")==encoded,"Verificação da escrita falhou") end
+        writefile(path,encoded)
+        if readfile then assert(readfile(path)==encoded,"Arquivo final incompleto") end
+        if delfile then pcall(delfile,path..".tmp") end
     end)
     if not saved then self.LastError=tostring(err) end
+    if saved and path==autoPath then self.LastAuto=HttpService:JSONDecode(encoded) end
     return saved
 end
 function ConfigManager:Prepare(content)
@@ -3206,10 +3238,19 @@ function ConfigManager:Prepare(content)
         if unlock~=nil then
             assert(type(unlock)=="string" and Runtime:Binding(unlock),"Tecla de cursor inválida (UnlockKey)")
         end
+        if data.Desktop~=nil then self.CheckDesktop(data.Desktop) end
         local ordered={}
         for key,value in pairs(values) do
             assert(type(key)=="string","Nome de controle inválido")
-            if self.Controls[key] then
+            if self.Controls[key] and not transient(key) then
+                if playerList(key) then
+                    assert(type(value)=="table","Lista inválida")
+                    local keep=table.find(value,"Amigos") and {"Amigos"} or {}
+                    for _,item in ipairs(self.Controls[key].Get()) do
+                        if item~="Amigos" then table.insert(keep,item) end
+                    end
+                    values[key],value=keep,keep
+                end
                 assert(self:Validate(key,value),"Tipo ou valor inválido em "..key)
                 table.insert(ordered,key)
             end
@@ -3224,7 +3265,7 @@ function ConfigManager:Prepare(content)
             end
         end
         assert(#ordered>0 or unlock~=nil or hasBinding,"Configuração sem ajustes reconhecidos")
-        return {Values=values,Bindings=bindings,Unlock=unlock,Ordered=ordered}
+        return {Values=values,Bindings=bindings,Unlock=unlock,Ordered=ordered,Desktop=data.Desktop}
     end)
     if not ok then return nil,tostring(result) end
     return result,reason,unsupported
@@ -3237,12 +3278,13 @@ function ConfigManager:Decode(path)
     if not ok then return nil,tostring(content) end
     return self:Prepare(content)
 end
-function ConfigManager:Load()
+function ConfigManager:Load(path)
+    path=path or FILE_PATH
     self.LastError,self.LastRecovery=nil,false
-    local plan,err,unsupported=self:Decode(FILE_PATH)
+    local plan,err,unsupported=self:Decode(path)
     local recovery=false
     if not plan and not unsupported then
-        plan=self:Decode(FILE_PATH..".bak")
+        plan=self:Decode(path..".bak")
         recovery=plan~=nil
     end
     if not plan then self.LastError=err; return false end
@@ -3264,6 +3306,7 @@ function ConfigManager:Load()
         if control.GetKey then oldKeys[key]=control.GetKey() end
     end
     local oldUnlock=getgenv().UnlockMouseKey
+    local oldDesktop=plan.Desktop and self.ReadDesktop()
     local function apply(control,value)
         local failures=Runtime.FailureSerial
         local ok,result=pcall(control.Set,value)
@@ -3286,8 +3329,10 @@ function ConfigManager:Load()
             getgenv().UnlockMouseKey=Runtime:Binding(unlock)
             if self.ShowCursorKey then self.ShowCursorKey(getgenv().UnlockMouseKey) end
         end
+        if plan.Desktop then self.ApplyDesktop(plan.Desktop) end
     end)
     if not ok then
+        if oldDesktop then pcall(self.ApplyDesktop,oldDesktop) end
         for key,value in pairs(old) do
             if key:match("Enabled$") and type(value)=="boolean" then pcall(self.Controls[key].Set,false) end
         end
@@ -3303,6 +3348,110 @@ function ConfigManager:Load()
     return true
 end
 
+do
+    local prefix = FOLDER_NAME.."/Perfil-"
+    local flag = FOLDER_NAME.."/Automatic.txt"
+    local timer,enabled,starting=nil,false,false
+    local function normalizeName(name)
+        if type(name)~="string" then return end
+        name=name:match("^%s*(.-)%s*$")
+        if name=="" or #name>96 or not utf8.len(name) or utf8.len(name)>40
+            or name:find('[%c<>:"/\\|?*]') or name:find("..",1,true) or name:sub(-1)=="." then return end
+        return name
+    end
+    function ConfigManager:Profiles()
+        if not listfiles then return {},"Digite o nome para carregar" end
+        EnsureFolder()
+        local ok,paths=pcall(listfiles,FOLDER_NAME)
+        if not ok or type(paths)~="table" then return {},"Falha ao listar saves" end
+        local names={}
+        for _,path in ipairs(paths) do
+            local file=path:gsub("\\","/"):match("([^/]+)$")
+            local name=file and file:match("^Perfil%-(.+)%.json$")
+            if name and name==normalizeName(name) then table.insert(names,name) end
+        end
+        table.sort(names)
+        return names
+    end
+    function ConfigManager:Profile(name,writing,overwrite)
+        name=normalizeName(name)
+        if not name then return false,"Use um nome válido de até 40 caracteres" end
+        if not (isfile and readfile) then return false,"Leitura de arquivos indisponível" end
+        local path=prefix..name..".json"
+        if writing then
+            local ok,exists=pcall(isfile,path)
+            if not ok then return false,"Falha ao consultar o perfil" end
+            if exists and not overwrite then return false,"Confirme a substituição",true end
+            if self:Save(path) then return true,"Perfil salvo" end
+        elseif self:Load(path) then
+            return true,self.LastRecovery and "Backup carregado" or "Perfil carregado"
+        end
+        return false,self.LastError
+    end
+    local function alert(message)
+        pcall(function()
+            game:GetService("StarterGui"):SetCore("SendNotification",{Title="ShiKopo",Text=message,Duration=5})
+        end)
+    end
+    function ConfigManager:Flush()
+        if not enabled or self.Flushing then return true end
+        self.Flushing=true
+        local ok,result=pcall(self.Save,self,autoPath)
+        self.Flushing=false
+        if not ok or not result then
+            if not self.AutoError then alert("Falha ao salvar sessão. "..tostring(ok and self.LastError or result)) end
+            self.AutoError=true
+            return false
+        end
+        self.AutoError=nil
+        return true
+    end
+    local function poll()
+        if not enabled or not Runtime.Alive then return end
+        ConfigManager:Flush()
+        if enabled and Runtime.Alive then timer=Runtime:Delay(2,poll) end
+    end
+    function ConfigManager:SetAutomatic(on)
+        if enabled==on then return true end
+        if not starting then
+            local ok,err=pcall(function()
+                assert(readfile and isfile and writefile,"O executor precisa ler e gravar arquivos")
+                EnsureFolder()
+                if on then
+                    self.LastAuto=nil
+                    assert(self:Save(autoPath),self.LastError)
+                end
+                local value=on and "1" or "0"
+                writefile(flag,value)
+                assert(readfile(flag)==value,"Preferência não confirmada")
+            end)
+            if not ok then alert(tostring(err)); return false end
+        end
+        Runtime:Cancel(timer)
+        enabled=on
+        if on then timer=Runtime:Delay(2,poll) end
+        return true
+    end
+    function ConfigManager:StartAutomatic()
+        Runtime:AddCleanup(function() self:Flush() end)
+        Runtime:Connect(Players.PlayerRemoving,function(other)
+            if other==player then self:Flush() end
+        end)
+        if not (isfile and readfile) then return end
+        local ok,state=pcall(function() return isfile(flag) and readfile(flag) end)
+        if not ok then alert("Falha ao ler a preferência de salvamento"); return end
+        if state~="1" then return end
+        local loaded,success=pcall(self.Load,self,autoPath)
+        if not loaded or not success then
+            alert("Sessão não carregada. Salvamento pausado. "..tostring(loaded and self.LastError or success))
+            return
+        end
+        if self.LastRecovery then alert("Sessão recuperada do backup") end
+        starting=true
+        self.Automatic.Set(true)
+        starting=false
+    end
+end
 function VoidLib:CreateWindow()
     if guiRoot:FindFirstChild("ShiKopoGui") then guiRoot.ShiKopoGui:Destroy() end
 
@@ -7110,6 +7259,94 @@ THE SOFTWARE.
                 return InputObj
             end
             
+            function GroupObj:ProfilePicker()
+                local row = CreateElementFrame()
+                row.Name,row.Size = "SavePanel",UDim2.new(1,0,0,30)
+                local function element(kind,parent,name,title,x,y,w,h)
+                    local item=Instance.new(kind)
+                    item.Name,item.Text=name,title
+                    item.Position,item.Size=UDim2.fromOffset(x,y),UDim2.new(w, -6,0,h)
+                    item.BorderSizePixel,item.Font,item.TextSize=0,Style.Font.Control,Style.Size.Body
+                    Style.paint(item,"BackgroundColor3","Field")
+                    Style.paint(item,"TextColor3","Text")
+                    if kind~="TextBox" then item.TextTruncate=Enum.TextTruncate.AtEnd end
+                    Instance.new("UICorner",item).CornerRadius=UDim.new(0,Style.Radius.Control)
+                    item.Parent=parent
+                    return item
+                end
+                local open=element("TextButton",row,"Open","Saves",3,2,1,26)
+                local editor=panel(row,"Editor",Themes.Sidebar,6)
+                editor.Position,editor.Size,editor.Visible=UDim2.fromOffset(0,32),UDim2.new(1,0,0,178),false
+                local name=element("TextBox",editor,"ProfileName","",3,4,1,26)
+                name.PlaceholderText,name.ClearTextOnFocus="Nome do save",false
+                local save=element("TextButton",editor,"Save","Salvar",3,34,0.5,26)
+                local load=element("TextButton",editor,"Load","Carregar",3,34,0.5,26)
+                load.Position=UDim2.new(0.5,3,0,34)
+                local status=element("TextLabel",editor,"Status","",3,62,1,21)
+                status.BackgroundTransparency=1
+                local list=Instance.new("ScrollingFrame")
+                list.Name,list.BackgroundTransparency,list.BorderSizePixel="Profiles",1,0
+                list.Position,list.Size=UDim2.fromOffset(0,85),UDim2.new(1,0,0,90)
+                list.ScrollBarThickness,list.Parent=4,editor
+                Style.paint(list,"ScrollBarImageColor3","Accent")
+                local confirm
+                local function reset()
+                    confirm=nil
+                    save.Text="Salvar"
+                end
+                local names,buttons={},{}
+                list.CanvasPosition=Vector2.new(0,0)
+                local function render()
+                    local top=math.max(0,math.floor(list.CanvasPosition.Y/29))
+                    for slot=1,5 do
+                        local value=names[top+slot]
+                        local button=buttons[slot]
+                        if value and not button then
+                            button=element("TextButton",list,"Profile",value,2,0,1,26)
+                            buttons[slot]=button
+                            Runtime:Connect(button.MouseButton1Click,function()
+                                name.Text=button.Text
+                                reset()
+                                status.Text="Selecionado"
+                            end)
+                        end
+                        if button then
+                            button.Visible=value~=nil
+                            if value then
+                                button.Position=UDim2.fromOffset(2,(top+slot-1)*29)
+                                button.Text=value
+                            end
+                        end
+                    end
+                end
+                Runtime:Connect(list:GetPropertyChangedSignal("CanvasPosition"),render)
+                local function refresh()
+                    local reason
+                    names,reason=ConfigManager:Profiles()
+                    list.CanvasSize=UDim2.fromOffset(0,#names*29)
+                    list.CanvasPosition=Vector2.new(0,0)
+                    render()
+                    status.Text=reason or (#names==0 and "Nenhum save" or "Escolha um save")
+                end
+                Runtime:Connect(name:GetPropertyChangedSignal("Text"),reset)
+                Runtime:Connect(open.MouseButton1Click,function()
+                    reset()
+                    editor.Visible=not editor.Visible
+                    row.Size=UDim2.new(1,0,0,editor.Visible and 212 or 30)
+                    if editor.Visible then refresh() end
+                end)
+                local function run(writing)
+                    local ok,message,duplicate=ConfigManager:Profile(name.Text,writing,confirm==name.Text)
+                    reset()
+                    if duplicate then confirm=name.Text; save.Text="Substituir" end
+                    if ok and writing then refresh() end
+                    status.Text=tostring(message)
+                    Style.paint(status,"TextColor3",ok and "Accent" or "TextDim")
+                end
+                Runtime:Connect(save.MouseButton1Click,function() run(true) end)
+                Runtime:Connect(load.MouseButton1Click,function() run(false) end)
+            end
+
             function GroupObj:Credits()
                 local row = CreateElementFrame()
                 row.Name,row.Size = "DiscordCredits",UDim2.new(1,0,0,62)
@@ -8412,6 +8649,50 @@ THE SOFTWARE.
         ContextMenuFrame.Visible = false
     end
 
+    local windows = {Menu=Main,Favorites=FavHUDFrame}
+    function ConfigManager.ReadDesktop()
+        local state={Map=MinimapCore:GetPosition(),Width=preferredSize.X.Offset,Height=preferredSize.Y.Offset,
+            Side=lane.preferred,Distance=lane.distance,Profiling=Runtime.Profiling}
+        for key,frame in pairs(windows) do
+            state[key]=desk.moved[frame] and {x=frame.Position.X.Offset,y=frame.Position.Y.Offset} or false
+        end
+        EnsureFavoritedOrder()
+        state.Order=table.clone(getgenv().FavoritedOrder)
+        return state
+    end
+    function ConfigManager.CheckDesktop(state)
+        assert(type(state)=="table" and validData(state),"Layout inválido")
+        for _,key in ipairs({"Map","Menu","Players","Favorites"}) do
+            local p=state[key]
+            assert(p==false or type(p)=="table" and type(p.x)=="number" and type(p.y)=="number","Posição inválida")
+        end
+        assert(state.Width>=1 and state.Height>=1 and state.Distance>=0 and (state.Side==1 or state.Side==-1),"Dimensões inválidas")
+        assert(type(state.Profiling)=="boolean" and type(state.Order)=="table","Preferências inválidas")
+        local seen={}
+        for i,name in pairs(state.Order) do
+            assert(type(i)=="number" and i%1==0 and i>=1 and i<=#state.Order and type(name)=="string" and not seen[name],"Favorito inválido")
+            seen[name]=true
+        end
+    end
+    function ConfigManager.ApplyDesktop(state)
+        lane.preferred,lane.distance=state.Side,state.Distance
+        preferredSize=UDim2.fromOffset(state.Width,state.Height)
+        for key,frame in pairs(windows) do
+            local p=state[key]
+            desk.moved[frame]=p and true or nil
+            if p then frame.Position=UDim2.fromOffset(p.x,p.y) end
+        end
+        resizeWindow()
+        MinimapCore:SetPosition(state.Map)
+        ConfigManager.Profiling.Set(state.Profiling)
+        if not sameData(state.Order,getgenv().FavoritedOrder) then
+            local mods={}
+            for _,name in ipairs(state.Order) do mods[name]=true end
+            getgenv().FavoritedMods,getgenv().FavoritedOrder=mods,table.clone(state.Order)
+            if FavHUDFrame.Visible then RefreshFavHUD() end
+            SaveFavoritesToFile()
+        end
+    end
     function Window:ShowMeter(enabled)
         desk.setMeter(enabled)
         resizeWindow()
@@ -8524,6 +8805,7 @@ THE SOFTWARE.
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
         desk.mountPlayers(bar,tool)
+        windows.Players=ScreenGui.PlayerPanel
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)
@@ -9300,6 +9582,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
     local ServerGroup = Settings:Group("Servidores",2)
     ServerGroup:ActionButton("Reload no Server", "Reload", function()
         if pending or preparing then return end
+        ConfigManager:Flush()
         preparing=true
         local message = "Reconectando..."
         local travel
@@ -9522,7 +9805,7 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
     end
     local decorations=PerfGroup:Toggle("Efeitos decorativos",false,function(value) Runtime.SetDecorations(value) end)
     ConfigManager:Register("decorationsEnabled",decorations)
-    PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)
+    ConfigManager.Profiling=PerfGroup:Toggle("Medir custo das funções",false,function(value) Runtime.Profiling=value end)
     PerfGroup:Button("Mostrar diagnóstico",function()
         local info=Runtime:GetDiagnostics()
         print("[ShiKopo] "..HttpService:JSONEncode(info))
@@ -9535,6 +9818,14 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
         game:GetService("StarterGui"):SetCore("SendNotification", {Title="ShiKopo", Text=msg, Duration=3})
     end
 
+    local automatic
+    automatic=ManagerGroup:Toggle("Salvar automaticamente",false,function(on)
+        if not ConfigManager:SetAutomatic(on) then
+            Runtime:Delay(0,function() automatic.Set(not on) end)
+        end
+    end)
+    ConfigManager.Automatic=automatic
+    ManagerGroup:ProfilePicker()
     ManagerGroup:Button("Salvar Configurações", function()
         if writefile then
             local success = ConfigManager:Save()
@@ -9641,6 +9932,7 @@ Runtime.Modules={Flight=Flight,MouseUnlocker=MouseUnlocker,RespawnCore=RespawnCo
     KillAuraCore=KillAuraCore,HitboxExpand=HitboxExpand,AutoShotCore=AutoShotCore,AutoClickerCore=AutoClickerCore,
     ESPCore=ESPCore,MinimapCore=MinimapCore,FreeShiftLockCore=FreeShiftLockCore,FlingCore=FlingCore}
 Runtime.ConfigManager=ConfigManager
+ConfigManager:StartAutomatic()
 Win.Reveal()
 Runtime.Initializing=false
 env.ShiKopoLoaded=true

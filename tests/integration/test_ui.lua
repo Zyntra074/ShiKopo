@@ -984,6 +984,31 @@ local function runUI(setup)
         trigger(settings,"Reconectar")
         assert(#MockRoblox.Teleports==3)
     end
+    do
+        local auto=r.ConfigManager.Automatic
+        click(auto.Frame.Switch)
+        assert(auto.Get() and readfile("ShiKopo/Automatic.txt")=="1")
+        click(auto.Frame.Switch)
+        assert(not auto.Get() and readfile("ShiKopo/Automatic.txt")=="0")
+        local saves=assert(settings:FindFirstChild("SavePanel",true))
+        click(saves.Open)
+        local editor=saves.Editor
+        assert(visible(editor))
+        editor.ProfileName.Text="Perfil UI"
+        click(editor.Save)
+        assert(isfile("ShiKopo/Perfil-Perfil UI.json"))
+        editor.ProfileName.Text=""
+        click(editor.Profiles.Profile)
+        assert(editor.ProfileName.Text=="Perfil UI")
+        click(editor.Save)
+        assert(editor.Save.Text=="Substituir")
+        click(editor.Save)
+        assert(editor.Save.Text=="Salvar")
+        click(editor.Load)
+        assert(editor.Status.Text=="Perfil carregado",editor.Status.Text)
+        click(saves.Open)
+        assert(not visible(editor))
+    end
     trigger(settings,"Salvar ajustes")
     assert(isfile("ShiKopo/Config.json"))
     trigger(main,"Local")

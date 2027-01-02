@@ -2244,15 +2244,151 @@ test("Atalhos removidos sobrevivem à gravação e não reativam os valores padr
     MockRoblox.input("J",true)
     assert(config.Controls.flightEnabled.Get())
 end)
-test("Exceções de jogadores persistem junto com a interface",function()
+test("Saves excluem jogadores e times e preservam a opção Amigos e a sessão de destino",function()
     local r=setup()
+    local c=r.ConfigManager
     local key="lista:Aimbot Principal:Exceção Jogadores"
+    local team="lista:Aimbot Principal:Exceção Times"
     set(r,key,{"Amigos","Nobody"})
-    assert(r.ConfigManager:Save())
-    set(r,key,{})
-    assert(r.ConfigManager:Load(),r.ConfigManager.LastError)
-    assert(#r.ConfigManager.Controls[key].Get()==2)
-    assert(r.Modules.AimbotCore:GetFilters().Players.Amigos)
+    set(r,team,{"Azul"})
+    assert(c:Save())
+    local raw=readfile("ShiKopo/Config.json")
+    for _,text in ipairs({"Nobody","Azul","tpTeam","tpTarget","Exceção Times"}) do assert(not raw:find(text,1,true),text) end
+    set(r,key,{"Atual"})
+    set(r,team,{"Vermelho"})
+    assert(c:Load(),c.LastError)
+    local list=c.Controls[key].Get()
+    assert(#list==2 and table.find(list,"Amigos") and table.find(list,"Atual"))
+    assert(c.Controls[team].Get()[1]=="Vermelho")
+    writefile("ShiKopo/Config.json",'{"tpTarget":"Ausente","tpTeam":"Antigo","minimapSize":278}')
+    assert(c:Load() and c.Controls.minimapSize.Get()==278)
+end)
+test("Perfis independentes preservam posição, favoritos, teclas e backup",function()
+    local r,s,hud,controls,m=interactiveRadar()
+    local c=r.ConfigManager
+    controls.flightEnabled.SetKey(Enum.KeyCode.P)
+    s.begin(300,250)
+    s.move(320,290)
+    s.finish()
+    getgenv().FavoritedMods={Fly=true}
+    getgenv().FavoritedOrder={"Fly"}
+    assert(c:Profile("  Exploração  ",true))
+    local path="ShiKopo/Perfil-Exploração.json"
+    local first=readfile(path)
+    set(r,"minimapZoom",90)
+    controls.flightEnabled.SetKey(Enum.KeyCode.J)
+    m:SetPosition({x=450,y=98})
+    getgenv().FavoritedMods={}
+    getgenv().FavoritedOrder={}
+    assert(c:Profile("Outro",true))
+    local ok,_,duplicate=c:Profile("Exploração",true)
+    assert(not ok and duplicate and first==readfile(path))
+    assert(c:Profile("Exploração",false))
+    assert(m:GetZoom()==250 and hud.Position.X.Offset==220 and hud.Position.Y.Offset==190)
+    assert(controls.flightEnabled.GetKey()==Enum.KeyCode.P and getgenv().FavoritedMods.Fly)
+    assert(c:Profile("Outro",false))
+    assert(m:GetZoom()==90 and hud.Position.X.Offset==450 and #getgenv().FavoritedOrder==0)
+    assert(c:Profile("Exploração",true,true) and readfile(path..".bak")==first)
+    writefile(path,"{")
+    assert(c:Profile("Exploração",false) and c.LastRecovery and m:GetZoom()==250)
+    for _,bad in ipairs({"","  ","../teste","a/b","a:b","a*","abc.",string.rep("a",41)}) do
+        assert(not c:Profile(bad,true))
+    end
+    assert(#c:Profiles()==2)
+    assert(#r.Errors==0)
+end)
+test("Lista de mil perfis reutiliza cinco linhas e aceita carregar por nome sem listfiles",function()
+    local r=setup()
+    MockRoblox.advance(2)
+    local c=r.ConfigManager
+    set(r,"minimapZoom",117)
+    assert(c:Profile("P0001",true))
+    local raw=readfile("ShiKopo/Perfil-P0001.json")
+    for i=2,1000 do writefile(string.format("ShiKopo/Perfil-P%04d.json",i),raw) end
+    assert(#c:Profiles()==1000)
+    local panel=r.Gui.Main:FindFirstChild("SavePanel",true)
+    panel.Open.MouseButton1Click:Fire()
+    local list=panel.Editor.Profiles
+    assert(#list:GetChildren()==5)
+    list.CanvasPosition=Vector2.new(0,29000-90)
+    local found=false
+    for _,button in ipairs(list:GetChildren()) do
+        if button.Text=="P1000" then button.MouseButton1Click:Fire(); found=true end
+    end
+    assert(found and panel.Editor.ProfileName.Text=="P1000" and #list:GetChildren()==5)
+    local previous=listfiles
+    listfiles=nil
+    set(r,"minimapZoom",218)
+    assert(#c:Profiles()==0 and c:Profile("P1000",false) and c.Controls.minimapZoom.Get()==117)
+    listfiles=previous
+end)
+test("Gravação interrompida conserva o backup e sessão automática retoma após falha",function()
+    local r=setup()
+    local c=r.ConfigManager
+    c.Automatic.Set(true)
+    local path="ShiKopo/Automatic.json"
+    local before=readfile(path)
+    local old=writefile
+    writefile=function(file,body)
+        if file==path then old(file,"{") else old(file,body) end
+    end
+    set(r,"minimapSize",223)
+    MockRoblox.advance(2.2)
+    assert(c.AutoError and readfile(path..".bak")==before)
+    writefile=old
+    MockRoblox.advance(2.2)
+    assert(not c.AutoError and c:Decode(path).Values.minimapSize==223)
+    c.Automatic.Set(false)
+    local oldLayout=c.ReadDesktop()
+    oldLayout.Map={x="ruim",y=0}
+    local invalid=game:GetService("HttpService"):JSONEncode({SchemaVersion=2,Controls={minimapSize=111},Desktop=oldLayout})
+    writefile("ShiKopo/Perfil-Invalido.json",invalid)
+    assert(not c:Profile("Invalido",false) and c.Controls.minimapSize.Get()==223)
+end)
+test("Sessão automática restaura na próxima execução, evita escrita ociosa e respeita desligamento",function()
+    local r,s,hud,controls,m=interactiveRadar()
+    local c=r.ConfigManager
+    local path="ShiKopo/Automatic.json"
+    assert(not c.Automatic.Get() and not isfile(path))
+    c.Automatic.Set(true)
+    assert(c.Automatic.Get() and isfile(path))
+    local writes=0
+    local original=writefile
+    writefile=function(file,body) writes+=1; original(file,body) end
+    MockRoblox.advance(4.2)
+    assert(writes==0,writes)
+    set(r,"minimapZoom",135)
+    set(r,"minimapSize",180)
+    controls.flightEnabled.SetKey(Enum.KeyCode.P)
+    m:SetPosition({x=100,y=120})
+    MockRoblox.advance(2.2)
+    assert(writes>0)
+    set(r,"minimapZoom",111)
+    r:Destroy()
+    writefile=original
+    local saved=readfile(path)
+    local function restart(flag,body)
+        return setup({BeforeBoot=function()
+            writefile("ShiKopo/Automatic.txt",flag)
+            writefile(path,body)
+        end})
+    end
+    r=restart("1",saved)
+    c=r.ConfigManager
+    MockRoblox.advance(3)
+    assert(c.Automatic.Get() and c.Controls.minimapZoom.Get()==111,c.LastError)
+    assert(c.Controls.minimapEnabled.Get() and c.Controls.minimapSize.Get()==180)
+    assert(c.Controls.flightEnabled.GetKey()==Enum.KeyCode.P)
+    assert(r.Modules.MinimapCore:GetPosition().x==100)
+    c.Automatic.Set(false)
+    set(r,"minimapZoom",320)
+    MockRoblox.advance(3)
+    assert(readfile("ShiKopo/Automatic.txt")=="0" and readfile(path)==saved)
+    r=restart("0",saved)
+    assert(not r.ConfigManager.Automatic.Get() and r.Modules.MinimapCore:GetZoom()~=111)
+    r=restart("1","{corrupt")
+    MockRoblox.advance(5)
+    assert(not r.ConfigManager.Automatic.Get() and readfile(path)=="{corrupt")
 end)
 test("Configuração legada com booleano ESP continua legível",function()
     local r=setup()
@@ -2607,7 +2743,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.27.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.28.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

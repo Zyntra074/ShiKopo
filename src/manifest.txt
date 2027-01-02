@@ -20,6 +20,7 @@ modules/visual/map_survey.luau.inc
 modules/visual/minimap.luau.inc
 modules/player/shift_lock.luau.inc
 ui/config.luau.inc
+ui/profiles.luau.inc
 ui/window.luau.inc
 ui/components.luau.inc
 ui/favorites.luau.inc

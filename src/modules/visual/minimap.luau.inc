@@ -139,9 +139,11 @@
         drag = nil
         highlight(false)
     end
+    local savedPosition
     local function place(x,y)
         local bounds = Runtime.Gui.AbsoluteSize
-        if bounds.X<size or bounds.Y<size then return end
+        savedPosition={x=x,y=y}
+        if not container or bounds.X<size or bounds.Y<size then return end
         container.Position = UDim2.fromOffset(math.clamp(x,0,bounds.X-size),math.clamp(y,0,bounds.Y-size))
     end
     -- O interior move o HUD. A borda redimensiona em torno do ponto oposto.
@@ -229,6 +231,7 @@
         container = frame(Runtime.Gui,"ShiKopoMinimap",size,size,nil,1)
         container.Active = true
         container.Position = UDim2.new(1,-size-20,0,20)
+        if savedPosition then place(savedPosition.x,savedPosition.y) end
         canvas = Instance.new("CanvasGroup")
         canvas.Name,canvas.Size = "Map",UDim2.fromScale(1,1)
         canvas.BackgroundColor3,canvas.BackgroundTransparency = Color3.fromRGB(26,28,38),0.16
@@ -258,8 +261,7 @@
         Runtime:Connect(UserInputService.WindowFocusReleased,releaseDrag)
         Runtime:Connect(Runtime.Gui:GetPropertyChangedSignal("AbsoluteSize"),function()
             releaseDrag()
-            local p = container and container.Position
-            if p and p.X.Scale==0 then place(p.X.Offset,p.Y.Offset) end
+            if savedPosition then place(savedPosition.x,savedPosition.y) end
         end)
     end
 
@@ -361,6 +363,15 @@
             container.Size,layer.Size = UDim2.fromOffset(size,size),UDim2.fromOffset(size,size)
             if p.X.Scale==0 and not drag then place(p.X.Offset,p.Y.Offset) end
         end
+    end
+    function map:GetPosition()
+        return savedPosition and table.clone(savedPosition) or false
+    end
+    function map:SetPosition(value)
+        releaseDrag()
+        savedPosition=nil
+        if value then place(value.x,value.y)
+        elseif container then container.Position=UDim2.new(1,-size-20,0,20) end
     end
     function map:SetLocked(value)
         locked = value==true

@@ -1,4 +1,4 @@
-# ShiKopo 2.27.2
+# ShiKopo 2.28.0
 
 ## Créditos
 
@@ -60,7 +60,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.27.2-minimapa/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.28.0-saves/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -68,7 +68,7 @@ O arquivo principal agora é **[ShiKopo.lua](ShiKopo.lua)**, anteriormente chama
 
 ## Nome e arquivos anteriores
 
-O hub agora se chama **ShiKopo**, incluindo menu, notificações e diagnóstico. As novas configurações e favoritos ficam em `ShiKopo/`. Quando há arquivos em `DreeZyHub/` e o destino ainda não existe, a inicialização copia `Config.json`, `Config.json.bak` e `Favorites.json` sem remover os originais. Os arquivos novos têm prioridade; o carregamento de configurações continua manual. Falhas na importação são registradas no diagnóstico.
+O hub agora se chama **ShiKopo**, incluindo menu, notificações e diagnóstico. As novas configurações e favoritos ficam em `ShiKopo/`. Quando há arquivos em `DreeZyHub/` e o destino ainda não existe, a inicialização copia `Config.json`, `Config.json.bak` e `Favorites.json` sem remover os originais. Os arquivos novos têm prioridade; a restauração automática depende da opção em Gerenciamento. Falhas na importação são registradas no diagnóstico.
 
 O Hub não baixa scripts nem substitui arquivos locais durante a reconexão.
 
@@ -130,22 +130,25 @@ Sem a API Drawing, o restante da interface inicializa. Os controles de ESP infor
 
 ## Configurações e favoritos
 
-O salvamento é manual pelos botões de Configs:
+Em **Configs → Gerenciamento**, escolha como guardar os ajustes.
 
-- ShiKopo/Config.json: esquema 2, com valores e atalhos.
-- ShiKopo/Config.json.bak: última cópia anterior aprovada pela validação de estrutura, valores e atalhos.
-- ShiKopo/Config.json.tmp: etapa de escrita, removida após sucesso se o executor oferece exclusão.
-- ShiKopo/Favorites.json: favoritos e sua ordem.
+- **Salvar automaticamente** começa desligado. Ao ligar, grava a sessão atual e a restaura na próxima execução. A cada dois segundos o Hub verifica mudanças e só grava se necessário. Também tenta salvar antes de reconectar e ao fechar normalmente. Uma interrupção abrupta pode perder as mudanças mais recentes.
+- **Saves** abre o gerenciador de perfis. Digite um nome de até 40 caracteres e clique em **Salvar**. Para atualizar um perfil existente, confirme em **Substituir**. Para restaurar, escolha o nome na lista e clique em **Carregar**. Sem `listfiles`, digite o nome diretamente. Não há limite de quantidade definido pelo Hub. O espaço e as permissões de arquivos do executor determinam a capacidade.
+- **Salvar ajustes** e **Carregar ajustes** mantêm o arquivo rápido das versões anteriores.
 
-Esses caminhos são relativos ao espaço de arquivos do executor, não necessariamente à pasta Downloads.
+A opção automática é independente dos perfis. Carregar um perfil com a opção ligada atualiza a sessão automática no próximo ciclo. Alterar a sessão depois não altera o perfil manual.
 
-São persistidos 66 controles, incluindo listas de exceção, partes do corpo do Aimbot, partes de hitbox, alvo do Auto Click, alvo/time do TP, cores do ESP e perfil de desempenho. Atalhos são armazenados separadamente no mesmo esquema.
+Os arquivos ficam na pasta `ShiKopo/` do executor. A sessão usa `Automatic.json`, a preferência usa `Automatic.txt`, cada perfil usa `Perfil-<nome>.json` e os ajustes rápidos usam `Config.json`. A gravação usa um temporário `.tmp` e conserva a versão válida anterior em `.bak`. Se a sessão automática e o backup falharem ao abrir, o Hub pausa o salvamento para preservar os arquivos.
+
+Os saves incluem controles, atalhos, tema, cores, opções de desempenho, favoritos e sua ordem, dimensões do HUD de favoritos, posição do indicador de desempenho e posições do menu, da galeria e do minimapa. A posição do minimapa fica em pixels e é limitada ao espaço disponível. Favoritos também continuam em `Favorites.json`.
+
+Jogadores, equipes específicas, marcações, alvo observado e exceções individuais pertencem à partida. Carregar não substitui as seleções atuais por nomes de outra partida. A opção geral **Amigos**, a tecla do Auto Click e as partes do corpo selecionadas continuam salvas.
 
 O carregamento aceita JSON legado e Base64 legado. Valores são validados antes da aplicação; recursos são desativados durante a mudança e reativados depois. Em falha de aplicação, o gerenciador tenta restaurar o estado anterior e informa erro. Se o principal estiver ilegível ou contiver valores inválidos, o Hub tenta o backup e informa a recuperação. Uma versão desconhecida do arquivo principal bloqueia o carregamento e a gravação. Favoritos inválidos abrem como lista vazia e o arquivo é preservado até a próxima edição. Não há garantia de escrita atômica em APIs de executor.
 
 ## Reconectar
 
-Em **Configs → Servidores**, ative **Autoexecutar script** e clique em **Reconectar**. A opção acompanha a viagem e permanece ligada na chegada. O carregamento das demais configurações continua manual.
+Em **Configs → Servidores**, ative **Autoexecutar script** e clique em **Reconectar**. A opção acompanha a viagem e permanece ligada na chegada. Se Salvar automaticamente estiver ligado, a próxima execução também restaura a sessão.
 
 Na execução por arquivo, mantenha a mesma versão do Hub em `ShiKopo/ShiKopo.lua` ou `ShiKopo.lua` na raiz de arquivos do ambiente. O primeiro caminho tem prioridade. É necessário suporte à fila de teleporte, à leitura local e à execução de Luau no destino. O marcador de versão verifica compatibilidade e não autentica o arquivo. Use apenas sua cópia de confiança.
 

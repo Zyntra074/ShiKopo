@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.28.0
+
+- Gerenciamento ganhou salvamento automático opcional e perfis com nome. Os botões de ajustes rápidos continuam disponíveis.
+- Posições, favoritos, preferências e atalhos acompanham os saves. Jogadores e equipes específicos ficam na sessão.
+- A lista de perfis reutiliza cinco linhas. O Hub confirma substituições e mantém um backup por arquivo.
+- [Testes dos saves](reports/2.28.0-saves/).
+
 ## 2.27.2
 
 - Durante a espectação, girar a câmera deixa de deslocar a seta local. O mapa mantém a orientação fixa e o jogador observado continua no centro.

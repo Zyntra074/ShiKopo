@@ -1,4 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.27.2
+# Infraestrutura de testes — ShiKopo 2.28.0
+
+[Resultados dos saves](../reports/2.28.0-saves/). Os testes usam o sistema de arquivos em memória do simulador. Cobrem execução nova com a sessão ativa ou desligada, último ajuste ao fechar, ausência de escrita ociosa, mil perfis, seleção da última linha, restauração sem listfiles, favoritos, posições, atalhos, equipes e nomes transitórios. Exercitam gravação interrompida, recuperação do backup, configuração danificada e rejeição de caminhos inválidos. A suíte de interface clica em Salvar automaticamente, Saves, Salvar, Substituir e Carregar.
+
+No cliente, arraste o minimapa, defina uma tecla e salve um perfil. Ative o salvamento automático, altere o zoom e aguarde mais de dois segundos. Execute o script novamente, compare o zoom e carregue o perfil. Confira a posição e a tecla em outra experiência.
 
 [Resultados de 2.27.2](../reports/2.27.2-minimapa/). Com os personagens parados, o teste exige que a posição e a direção da seta permaneçam constantes ao girar a câmera. A versão 2.27.1 falhou ao girar 180°. Também são verificados o movimento independente dos personagens, a visão vertical e o retorno à rotação pela câmera ao fechar a galeria.
 

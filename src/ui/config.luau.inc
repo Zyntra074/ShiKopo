@@ -165,14 +165,30 @@ function ConfigManager:Validate(key,value)
     local expected=type(current)
     return type(value)==expected
 end
-function ConfigManager:Save()
+local function transient(key)
+    return key=="tpTarget" or key=="tpTeam" or key:match("^lista:.*:Exceção Times$")
+end
+local function playerList(key)
+    return key:match("^lista:.*:Exceção Jogadores$")
+end
+local function sameData(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" then return false end
+    for k,v in pairs(a) do if not sameData(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
+local autoPath = FOLDER_NAME.."/Automatic.json"
+function ConfigManager:Save(path)
+    path=path or FILE_PATH
     self.LastError=nil
-    EnsureFolder()
     if not writefile then self.LastError="Executor sem escrita de arquivos"; return false end
     local data={SchemaVersion=2,Controls={},Keys={},UnlockKey=getgenv().UnlockMouseKey.Name}
     for key,control in pairs(self.Controls) do
+        if transient(key) then continue end
         local ok,value=pcall(control.Get)
         if not ok or not self:Validate(key,value) then self.LastError="Não foi possível ler "..key; return false end
+        if playerList(key) then value=table.find(value,"Amigos") and {"Amigos"} or {} end
         data.Controls[key]=value
         if control.GetKey then
             local keyOk,binding=pcall(control.GetKey)
@@ -180,28 +196,33 @@ function ConfigManager:Save()
             data.Keys[key]=binding.Name
         end
     end
+    data.Desktop=self.ReadDesktop()
+    if path==autoPath and sameData(data,self.LastAuto) then return true end
+    EnsureFolder()
     local ok,encoded=pcall(function() return HttpService:JSONEncode(data) end)
     if not ok then self.LastError=tostring(encoded); return false end
     local ready,reason=self:Prepare(encoded)
     if not ready then self.LastError=reason; return false end
     local saved,err=pcall(function()
-        if isfile and readfile and isfile(FILE_PATH) then
-            local previous=readfile(FILE_PATH)
+        if isfile and readfile and isfile(path) then
+            local previous=readfile(path)
+            if previous==encoded then return end
             local valid,reason,unsupported=self:Prepare(previous)
             if unsupported then error(reason) end
             if valid then
-                writefile(FILE_PATH..".bak",previous)
-                assert(readfile(FILE_PATH..".bak")==previous,"Backup incompleto")
+                writefile(path..".bak",previous)
+                assert(readfile(path..".bak")==previous,"Backup incompleto")
             end
         end
         -- Staging e backup: não assumir renamefile/atomicidade em APIs de executor.
-        writefile(FILE_PATH..".tmp",encoded)
-        if readfile then assert(readfile(FILE_PATH..".tmp")==encoded,"Verificação da escrita falhou") end
-        writefile(FILE_PATH,encoded)
-        if readfile then assert(readfile(FILE_PATH)==encoded,"Arquivo final incompleto") end
-        if delfile then pcall(delfile,FILE_PATH..".tmp") end
+        writefile(path..".tmp",encoded)
+        if readfile then assert(readfile(path..".tmp")==encoded,"Verificação da escrita falhou") end
+        writefile(path,encoded)
+        if readfile then assert(readfile(path)==encoded,"Arquivo final incompleto") end
+        if delfile then pcall(delfile,path..".tmp") end
     end)
     if not saved then self.LastError=tostring(err) end
+    if saved and path==autoPath then self.LastAuto=HttpService:JSONDecode(encoded) end
     return saved
 end
 function ConfigManager:Prepare(content)
@@ -245,10 +266,19 @@ function ConfigManager:Prepare(content)
         if unlock~=nil then
             assert(type(unlock)=="string" and Runtime:Binding(unlock),"Tecla de cursor inválida (UnlockKey)")
         end
+        if data.Desktop~=nil then self.CheckDesktop(data.Desktop) end
         local ordered={}
         for key,value in pairs(values) do
             assert(type(key)=="string","Nome de controle inválido")
-            if self.Controls[key] then
+            if self.Controls[key] and not transient(key) then
+                if playerList(key) then
+                    assert(type(value)=="table","Lista inválida")
+                    local keep=table.find(value,"Amigos") and {"Amigos"} or {}
+                    for _,item in ipairs(self.Controls[key].Get()) do
+                        if item~="Amigos" then table.insert(keep,item) end
+                    end
+                    values[key],value=keep,keep
+                end
                 assert(self:Validate(key,value),"Tipo ou valor inválido em "..key)
                 table.insert(ordered,key)
             end
@@ -263,7 +293,7 @@ function ConfigManager:Prepare(content)
             end
         end
         assert(#ordered>0 or unlock~=nil or hasBinding,"Configuração sem ajustes reconhecidos")
-        return {Values=values,Bindings=bindings,Unlock=unlock,Ordered=ordered}
+        return {Values=values,Bindings=bindings,Unlock=unlock,Ordered=ordered,Desktop=data.Desktop}
     end)
     if not ok then return nil,tostring(result) end
     return result,reason,unsupported
@@ -276,12 +306,13 @@ function ConfigManager:Decode(path)
     if not ok then return nil,tostring(content) end
     return self:Prepare(content)
 end
-function ConfigManager:Load()
+function ConfigManager:Load(path)
+    path=path or FILE_PATH
     self.LastError,self.LastRecovery=nil,false
-    local plan,err,unsupported=self:Decode(FILE_PATH)
+    local plan,err,unsupported=self:Decode(path)
     local recovery=false
     if not plan and not unsupported then
-        plan=self:Decode(FILE_PATH..".bak")
+        plan=self:Decode(path..".bak")
         recovery=plan~=nil
     end
     if not plan then self.LastError=err; return false end
@@ -303,6 +334,7 @@ function ConfigManager:Load()
         if control.GetKey then oldKeys[key]=control.GetKey() end
     end
     local oldUnlock=getgenv().UnlockMouseKey
+    local oldDesktop=plan.Desktop and self.ReadDesktop()
     local function apply(control,value)
         local failures=Runtime.FailureSerial
         local ok,result=pcall(control.Set,value)
@@ -325,8 +357,10 @@ function ConfigManager:Load()
             getgenv().UnlockMouseKey=Runtime:Binding(unlock)
             if self.ShowCursorKey then self.ShowCursorKey(getgenv().UnlockMouseKey) end
         end
+        if plan.Desktop then self.ApplyDesktop(plan.Desktop) end
     end)
     if not ok then
+        if oldDesktop then pcall(self.ApplyDesktop,oldDesktop) end
         for key,value in pairs(old) do
             if key:match("Enabled$") and type(value)=="boolean" then pcall(self.Controls[key].Set,false) end
         end

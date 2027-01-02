@@ -153,6 +153,50 @@
         ContextMenuFrame.Visible = false
     end
 
+    local windows = {Menu=Main,Favorites=FavHUDFrame}
+    function ConfigManager.ReadDesktop()
+        local state={Map=MinimapCore:GetPosition(),Width=preferredSize.X.Offset,Height=preferredSize.Y.Offset,
+            Side=lane.preferred,Distance=lane.distance,Profiling=Runtime.Profiling}
+        for key,frame in pairs(windows) do
+            state[key]=desk.moved[frame] and {x=frame.Position.X.Offset,y=frame.Position.Y.Offset} or false
+        end
+        EnsureFavoritedOrder()
+        state.Order=table.clone(getgenv().FavoritedOrder)
+        return state
+    end
+    function ConfigManager.CheckDesktop(state)
+        assert(type(state)=="table" and validData(state),"Layout inválido")
+        for _,key in ipairs({"Map","Menu","Players","Favorites"}) do
+            local p=state[key]
+            assert(p==false or type(p)=="table" and type(p.x)=="number" and type(p.y)=="number","Posição inválida")
+        end
+        assert(state.Width>=1 and state.Height>=1 and state.Distance>=0 and (state.Side==1 or state.Side==-1),"Dimensões inválidas")
+        assert(type(state.Profiling)=="boolean" and type(state.Order)=="table","Preferências inválidas")
+        local seen={}
+        for i,name in pairs(state.Order) do
+            assert(type(i)=="number" and i%1==0 and i>=1 and i<=#state.Order and type(name)=="string" and not seen[name],"Favorito inválido")
+            seen[name]=true
+        end
+    end
+    function ConfigManager.ApplyDesktop(state)
+        lane.preferred,lane.distance=state.Side,state.Distance
+        preferredSize=UDim2.fromOffset(state.Width,state.Height)
+        for key,frame in pairs(windows) do
+            local p=state[key]
+            desk.moved[frame]=p and true or nil
+            if p then frame.Position=UDim2.fromOffset(p.x,p.y) end
+        end
+        resizeWindow()
+        MinimapCore:SetPosition(state.Map)
+        ConfigManager.Profiling.Set(state.Profiling)
+        if not sameData(state.Order,getgenv().FavoritedOrder) then
+            local mods={}
+            for _,name in ipairs(state.Order) do mods[name]=true end
+            getgenv().FavoritedMods,getgenv().FavoritedOrder=mods,table.clone(state.Order)
+            if FavHUDFrame.Visible then RefreshFavHUD() end
+            SaveFavoritesToFile()
+        end
+    end
     function Window:ShowMeter(enabled)
         desk.setMeter(enabled)
         resizeWindow()
@@ -265,6 +309,7 @@
             filter:CaptureFocus()
         end,function() return filter:IsFocused() end)
         desk.mountPlayers(bar,tool)
+        windows.Players=ScreenGui.PlayerPanel
         Runtime:Connect(Main:GetPropertyChangedSignal("Visible"),updateMenu)
         Runtime:Connect(FavHUDFrame:GetPropertyChangedSignal("Visible"),updateFav)
         Runtime:Connect(filter.Focused,updateSearch)

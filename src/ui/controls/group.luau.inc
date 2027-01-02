@@ -319,6 +319,94 @@
                 return InputObj
             end
             
+            function GroupObj:ProfilePicker()
+                local row = CreateElementFrame()
+                row.Name,row.Size = "SavePanel",UDim2.new(1,0,0,30)
+                local function element(kind,parent,name,title,x,y,w,h)
+                    local item=Instance.new(kind)
+                    item.Name,item.Text=name,title
+                    item.Position,item.Size=UDim2.fromOffset(x,y),UDim2.new(w, -6,0,h)
+                    item.BorderSizePixel,item.Font,item.TextSize=0,Style.Font.Control,Style.Size.Body
+                    Style.paint(item,"BackgroundColor3","Field")
+                    Style.paint(item,"TextColor3","Text")
+                    if kind~="TextBox" then item.TextTruncate=Enum.TextTruncate.AtEnd end
+                    Instance.new("UICorner",item).CornerRadius=UDim.new(0,Style.Radius.Control)
+                    item.Parent=parent
+                    return item
+                end
+                local open=element("TextButton",row,"Open","Saves",3,2,1,26)
+                local editor=panel(row,"Editor",Themes.Sidebar,6)
+                editor.Position,editor.Size,editor.Visible=UDim2.fromOffset(0,32),UDim2.new(1,0,0,178),false
+                local name=element("TextBox",editor,"ProfileName","",3,4,1,26)
+                name.PlaceholderText,name.ClearTextOnFocus="Nome do save",false
+                local save=element("TextButton",editor,"Save","Salvar",3,34,0.5,26)
+                local load=element("TextButton",editor,"Load","Carregar",3,34,0.5,26)
+                load.Position=UDim2.new(0.5,3,0,34)
+                local status=element("TextLabel",editor,"Status","",3,62,1,21)
+                status.BackgroundTransparency=1
+                local list=Instance.new("ScrollingFrame")
+                list.Name,list.BackgroundTransparency,list.BorderSizePixel="Profiles",1,0
+                list.Position,list.Size=UDim2.fromOffset(0,85),UDim2.new(1,0,0,90)
+                list.ScrollBarThickness,list.Parent=4,editor
+                Style.paint(list,"ScrollBarImageColor3","Accent")
+                local confirm
+                local function reset()
+                    confirm=nil
+                    save.Text="Salvar"
+                end
+                local names,buttons={},{}
+                list.CanvasPosition=Vector2.new(0,0)
+                local function render()
+                    local top=math.max(0,math.floor(list.CanvasPosition.Y/29))
+                    for slot=1,5 do
+                        local value=names[top+slot]
+                        local button=buttons[slot]
+                        if value and not button then
+                            button=element("TextButton",list,"Profile",value,2,0,1,26)
+                            buttons[slot]=button
+                            Runtime:Connect(button.MouseButton1Click,function()
+                                name.Text=button.Text
+                                reset()
+                                status.Text="Selecionado"
+                            end)
+                        end
+                        if button then
+                            button.Visible=value~=nil
+                            if value then
+                                button.Position=UDim2.fromOffset(2,(top+slot-1)*29)
+                                button.Text=value
+                            end
+                        end
+                    end
+                end
+                Runtime:Connect(list:GetPropertyChangedSignal("CanvasPosition"),render)
+                local function refresh()
+                    local reason
+                    names,reason=ConfigManager:Profiles()
+                    list.CanvasSize=UDim2.fromOffset(0,#names*29)
+                    list.CanvasPosition=Vector2.new(0,0)
+                    render()
+                    status.Text=reason or (#names==0 and "Nenhum save" or "Escolha um save")
+                end
+                Runtime:Connect(name:GetPropertyChangedSignal("Text"),reset)
+                Runtime:Connect(open.MouseButton1Click,function()
+                    reset()
+                    editor.Visible=not editor.Visible
+                    row.Size=UDim2.new(1,0,0,editor.Visible and 212 or 30)
+                    if editor.Visible then refresh() end
+                end)
+                local function run(writing)
+                    local ok,message,duplicate=ConfigManager:Profile(name.Text,writing,confirm==name.Text)
+                    reset()
+                    if duplicate then confirm=name.Text; save.Text="Substituir" end
+                    if ok and writing then refresh() end
+                    status.Text=tostring(message)
+                    Style.paint(status,"TextColor3",ok and "Accent" or "TextDim")
+                end
+                Runtime:Connect(save.MouseButton1Click,function() run(true) end)
+                Runtime:Connect(load.MouseButton1Click,function() run(false) end)
+            end
+
             function GroupObj:Credits()
                 local row = CreateElementFrame()
                 row.Name,row.Size = "DiscordCredits",UDim2.new(1,0,0,62)
