@@ -14,13 +14,13 @@ O runtime compartilhado possui:
 - lista de jogadores invalidada por eventos e cache de amizade;
 - normalização de teclado/mouse e tratamento de foco;
 - erros limitados e diagnóstico opcional de custo;
-- registro dos 14 blocos em Runtime.Modules para integração/diagnóstico.
+- registro dos 13 blocos em Runtime.Modules para integração/diagnóstico.
 
 O estado acessível fica em getgenv().ShiKopoRuntime enquanto ativo. ShiKopoLoaded só é marcado após a conclusão do bootstrap. A compatibilidade com a marca anterior fica restrita à limpeza da instância anterior e à importação de arquivos. Não são usados contratos Services/Modules antigos como se já existissem.
 
 ## Blocos
 
-MouseUnlocker, RespawnCore, Flight, FlingCore, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, HighAlertCore, MinimapCore e FreeShiftLockCore.
+MouseUnlocker, RespawnCore, Flight, FlingCore, TeamManager, AimbotCore, KillAuraCore, HitboxExpand, AutoShotCore, AutoClickerCore, ESPCore, MinimapCore e FreeShiftLockCore.
 
 A interface e o ConfigManager ficam no mesmo arquivo. O HUD de desktop usa teclado e mouse com navegação horizontal. Existem cinco abas, 19 grupos e 66 controles persistidos, além de atalhos e tecla de cursor.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.27.0
+
+- Removidos Alerta de ameaça, Mostrar nas bordas, setas direcionais e respectivos controles, rotinas e opções de desempenho. Configurações antigas continuam legíveis.
+- Visual exibe ESP Jogadores à esquerda e Minimapa à direita.
+- Configs → Informações ganhou um cartão de créditos com o perfil do autor no Discord. Ver versão continua disponível.
+- [Relatórios de teste](reports/2.27.0-creditos/).
+
 ## 2.26.1
 
 - A roda sobre o minimapa ajusta o alcance pelo evento de entrada do mouse mesmo quando a ação da câmera não é chamada. O zoom continua sincronizado com o painel.

@@ -32,11 +32,11 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.26.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.27.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
-    Intervals = { ESP = 1/30, HighAlert = 1/20, Minimap = 1/20, Hitbox = 0.1 },
+    Intervals = { ESP = 1/30, Minimap = 1/20, Hitbox = 0.1 },
     MaxMapParts = 300, MaxInventoryDistance = 500,
 }
 env[Legacy.RuntimeKey], env[Legacy.LoadedKey] = nil, nil
@@ -176,9 +176,9 @@ function Runtime:SetJob(name, enabled, signal, interval, callback)
 end
 function Runtime:SetProfile(name)
     local profiles = {
-        ["Econômico"] = { ESP=1/20, HighAlert=1/10, Minimap=1/10, Hitbox=0.15, Map=150 },
-        ["Equilibrado"] = { ESP=1/30, HighAlert=1/20, Minimap=1/20, Hitbox=0.1, Map=300 },
-        ["Alta atualização"] = { ESP=1/60, HighAlert=1/30, Minimap=1/30, Hitbox=0.05, Map=600 },
+        ["Econômico"] = { ESP=1/20, Minimap=1/10, Hitbox=0.15, Map=150 },
+        ["Equilibrado"] = { ESP=1/30, Minimap=1/20, Hitbox=0.1, Map=300 },
+        ["Alta atualização"] = { ESP=1/60, Minimap=1/30, Hitbox=0.05, Map=600 },
     }
     local config = profiles[name]
     assert(config, "Perfil de desempenho inválido")

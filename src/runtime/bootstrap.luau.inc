@@ -12,12 +12,6 @@ if getgenv().ESPHealth == nil then getgenv().ESPHealth = false end
 if getgenv().ESPEnabled == nil then getgenv().ESPEnabled = false end
 if getgenv().ESPNames == nil then getgenv().ESPNames = false end
 if getgenv().ESPTracers == nil then getgenv().ESPTracers = false end
-if getgenv().HighAlertEnabled == nil then getgenv().HighAlertEnabled = false end
-if getgenv().HighAlertTeamCheck == nil then getgenv().HighAlertTeamCheck = true end
-if not getgenv().HighAlertThickness then getgenv().HighAlertThickness = 18 end
-if getgenv().HighAlertArrowEnabled == nil then getgenv().HighAlertArrowEnabled = false end
-if not getgenv().HighAlertArrowRadius then getgenv().HighAlertArrowRadius = 90 end
-if not getgenv().HighAlertArrowSize then getgenv().HighAlertArrowSize = 22 end
 if type(getgenv().UnlockMouseKey)=="table" and getgenv().UnlockMouseKey.Name=="Unbound" then
     getgenv().UnlockMouseKey=Runtime.Unbound
 elseif not getgenv().UnlockMouseKey then

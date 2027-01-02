@@ -319,6 +319,32 @@
                 return InputObj
             end
             
+            function GroupObj:Credits()
+                local row = CreateElementFrame()
+                row.Name,row.Size = "DiscordCredits",UDim2.new(1,0,0,62)
+                local avatar = Instance.new("ImageLabel")
+                avatar.Name,avatar.Size,avatar.Position = "Avatar",UDim2.fromOffset(42,42),UDim2.fromOffset(5,10)
+                avatar.BorderSizePixel,avatar.Image = 0,""
+                Style.paint(avatar,"BackgroundColor3","Field")
+                Instance.new("UICorner",avatar).CornerRadius = UDim.new(1,0)
+                avatar.Parent = row
+                local function line(name,value,y,size,color)
+                    local item = label(row,name,value,size,Themes[color])
+                    item.Position,item.Size = UDim2.fromOffset(56,y),UDim2.new(1,-60,0,18)
+                    Style.paint(item,"TextColor3",color)
+                    return item
+                end
+                line("Title","Créditos · Discord",3,11,"Accent")
+                local display = line("Display","Libra",21,14,"Text")
+                local handle = line("Handle","@libra_32",40,12,"TextDim")
+                local initial = label(avatar,"Initial","L",18,Themes.Accent)
+                initial.Size,initial.TextXAlignment = UDim2.fromScale(1,1),Enum.TextXAlignment.Center
+                Runtime:Connect(avatar:GetPropertyChangedSignal("IsLoaded"),function()
+                    initial.Visible = not avatar.IsLoaded or avatar.Image==""
+                end)
+                return avatar,display,handle,initial
+            end
+
             function GroupObj:Button(text, callback)
                 local BFrame = CreateElementFrame()
                 local Btn = Instance.new("TextButton")

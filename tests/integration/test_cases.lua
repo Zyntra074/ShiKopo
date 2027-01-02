@@ -14,8 +14,8 @@ end
 test("Inicializa cinco abas e todos os contratos",function()
     local r=setup()
     assert(r and r.Alive and not r.Initializing)
-    assert(count(r.Modules)==14)
-    assert(count(r.ConfigManager.Controls)==68,count(r.ConfigManager.Controls))
+    assert(count(r.Modules)==13)
+    assert(count(r.ConfigManager.Controls)==62,count(r.ConfigManager.Controls))
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
@@ -525,8 +525,6 @@ test("Inicializa sem Drawing e salva configurações",function()
     local r=setup({NoDrawing=true})
     assert(r and r.Alive and #r.Errors==0)
     assert(not r.Modules.ESPCore:IsEnabled())
-    assert(not r.Modules.HighAlertCore:IsArrowEnabled())
-    assert(r.Modules.HighAlertCore:GetArrowSize()==22)
     assert(r.ConfigManager:Save())
 end)
 test("Controle indisponível reverte o switch",function()
@@ -1075,17 +1073,54 @@ test("ESP tolera personagem sem Humanoid",function()
     MockRoblox.advance(0.2)
     assert(#r.Errors==0)
 end)
-test("High Alert alterna bordas e setas independentemente",function()
+test("Créditos atualizam nome e foto, mantêm o último perfil válido e pausam fora da aba",function()
     local r=setup()
-    local core=r.Modules.HighAlertCore
-    core:SetArrowEnabled(true)
-    MockRoblox.advance(0.2)
-    assert(r.Jobs.HighAlert and #Drawing._activeObjects==24)
-    core:SetEnabled(true)
-    core:SetEnabled(false)
-    assert(r.Jobs.HighAlert)
-    core:SetArrowEnabled(false)
-    assert(not r.Jobs.HighAlert)
+    MockRoblox.advance(3)
+    local main=r.Gui.Main
+    local card=assert(main:FindFirstChild("DiscordCredits",true))
+    local id="1399195457326026792"
+    local data={username="teste",global_name="Autor",avatar=string.rep("a",32),id=id}
+    local calls,photos,offline=0,0,false
+    local png="\137PNG\r\n\26\n"..string.rep("x",4).."IHDR"..string.rep("x",28).."IENDxxxx"
+    local oldRequest,oldAsset=request,getcustomasset
+    request=function(options)
+        if options.Url=="https://japi.rest/discord/v1/user/"..id then
+            calls+=1
+            if offline then return {StatusCode=503} end
+            return {StatusCode=200,Body=game:GetService("HttpService"):JSONEncode({data=data})}
+        end
+        assert(options.Url=="https://cdn.discordapp.com/avatars/"..id.."/"..data.avatar..".png?size=128")
+        photos+=1
+        return {StatusCode=200,Body=png}
+    end
+    getcustomasset=function(path) assert(readfile(path)==png); return "asset://"..path end
+    main.Visible=true
+    main.Tabs.Configs.MouseButton1Click:Fire()
+    MockRoblox.advance(0.5)
+    assert(card.Display.Text=="Autor" and card.Handle.Text=="@teste" and photos==1,card.Display.Text)
+    local first=card.Avatar.Image
+    assert(first:find(data.avatar,1,true))
+    data.username,data.global_name,data.avatar="novo",nil,string.rep("b",32)
+    MockRoblox.advance(301,1)
+    assert(card.Display.Text=="novo" and card.Handle.Text=="@novo" and card.Avatar.Image~=first and photos==2)
+    local last=card.Avatar.Image
+    data.id,data.username="outro","incorreto"
+    MockRoblox.advance(301,1)
+    offline=true
+    MockRoblox.advance(61,1)
+    assert(card.Display.Text=="novo" and card.Avatar.Image==last and calls==4)
+    main.Tabs.Visual.MouseButton1Click:Fire()
+    MockRoblox.advance(310,1)
+    request,getcustomasset=oldRequest,oldAsset
+    assert(calls==4 and #r.Errors==0)
+end)
+test("Configuração antiga ignora o alerta removido sem perder os demais ajustes",function()
+    local r=setup()
+    local http=game:GetService("HttpService")
+    writefile("ShiKopo/Config.json",http:JSONEncode({SchemaVersion=2,Keys={},Controls={highAlertEnabled=true,highAlertArrow=true,minimapZoom=171}}))
+    assert(r.ConfigManager:Load() and r.Modules.MinimapCore:GetZoom()==171)
+    assert(not r.Modules.HighAlertCore and not r.Jobs.HighAlert and not r.ConfigManager.Controls.highAlertEnabled)
+    assert(r.ConfigManager:Save() and not readfile("ShiKopo/Config.json"):find("highAlert",1,true))
 end)
 local function mapPart(x,y,z,w,h,t,rotation,parent)
     local p=Instance.new("Part",parent or workspace)
@@ -2259,7 +2294,7 @@ end)
 test("Cinquenta alternâncias não acumulam jobs",function()
     local r=setup()
     for _=1,50 do
-        for _,key in ipairs({"aimbotEnabled","espEnabled","highAlertEnabled","minimapEnabled","hitboxEnabled","killAuraEnabled","freeShiftLockEnabled","antiAfkEnabled","autoShotEnabled","autoClickEnabled","flingEnabled"}) do
+        for _,key in ipairs({"aimbotEnabled","espEnabled","minimapEnabled","hitboxEnabled","killAuraEnabled","freeShiftLockEnabled","antiAfkEnabled","autoShotEnabled","autoClickEnabled","flingEnabled"}) do
             set(r,key,true); set(r,key,false)
         end
     end
@@ -2499,7 +2534,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.26.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.27.0" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

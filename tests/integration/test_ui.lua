@@ -2,6 +2,7 @@
 local function runUI(setup)
     local r=assert(setup({BeforeBoot=function()
         -- Mesmo em notebooks com tela sensível ao toque, usar o layout de desktop.
+        request=function() return {StatusCode=503} end
         UserInputService.TouchEnabled=true
         local cap=240
         getgenv().getfpscap=function() return cap end
@@ -180,7 +181,7 @@ local function runUI(setup)
         return n
     end
     local tabs={"Combate","User","Visual","Local","Configs"}
-    local groups={3,3,3,4,6}
+    local groups={3,3,2,4,6}
     local function checkSelection(active)
         for _,name in ipairs(tabs) do
             local button=main.Tabs[name]
@@ -757,8 +758,8 @@ local function runUI(setup)
             gears+=1
         end
     end
-    assert(#sliders==11,#sliders)
-    assert(gears==8,gears)
+    assert(#sliders==8,#sliders)
+    assert(gears==7,gears)
     do
         local parent=controls.aimbotEnabled.Frame.Parent
         local rows=parent:GetChildren()
@@ -1567,7 +1568,7 @@ local function runUI(setup)
             assert(canvas>=height and canvas<=height+40,"CanvasSize desatualizado: "..scroller.Name.." "..canvas)
         end
     end
-    assert(#scrollers+#pages==24)
+    assert(#scrollers+#pages==23)
     tickUI()
     print("[PASS] Crescimento e redução tardios em "..#scrollers.." áreas de rolagem")
     trigger(main,"User")

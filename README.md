@@ -1,4 +1,10 @@
-# ShiKopo 2.26.1
+# ShiKopo 2.27.0
+
+## Créditos
+
+**Configs → Informações** mostra a foto, o nome e o @ do único autor no Discord, [Libra](https://discord.com/users/1399195457326026792). A consulta pública à JAPI usa o ID do autor e dispensa token. O cliente consulta ao abrir a aba e a cada cinco minutos enquanto visível, com intervalo mínimo de um minuto após falhas. A JAPI pode entregar dados em cache. O nome inicial e o identificador vêm da consulta feita na versão 2.27.0.
+
+A foto em PNG vem do CDN do Discord. O script guarda uma imagem por versão da foto na pasta ShiKopo. É necessário acesso HTTP e suporte a `writefile` e `getcustomasset` ou `getsynasset` para exibir o arquivo local. Sem esse suporte, o cartão mostra a inicial. O perfil fica disponível no último estado válido da sessão se a consulta falhar.
 
 ## Minimapa
 
@@ -52,7 +58,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.26.1-visual/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.27.0-creditos/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -88,11 +94,11 @@ Os três pontos mostram a velocidade normal e a acelerada em studs/s. O controle
 
 ## Perfis de desempenho
 
-| Perfil | ESP | High Alert | Minimapa | Verificação da hitbox | Limite de estruturas do mapa |
-|---|---:|---:|---:|---:|---:|
-| Econômico | 20/s | 10/s | 10/s | aproximadamente 6,7/s | 150 |
-| Equilibrado, padrão | 30/s | 20/s | 20/s | 10/s | 300 |
-| Alta atualização | 60/s | 30/s | 30/s | 20/s | 600 |
+| Perfil | ESP | Minimapa | Verificação da hitbox | Limite de estruturas do mapa |
+|---|---:|---:|---:|---:|
+| Econômico | 20/s | 10/s | aproximadamente 6,7/s | 150 |
+| Equilibrado, padrão | 30/s | 20/s | 10/s | 300 |
+| Alta atualização | 60/s | 30/s | 20/s | 600 |
 
 São limites de atualização, não garantias de FPS. A câmera do Aimbot e o Shift Lock continuam acompanhando os quadros do cliente enquanto habilitados. A aquisição e a verificação de visibilidade ocorrem em intervalos de aproximadamente 100 ms. A cada quadro ativo, o Aimbot confere vida, filtros, vínculo da parte com o personagem atual e FOV antes de mover a câmera. Após perder o alvo, aguarda a próxima busca.
 
@@ -112,14 +118,13 @@ O botão **Medir custo das funções** habilita a medição de custo dos jobs. *
 - Expansão de partes R6/R15 com restauração das propriedades.
 - AutoShot e Auto Click com atalhos de teclado ou mouse e liberação de entrada ao desligar.
 - ESP de caixas, nomes, vida, linhas e inventário.
-- High Alert com bordas e setas.
 - Minimapa de jogadores, elevação e estruturas.
 - TP para jogador, TP por clique e destaque de jogadores para seleção.
 - Anti-AFK, Shift Lock livre, Fling walkfling, favoritos e configurações.
 
 “KillAuraCore” é o nome interno do recurso **Tp player**. Ele segue o alvo por teleporte e modifica colisões; não implementa ataque melee nesse bloco.
 
-Sem a API Drawing, o restante da interface inicializa. Os controles de ESP/High Alert informam indisponibilidade e revertem o switch quando ativados.
+Sem a API Drawing, o restante da interface inicializa. Os controles de ESP informam indisponibilidade e revertem o switch quando ativados.
 
 ## Configurações e favoritos
 
@@ -156,7 +161,7 @@ A suíte está em [tests/](tests/). A validação de 2.1.2 está em [reports/202
 |---|---|
 | [ShiKopo.lua](ShiKopo.lua) | Distribuição pronta para uso |
 | [src/runtime](src/runtime/) | Ciclo de vida, inicialização e registro dos módulos |
-| [src/modules](src/modules/) | 14 componentes em combat, player, shared e visual |
+| [src/modules](src/modules/) | 13 componentes em combat, player, shared e visual |
 | [src/ui](src/ui/) | Janela, favoritos, controles, persistência e cinco abas |
 | [tests](tests/) | Suítes Python, simuladores em mocks/ e cenários em integration/ |
 | [docs](docs/) | [Arquitetura](docs/PROJECT.md), [testes](docs/TEST_INFRA.md) e [histórico de correções](docs/CORRECOES_E_DESEMPENHO.md) |

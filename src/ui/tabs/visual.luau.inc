@@ -50,43 +50,9 @@ do
     ConfigManager:Register("espEnabled", espToggle)
 
     -- ============================================
-    -- GRUPO: ALERTA DE AMEAÇA (HIGH ALERT)
-    -- ============================================
-    local AlertGroup = Visual:Group("Alerta de Ameaça (High Alert)",2)
-    local alertToggle = AlertGroup:Toggle("High Alert (Bordas)", HighAlertCore:IsEnabled(), function(v)
-        HighAlertCore:SetEnabled(v)
-    end, function(sub)
-        local alertTeamToggle = sub:Toggle("Ignorar Aliados (Time)", HighAlertCore:IsTeamCheck(), function(v)
-            HighAlertCore:SetTeamCheck(v)
-        end)
-        ConfigManager:Register("highAlertTeamCheck", alertTeamToggle)
-
-        local alertArrowToggle = sub:Toggle("Seta Direcional (Centro)", HighAlertCore:IsArrowEnabled(), function(v)
-            HighAlertCore:SetArrowEnabled(v)
-        end)
-        ConfigManager:Register("highAlertArrow", alertArrowToggle)
-
-        local alertThicknessSlider = sub:Slider("Tamanho da Borda", 3, 50, HighAlertCore:GetBorderThickness(), function(v)
-            HighAlertCore:SetBorderThickness(v)
-        end)
-        ConfigManager:Register("highAlertThickness", alertThicknessSlider)
-
-        local alertRadiusSlider = sub:Slider("Distância da Seta", 30, 300, HighAlertCore:GetArrowRadius(), function(v)
-            HighAlertCore:SetArrowRadius(v)
-        end)
-        ConfigManager:Register("highAlertArrowRadius", alertRadiusSlider)
-
-        local alertSizeSlider = sub:Slider("Tamanho da Seta", 8, 50, HighAlertCore:GetArrowSize(), function(v)
-            HighAlertCore:SetArrowSize(v)
-        end)
-        ConfigManager:Register("highAlertArrowSize", alertSizeSlider)
-    end)
-    ConfigManager:Register("highAlertEnabled", alertToggle)
-    
-    -- ============================================
     -- GRUPO: MINIMAPA (RADAR)
     -- ============================================
-    local MinimapGroup = Visual:Group("Minimapa (Radar)")
+    local MinimapGroup = Visual:Group("Minimapa (Radar)",2)
     local minimapToggle = MinimapGroup:Toggle("Ativar Minimapa", MinimapCore:IsEnabled(), function(v)
         MinimapCore:SetEnabled(v)
     end, function(sub)

@@ -334,6 +334,78 @@ if not ok then warn("ShiKopo: "..tostring(err)) end
     end)
 
     local InfoGroup = Settings:Group("Informações",2)
+    local avatar,display,handle,initial = InfoGroup:Credits()
+    local discordId = "1399195457326026792"
+    local currentHash,refreshTimer,busy
+    local nextCheck = 0
+    local function fetch(url)
+        local send = request or http_request or (syn and syn.request)
+        if type(send)=="function" then
+            local result = send({Url=url,Method="GET"})
+            assert(result.StatusCode==200)
+            return result.Body
+        end
+        return game:HttpGet(url,true)
+    end
+    local function showPhoto(hash)
+        local register = getcustomasset or getsynasset
+        if not register or not writefile or hash==currentHash then return end
+        local path = FOLDER_NAME.."/Discord-"..discordId.."-"..hash..".png"
+        local function valid(bytes)
+            return type(bytes)=="string" and #bytes>=45 and #bytes<=262144
+                and bytes:sub(1,8)=="\137PNG\r\n\26\n" and bytes:sub(13,16)=="IHDR"
+                and bytes:sub(-8,-5)=="IEND"
+        end
+        if not (isfile and readfile and isfile(path) and valid(readfile(path))) then
+            -- Avatar padrão do Discord para este ID, (id >> 22) % 6 = 5.
+            local url = hash=="default" and "https://cdn.discordapp.com/embed/avatars/5.png"
+                or "https://cdn.discordapp.com/avatars/"..discordId.."/"..hash..".png?size=128"
+            local png = fetch(url)
+            if not Runtime.Alive or not valid(png) then return end
+            EnsureFolder()
+            writefile(path,png)
+        end
+        local asset = register(path)
+        if Runtime.Alive and type(asset)=="string" and asset~="" then
+            avatar.Image,currentHash = asset,hash
+        end
+    end
+    local function updateProfile()
+        local body = fetch("https://japi.rest/discord/v1/user/"..discordId)
+        assert(type(body)=="string" and #body<65536)
+        local profile = HttpService:JSONDecode(body).data
+        assert(profile.id==discordId and type(profile.username)=="string"
+            and #profile.username<=32 and profile.username:match("^[%w_.]+$"))
+        local name = profile.global_name or profile.username
+        assert(type(name)=="string" and #name>0 and #name<=128 and not name:find("%c"))
+        local hash = profile.avatar or "default"
+        assert(type(hash)=="string")
+        local hex = hash:gsub("^a_","")
+        assert(hash=="default" or (#hex==32 and hex:match("^%x+$")))
+        if not Runtime.Alive then return end
+        display.Text,handle.Text = name,"@"..profile.username
+        initial.Text = name:sub(1,utf8.offset(name,2)-1)
+        pcall(showPhoto,hash)
+    end
+    local function refresh()
+        Runtime:Cancel(refreshTimer)
+        refreshTimer = nil
+        if not Settings.Page.Visible or not Runtime.Gui.Main.Visible or busy then return end
+        if os.clock()<nextCheck then
+            refreshTimer = Runtime:Delay(nextCheck-os.clock(),refresh)
+            return
+        end
+        busy = true
+        Runtime:Spawn(function()
+            local ok = pcall(updateProfile)
+            if not Runtime.Alive then return end
+            if not ok and not currentHash then pcall(showPhoto,"90ab2740b75c72764035e56454319c20") end
+            busy,nextCheck = false,os.clock()+(ok and 300 or 60)
+            if Runtime.Alive then refresh() end
+        end)
+    end
+    Runtime:Connect(Settings.Page:GetPropertyChangedSignal("Visible"),refresh)
+    Runtime:Connect(Runtime.Gui.Main:GetPropertyChangedSignal("Visible"),refresh)
     InfoGroup:Button("Ver versão", function() Notify("ShiKopo — versão " .. Runtime.Version) end)
 end -- End Settings Block
 

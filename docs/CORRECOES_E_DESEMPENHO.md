@@ -65,7 +65,7 @@ Se a versão anterior à 2.1.0 já está rodando, ela não possui o registro de 
 - Visibilidade, amizade e lista de jogadores têm caches adequados ao uso.
 - Hitbox atualiza em frequência limitada e evita atribuições de propriedades já iguais.
 - ESP aloca inventário apenas sob demanda, limita sua distância e consulta itens a cada 0,5 s.
-- High Alert, ESP e minimapa possuem orçamento de frequência por perfil.
+- ESP e minimapa possuem orçamento de frequência por perfil.
 - Minimapa usa GetPartBoundsInRadius com limite de resultados e cache, sem GetDescendants por quadro.
 - Mapa vazio respeita o intervalo mínimo entre consultas.
 - Quantidade de estruturas e frames do minimapa é limitada; perfil menor simplifica cenários densos.

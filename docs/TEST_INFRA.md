@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.26.1
+# Infraestrutura de testes — ShiKopo 2.27.0
+
+[Resultados de 2.27.0](../reports/2.27.0-creditos/). A suíte simula o serviço de perfis, o CDN e o registro de imagem local. Testa atualização de nome e foto, identidade incorreta, falha HTTP, pausa ao trocar de aba e descarte de opções antigas ao salvar. O teste de interface percorre as duas categorias de Visual. No cliente, abra Configs e verifique se a foto aparece junto ao nome e ao @ em Informações.
 
 [Resultados de 2.26.1](../reports/2.26.1-visual/). A regressão envia a roda pelo sinal `InputChanged` sem invocar a ação da câmera. Na 2.26.0, o primeiro passo manteve o valor em 250 studs. Na 2.26.1, o valor caiu para 240. O teste também mede o deslocamento de um marcador, a largura de uma parede e o retorno ao alcance inicial. Outro caso entrega o mesmo evento às duas rotas para detectar passos duplicados. A galeria é medida com e sem Outline e em uma janela de 400 × 260 px.
 
