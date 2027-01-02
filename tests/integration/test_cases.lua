@@ -2297,6 +2297,31 @@ test("Perfis independentes preservam posição, favoritos, teclas e backup",func
     assert(#c:Profiles()==2)
     assert(#r.Errors==0)
 end)
+test("Excluir exige confirmação específica e preserva os demais arquivos",function()
+    local c=setup().ConfigManager
+    assert(c:Profile("A",true) and c:Profile("B",true) and c:Save())
+    c.Automatic.Set(true)
+    local file="ShiKopo/Perfil-A.json"
+    local other=readfile("ShiKopo/Perfil-B.json")
+    local auto=readfile("ShiKopo/Automatic.json")
+    local quick=readfile("ShiKopo/Config.json")
+    writefile(file..".bak",other)
+    writefile(file..".tmp","parcial")
+    local ok,_,confirm=c:DeleteProfile("A")
+    assert(not ok and confirm=="A" and isfile(file))
+    assert(not c:DeleteProfile("B",confirm) and not c:DeleteProfile("../A","../A"))
+    local original=delfile
+    delfile=nil
+    assert(not c:DeleteProfile("A",confirm))
+    delfile=function() return false end
+    assert(not c:DeleteProfile("A",confirm) and isfile(file))
+    delfile=original
+    assert(c:DeleteProfile("A",confirm))
+    assert(not isfile(file) and not isfile(file..".tmp") and not isfile(file..".bak"))
+    assert(not c:Profile("A",false) and not c:DeleteProfile("A",confirm))
+    assert(readfile("ShiKopo/Perfil-B.json")==other and #c:Profiles()==1)
+    assert(readfile("ShiKopo/Automatic.json")==auto and readfile("ShiKopo/Config.json")==quick)
+end)
 test("Lista de mil perfis reutiliza cinco linhas e aceita carregar por nome sem listfiles",function()
     local r=setup()
     MockRoblox.advance(2)
@@ -2743,7 +2768,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.28.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.28.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

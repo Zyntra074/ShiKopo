@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.28.0
+# Infraestrutura de testes — ShiKopo 2.28.1
+
+[Resultados de 2.28.1](../reports/2.28.1-saves/). O teste de interface verifica cancelamento por edição, expiração em seis segundos e atualização da lista. A integração verifica falha e ausência de delfile, confirmação para outro nome, remoção de backup e temporário e preservação de outro perfil, dos ajustes rápidos e da sessão automática.
 
 [Resultados dos saves](../reports/2.28.0-saves/). Os testes usam o sistema de arquivos em memória do simulador. Cobrem execução nova com a sessão ativa ou desligada, último ajuste ao fechar, ausência de escrita ociosa, mil perfis, seleção da última linha, restauração sem listfiles, favoritos, posições, atalhos, equipes e nomes transitórios. Exercitam gravação interrompida, recuperação do backup, configuração danificada e rejeição de caminhos inválidos. A suíte de interface clica em Salvar automaticamente, Saves, Salvar, Substituir e Carregar.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.28.1
+
+- Em Configs → Gerenciamento → Saves, Excluir pede confirmação e remove apenas o perfil escolhido, seu backup e seu arquivo temporário. A confirmação expira em seis segundos.
+- [Resultados dos testes](reports/2.28.1-saves/).
+
 ## 2.28.0
 
 - Gerenciamento ganhou salvamento automático opcional e perfis com nome. Os botões de ajustes rápidos continuam disponíveis.

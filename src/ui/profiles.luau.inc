@@ -38,6 +38,30 @@ do
         end
         return false,self.LastError
     end
+    function ConfigManager:DeleteProfile(name,confirmed)
+        name=normalizeName(name)
+        if not name then return false,"Escolha um save válido" end
+        if not (isfile and delfile) then return false,"Exclusão indisponível" end
+        local path=prefix..name..".json"
+        local ok,removed=pcall(function()
+            local found=false
+            -- O principal fica por último para evitar que o backup ressuscite o perfil.
+            for _,suffix in ipairs({".tmp",".bak",""}) do
+                local file=path..suffix
+                if isfile(file) then
+                    if confirmed~=name then return "confirm" end
+                    delfile(file)
+                    assert(not isfile(file))
+                    found=true
+                end
+            end
+            return found
+        end)
+        if not ok then return false,"Falha ao excluir o save" end
+        if removed=="confirm" then return false,"Excluir "..name.."?",name end
+        if not removed then return false,"Save não encontrado" end
+        return true,"Save excluído"
+    end
     local function alert(message)
         pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification",{Title="ShiKopo",Text=message,Duration=5})

@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.28.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.28.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3387,6 +3387,30 @@ do
             return true,self.LastRecovery and "Backup carregado" or "Perfil carregado"
         end
         return false,self.LastError
+    end
+    function ConfigManager:DeleteProfile(name,confirmed)
+        name=normalizeName(name)
+        if not name then return false,"Escolha um save válido" end
+        if not (isfile and delfile) then return false,"Exclusão indisponível" end
+        local path=prefix..name..".json"
+        local ok,removed=pcall(function()
+            local found=false
+            -- O principal fica por último para evitar que o backup ressuscite o perfil.
+            for _,suffix in ipairs({".tmp",".bak",""}) do
+                local file=path..suffix
+                if isfile(file) then
+                    if confirmed~=name then return "confirm" end
+                    delfile(file)
+                    assert(not isfile(file))
+                    found=true
+                end
+            end
+            return found
+        end)
+        if not ok then return false,"Falha ao excluir o save" end
+        if removed=="confirm" then return false,"Excluir "..name.."?",name end
+        if not removed then return false,"Save não encontrado" end
+        return true,"Save excluído"
     end
     local function alert(message)
         pcall(function()
@@ -7276,7 +7300,7 @@ THE SOFTWARE.
                 end
                 local open=element("TextButton",row,"Open","Saves",3,2,1,26)
                 local editor=panel(row,"Editor",Themes.Sidebar,6)
-                editor.Position,editor.Size,editor.Visible=UDim2.fromOffset(0,32),UDim2.new(1,0,0,178),false
+                editor.Position,editor.Size,editor.Visible=UDim2.fromOffset(0,32),UDim2.new(1,0,0,208),false
                 local name=element("TextBox",editor,"ProfileName","",3,4,1,26)
                 name.PlaceholderText,name.ClearTextOnFocus="Nome do save",false
                 local save=element("TextButton",editor,"Save","Salvar",3,34,0.5,26)
@@ -7289,9 +7313,15 @@ THE SOFTWARE.
                 list.Position,list.Size=UDim2.fromOffset(0,85),UDim2.new(1,0,0,90)
                 list.ScrollBarThickness,list.Parent=4,editor
                 Style.paint(list,"ScrollBarImageColor3","Accent")
-                local confirm
+                local remove=element("TextButton",editor,"Delete","Excluir",3,178,1,26)
+                Style.paint(remove,"TextColor3","Danger")
+                Style.paint(remove,"BackgroundColor3","DangerSurface")
+                local confirm,deleting,timeout
                 local function reset()
-                    confirm=nil
+                    if deleting then status.Text="" end
+                    Runtime:Cancel(timeout)
+                    confirm,deleting,timeout=nil,nil,nil
+                    remove.Text="Excluir"
                     save.Text="Salvar"
                 end
                 local names,buttons={},{}
@@ -7332,7 +7362,7 @@ THE SOFTWARE.
                 Runtime:Connect(open.MouseButton1Click,function()
                     reset()
                     editor.Visible=not editor.Visible
-                    row.Size=UDim2.new(1,0,0,editor.Visible and 212 or 30)
+                    row.Size=UDim2.new(1,0,0,editor.Visible and 242 or 30)
                     if editor.Visible then refresh() end
                 end)
                 local function run(writing)
@@ -7343,6 +7373,20 @@ THE SOFTWARE.
                     status.Text=tostring(message)
                     Style.paint(status,"TextColor3",ok and "Accent" or "TextDim")
                 end
+                Runtime:Connect(remove.MouseButton1Click,function()
+                    local ok,message,pending=ConfigManager:DeleteProfile(name.Text,deleting)
+                    reset()
+                    if pending then
+                        deleting=pending
+                        remove.Text="Confirmar exclusão"
+                        timeout=Runtime:Delay(6,reset)
+                    elseif ok then
+                        name.Text=""
+                        refresh()
+                    end
+                    status.Text=message
+                    Style.paint(status,"TextColor3",ok and "Accent" or "Danger")
+                end)
                 Runtime:Connect(save.MouseButton1Click,function() run(true) end)
                 Runtime:Connect(load.MouseButton1Click,function() run(false) end)
             end
