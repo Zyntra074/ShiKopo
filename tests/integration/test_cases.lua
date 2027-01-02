@@ -19,6 +19,31 @@ test("Inicializa cinco abas e todos os contratos",function()
     assert(#r.Errors==0)
     for _,key in ipairs({"uiTheme","aimbotEnabled","espEnabled","respawnEnabled","freeShiftLockEnabled","antiFlingEnabled","flingEnabled","performanceProfile","tpTarget","tpTeam","autoClickTarget"}) do assert(r.ConfigManager.Controls[key],key) end
 end)
+test("Galeria compacta mantém o Outline anexado e cabe em janelas estreitas",function()
+    local r=setup()
+    local gui=r.Gui
+    gui.AbsoluteSize=Vector2.new(1280,720)
+    MockRoblox.advance(2)
+    enemy("Visitante")
+    local panel=gui.PlayerPanel
+    local scale=panel:FindFirstChildOfClass("UIScale")
+    gui.TopBar.Players.MouseButton1Click:Fire()
+    MockRoblox.advance(0.3)
+    assert(math.round(panel.Size.X.Offset*scale.Scale)==380)
+    assert(math.round(panel.Size.Y.Offset*scale.Scale)==250)
+    panel.Roster.User1000.MouseButton1Click:Fire()
+    MockRoblox.advance(0.3)
+    local preview=panel.AvatarPreview
+    assert(preview.Visible and math.round(panel.Size.X.Offset*scale.Scale)==551)
+    assert(preview.Position.X.Offset+preview.Size.X.Offset+10==panel.Size.X.Offset)
+    assert(preview.Position.Y.Offset+preview.Size.Y.Offset+10==panel.Size.Y.Offset)
+    assert(panel.Details.Account.TextSize*scale.Scale>=11)
+    gui.AbsoluteSize=Vector2.new(400,260)
+    MockRoblox.advance(0.3)
+    assert(panel.Position.X.Offset+panel.Size.X.Offset*scale.Scale<=400)
+    assert(panel.Position.Y.Offset+panel.Size.Y.Offset*scale.Scale<=260)
+    assert(#r.Errors==0)
+end)
 test("Galeria e Outline recompõem a pose neutra sem alterar animação, câmera ou acessórios de origem",function()
     local r=setup()
     local gui=r.Gui
@@ -1389,10 +1414,15 @@ local function interactiveRadar()
         hud.Position=UDim2.fromOffset(200,150)
     end
     state.reset()
-    function state.wheel(x,y,delta)
+    function state.scroll(x,y,delta,processed)
         state.mouse=Vector2.new(x,y)
-        return state.action("ShiKopoMinimapZoom",Enum.UserInputState.Change,
-            {Position=Vector3.new(0,0,delta),UserInputType=Enum.UserInputType.MouseWheel})
+        local input={Position=Vector3.new(0,0,delta),UserInputType=Enum.UserInputType.MouseWheel}
+        UserInputService.InputChanged:Fire(input,processed)
+        return input
+    end
+    function state.wheel(x,y,delta)
+        local input=state.scroll(x,y,delta,true)
+        return state.action("ShiKopoMinimapZoom",Enum.UserInputState.Change,input)
     end
     function state.begin(x,y)
         hud.InputBegan:Fire({UserInputType=Enum.UserInputType.MouseButton1,Position=Vector3.new(x,y,0)})
@@ -1405,6 +1435,35 @@ local function interactiveRadar()
     end
     return r,state,hud,r.ConfigManager.Controls,r.Modules.MinimapCore
 end
+test("Roda sobre o HUD altera a projeção por InputChanged sem depender da ação da câmera",function()
+    local r,s,hud,c,m=interactiveRadar()
+    enemy("Zoom",Vector3.new(75,3,0))
+    mapPart(45,3,0,6,6,2)
+    set(r,"minimapTerrain",true)
+    MockRoblox.advance(0.3)
+    local dot=assert(hud.Map.Player1000)
+    local wall=assert(hud.Map.Terrain.Wall)
+    local x,w=dot.Position.X.Offset,wall.Size.X.Offset
+    assert(x==30 and w>0)
+    s.scroll(300,250,1,true)
+    assert(m:GetZoom()==240 and c.minimapZoom.Frame.Value.Text=="240",m:GetZoom())
+    for i=1,9 do s.scroll(300,250,1,true) end
+    MockRoblox.advance(0.3)
+    assert(m:GetZoom()==150 and dot.Position.X.Offset==50 and wall.Size.X.Offset>w)
+    s.scroll(300,250,-10,false)
+    MockRoblox.advance(0.3)
+    assert(m:GetZoom()==250 and dot.Position.X.Offset==x and wall.Size.X.Offset==w)
+    s.scroll(199,250,1,true)
+    s.begin(300,250)
+    s.scroll(300,250,1,true)
+    s.finish()
+    UserInputService._focusedTextBox=r.Gui.PlayerPanel.Search
+    s.scroll(300,250,1,false)
+    UserInputService._focusedTextBox=nil
+    set(r,"minimapEnabled",false)
+    s.scroll(300,250,-1,false)
+    assert(m:GetZoom()==250 and #r.Errors==0)
+end)
 test("Minimapa aplica scroll só na área visível, respeita limites e devolve o evento ao sair",function()
     local r,s,hud,c,m=interactiveRadar()
     local pass,sink=Enum.ContextActionResult.Pass,Enum.ContextActionResult.Sink
@@ -2440,7 +2499,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.26.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.26.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

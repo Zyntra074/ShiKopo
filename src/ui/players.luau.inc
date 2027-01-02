@@ -1,7 +1,8 @@
     function desk.mountPlayers(bar,tool)
         local frame = panel(ScreenGui,"PlayerPanel",Themes.Background,12)
         frame.Visible = false
-        local header = label(frame,"Header","Jogadores",Style.Size.Body,Themes.Text)
+        local compactScale = 0.88
+        local header = label(frame,"Header","Jogadores",Style.Size.Control,Themes.Text)
         header.Position = UDim2.fromOffset(14,0)
         header.Size = UDim2.fromOffset(206,40)
         header.Active = true
@@ -14,7 +15,7 @@
             local w,h = viewport()
             local width = selected and 626 or 432
             frame.Size = UDim2.fromOffset(width,284)
-            local fit = math.min(1,(w-12)/width,(h-desk.top-6)/284)
+            local fit = math.min(compactScale,(w-12)/width,(h-desk.top-6)/284)
             scale.Scale = math.max(0.01,fit)
             if desk.moved[frame] then
                 contain(frame,frame.Position.X.Offset,frame.Position.Y.Offset)
@@ -25,7 +26,7 @@
         local function button(parent,name,text,x,y,width)
             local b = Instance.new("TextButton")
             b.Name,b.Text = name,text
-            b.Font,b.TextSize = Style.Font.Control,Style.Size.Body
+            b.Font,b.TextSize = Style.Font.Control,Style.Size.Control
             b.Position,b.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(width,32)
             b.BorderSizePixel = 0
             b.BackgroundColor3,b.TextColor3 = Themes.Element,Themes.Text
@@ -40,7 +41,7 @@
         search.Position,search.Size = UDim2.fromOffset(233,7),UDim2.fromOffset(153,26)
         search.BackgroundColor3,search.BorderSizePixel = Themes.Element,0
         search.TextColor3,search.PlaceholderColor3 = Themes.Text,Themes.TextDim
-        search.Font,search.TextSize,search.ClearTextOnFocus = Style.Font.Body,12,false
+        search.Font,search.TextSize,search.ClearTextOnFocus = Style.Font.Body,Style.Size.Control,false
         search.Parent = frame
         Instance.new("UICorner",search).CornerRadius = UDim.new(0,7)
         local list = Instance.new("ScrollingFrame")
@@ -58,10 +59,10 @@
             item.Position,item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
             return item
         end
-        local title = text("Display","Selecione alguém",80,9,180,19,14,Themes.Text)
-        local account = text("Account","",80,28,180,17,12,Themes.TextDim)
+        local title = text("Display","Selecione alguém",80,9,180,19,15,Themes.Text)
+        local account = text("Account","",80,28,180,17,Style.Size.Control,Themes.TextDim)
         account.Font = Style.Font.Body
-        local status = text("Status","",80,50,64,20,11,Themes.Text)
+        local status = text("Status","",80,50,64,20,Style.Size.Detail,Themes.Text)
         status.TextXAlignment,status.BackgroundTransparency = Enum.TextXAlignment.Center,0
         Instance.new("UICorner",status).CornerRadius = UDim.new(0,6)
         local function portrait(parent,x,y,size)
@@ -107,7 +108,7 @@
             end
             return icon
         end
-        local hint = label(frame,"Hint","",11,Themes.Text)
+        local hint = label(frame,"Hint","",Style.Size.Detail,Themes.Text)
         hint.BackgroundColor3,hint.BackgroundTransparency = Themes.Field,0
         hint.TextXAlignment,hint.Visible,hint.ZIndex = Enum.TextXAlignment.Center,false,5
         hint.Size = UDim2.fromOffset(140,24)
@@ -134,7 +135,7 @@
         local watch = action("Watch",268,Themes.Accent)
         local ally = action("Ally",315,mint)
         local enemy = action("Enemy",362,Themes.Danger)
-        local waiting = text("Waiting","Aguardando",150,50,105,20,11,Themes.TextDim)
+        local waiting = text("Waiting","Aguardando",150,50,105,20,Style.Size.Detail,Themes.TextDim)
         local function paint(b,on,ink,surface)
             b.BackgroundColor3 = on and ink or surface
             for _,piece in ipairs(b.Icon:GetChildren()) do

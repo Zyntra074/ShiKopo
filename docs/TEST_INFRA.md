@@ -1,4 +1,8 @@
-# Infraestrutura de testes — ShiKopo 2.26.0
+# Infraestrutura de testes — ShiKopo 2.26.1
+
+[Resultados de 2.26.1](../reports/2.26.1-visual/). A regressão envia a roda pelo sinal `InputChanged` sem invocar a ação da câmera. Na 2.26.0, o primeiro passo manteve o valor em 250 studs. Na 2.26.1, o valor caiu para 240. O teste também mede o deslocamento de um marcador, a largura de uma parede e o retorno ao alcance inicial. Outro caso entrega o mesmo evento às duas rotas para detectar passos duplicados. A galeria é medida com e sem Outline e em uma janela de 400 × 260 px.
+
+No cliente Roblox, ajuste o alcance para 250 studs. Com o cursor no centro do mapa, role um passo para frente e outro para trás. Confira a sequência 250 → 240 → 250 no painel e se a câmera permanece parada. Repita fora do mapa para confirmar que a roda volta à câmera. A distribuição dos eventos do mouse no cliente real continua sem verificação.
 
 [Resultados de 2.26.0](../reports/2.26.0-minimapa/). Quatro testes de integração simulam a roda sobre o mapa e fora dele, arraste nas bordas e cantos, limites, perda de foco, trava, salvamento, terreno e troca de classificação com desnível. O simulador invoca o callback da roda e verifica os retornos `Pass` e `Sink`. No cliente, confirme que a câmera só recebe a roda fora do minimapa e que o contorno destacado acompanha o cursor nos dois formatos.
 

@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.26.0", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.26.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3114,17 +3114,24 @@ local MinimapCore = (function()
         if ok and not front then return end
         return x,y
     end
-    local function scroll(_,state,input)
-        if state~=Enum.UserInputState.Change or drag or UserInputService:GetFocusedTextBox()
-            or not accepts(UserInputService:GetMouseLocation()) then return Enum.ContextActionResult.Pass end
-        local nextZoom = math.clamp(math.round(zoom-wheelStep*input.Position.Z),map.MinZoom,map.MaxZoom)
+    local function overMap()
+        return enabled and not drag and not UserInputService:GetFocusedTextBox()
+            and accepts(UserInputService:GetMouseLocation())~=nil
+    end
+    -- A interface ativa pode consumir a roda antes da ação da câmera.
+    -- Só InputChanged altera a distância, mesmo quando ambos recebem o evento.
+    local function blockCameraZoom()
+        return overMap() and Enum.ContextActionResult.Sink or Enum.ContextActionResult.Pass
+    end
+    local function scroll(delta)
+        if delta==0 or not overMap() then return end
+        local nextZoom = math.clamp(math.round(zoom-wheelStep*delta),map.MinZoom,map.MaxZoom)
         if nextZoom~=zoom then Runtime.ConfigManager.Controls.minimapZoom.Set(nextZoom) end
-        return Enum.ContextActionResult.Sink
     end
     local function bindWheel(on)
         if on==wheelBound then return end
         if on then
-            actions:BindActionAtPriority(wheelAction,scroll,false,Enum.ContextActionPriority.High.Value+1,Enum.UserInputType.MouseWheel)
+            actions:BindActionAtPriority(wheelAction,blockCameraZoom,false,Enum.ContextActionPriority.High.Value+1,Enum.UserInputType.MouseWheel)
         else
             actions:UnbindAction(wheelAction)
         end
@@ -3138,7 +3145,11 @@ local MinimapCore = (function()
             size=size,a=a,b=b}
         highlight(a~=0 or b~=0)
     end
-    local function move(input)
+    local function inputChanged(input)
+        if input.UserInputType==Enum.UserInputType.MouseWheel then
+            scroll(input.Position.Z)
+            return
+        end
         if not drag or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
         local delta = input.Position-drag.point
         local a,b = drag.a,drag.b
@@ -3181,7 +3192,7 @@ local MinimapCore = (function()
             highlight(a and (a~=0 or b~=0))
         end)
         Runtime:Connect(container.MouseLeave,function() if not drag then highlight(false) end end)
-        Runtime:Connect(UserInputService.InputChanged,move)
+        Runtime:Connect(UserInputService.InputChanged,inputChanged)
         Runtime:Connect(UserInputService.InputEnded,function(input)
             if input.UserInputType==Enum.UserInputType.MouseButton1 then releaseDrag() end
         end)
@@ -8091,10 +8102,10 @@ THE SOFTWARE.
             scale.Scale = 1
             scale.Parent = card
         end
-        local title = label(card,"Title","Outline",Style.Size.Caption,Themes.Text)
+        local title = label(card,"Title","Outline",host and Style.Size.Control or Style.Size.Caption,Themes.Text)
         title.Position = UDim2.fromOffset(12,4)
         title.Size = UDim2.fromOffset(60,22)
-        local name = label(card,"Player","",Style.Size.Detail,Themes.TextDim)
+        local name = label(card,"Player","",host and Style.Size.Control or Style.Size.Detail,Themes.TextDim)
         name.Font = Style.Font.Body
         name.TextXAlignment = Enum.TextXAlignment.Right
         name.Position = UDim2.fromOffset(74,4)
@@ -8421,7 +8432,8 @@ THE SOFTWARE.
     function desk.mountPlayers(bar,tool)
         local frame = panel(ScreenGui,"PlayerPanel",Themes.Background,12)
         frame.Visible = false
-        local header = label(frame,"Header","Jogadores",Style.Size.Body,Themes.Text)
+        local compactScale = 0.88
+        local header = label(frame,"Header","Jogadores",Style.Size.Control,Themes.Text)
         header.Position = UDim2.fromOffset(14,0)
         header.Size = UDim2.fromOffset(206,40)
         header.Active = true
@@ -8434,7 +8446,7 @@ THE SOFTWARE.
             local w,h = viewport()
             local width = selected and 626 or 432
             frame.Size = UDim2.fromOffset(width,284)
-            local fit = math.min(1,(w-12)/width,(h-desk.top-6)/284)
+            local fit = math.min(compactScale,(w-12)/width,(h-desk.top-6)/284)
             scale.Scale = math.max(0.01,fit)
             if desk.moved[frame] then
                 contain(frame,frame.Position.X.Offset,frame.Position.Y.Offset)
@@ -8445,7 +8457,7 @@ THE SOFTWARE.
         local function button(parent,name,text,x,y,width)
             local b = Instance.new("TextButton")
             b.Name,b.Text = name,text
-            b.Font,b.TextSize = Style.Font.Control,Style.Size.Body
+            b.Font,b.TextSize = Style.Font.Control,Style.Size.Control
             b.Position,b.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(width,32)
             b.BorderSizePixel = 0
             b.BackgroundColor3,b.TextColor3 = Themes.Element,Themes.Text
@@ -8460,7 +8472,7 @@ THE SOFTWARE.
         search.Position,search.Size = UDim2.fromOffset(233,7),UDim2.fromOffset(153,26)
         search.BackgroundColor3,search.BorderSizePixel = Themes.Element,0
         search.TextColor3,search.PlaceholderColor3 = Themes.Text,Themes.TextDim
-        search.Font,search.TextSize,search.ClearTextOnFocus = Style.Font.Body,12,false
+        search.Font,search.TextSize,search.ClearTextOnFocus = Style.Font.Body,Style.Size.Control,false
         search.Parent = frame
         Instance.new("UICorner",search).CornerRadius = UDim.new(0,7)
         local list = Instance.new("ScrollingFrame")
@@ -8478,10 +8490,10 @@ THE SOFTWARE.
             item.Position,item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
             return item
         end
-        local title = text("Display","Selecione alguém",80,9,180,19,14,Themes.Text)
-        local account = text("Account","",80,28,180,17,12,Themes.TextDim)
+        local title = text("Display","Selecione alguém",80,9,180,19,15,Themes.Text)
+        local account = text("Account","",80,28,180,17,Style.Size.Control,Themes.TextDim)
         account.Font = Style.Font.Body
-        local status = text("Status","",80,50,64,20,11,Themes.Text)
+        local status = text("Status","",80,50,64,20,Style.Size.Detail,Themes.Text)
         status.TextXAlignment,status.BackgroundTransparency = Enum.TextXAlignment.Center,0
         Instance.new("UICorner",status).CornerRadius = UDim.new(0,6)
         local function portrait(parent,x,y,size)
@@ -8527,7 +8539,7 @@ THE SOFTWARE.
             end
             return icon
         end
-        local hint = label(frame,"Hint","",11,Themes.Text)
+        local hint = label(frame,"Hint","",Style.Size.Detail,Themes.Text)
         hint.BackgroundColor3,hint.BackgroundTransparency = Themes.Field,0
         hint.TextXAlignment,hint.Visible,hint.ZIndex = Enum.TextXAlignment.Center,false,5
         hint.Size = UDim2.fromOffset(140,24)
@@ -8554,7 +8566,7 @@ THE SOFTWARE.
         local watch = action("Watch",268,Themes.Accent)
         local ally = action("Ally",315,mint)
         local enemy = action("Enemy",362,Themes.Danger)
-        local waiting = text("Waiting","Aguardando",150,50,105,20,11,Themes.TextDim)
+        local waiting = text("Waiting","Aguardando",150,50,105,20,Style.Size.Detail,Themes.TextDim)
         local function paint(b,on,ink,surface)
             b.BackgroundColor3 = on and ink or surface
             for _,piece in ipairs(b.Icon:GetChildren()) do

@@ -1,4 +1,4 @@
-# Minimapa do ShiKopo 2.26.0
+# Minimapa do ShiKopo 2.26.1
 
 ## Controle pelo mouse
 
@@ -6,6 +6,8 @@
 - Arraste os 8 px internos da borda para redimensionar entre 100 e 300 px. O contorno fica lilás nessa área. O lado oposto serve de referência e a posição é limitada à tela. No círculo, arraste radialmente. O interior move o mapa.
 - **Travar (Não Arrastar)** impede mover e redimensionar. O zoom continua disponível. Perder o foco encerra o arraste.
 - O mouse e os controles do painel usam as mesmas chaves `minimapZoom` e `minimapSize`. Salvar e carregar a configuração conserva os dois valores. Ao mudar o alcance, o mapa reprojeta as estruturas conhecidas enquanto aguarda a nova consulta.
+
+A partir de 2.26.1, o minimapa lê a roda em `UserInputService.InputChanged`, inclusive quando a interface já processou a entrada. A posição do cursor, o formato do mapa, as janelas sobrepostas do Hub, o foco em campos de texto e o arraste determinam se o evento vale para o mapa. A ação em `ContextActionService` só controla a passagem do evento para a câmera. Assim, receber os dois sinais aplica o zoom uma única vez.
 
 O ponto de 5 px usa primeiro a classificação pessoal de **Jogadores**, azul `#2887FF` para aliado ou vermelho `#FF2D2D` para inimigo. Ao remover a marca, o ponto volta à cor do time ou ao branco se não houver time. As setas de altura permanecem brancas em todos os níveis.
 

@@ -173,17 +173,24 @@
         if ok and not front then return end
         return x,y
     end
-    local function scroll(_,state,input)
-        if state~=Enum.UserInputState.Change or drag or UserInputService:GetFocusedTextBox()
-            or not accepts(UserInputService:GetMouseLocation()) then return Enum.ContextActionResult.Pass end
-        local nextZoom = math.clamp(math.round(zoom-wheelStep*input.Position.Z),map.MinZoom,map.MaxZoom)
+    local function overMap()
+        return enabled and not drag and not UserInputService:GetFocusedTextBox()
+            and accepts(UserInputService:GetMouseLocation())~=nil
+    end
+    -- A interface ativa pode consumir a roda antes da ação da câmera.
+    -- Só InputChanged altera a distância, mesmo quando ambos recebem o evento.
+    local function blockCameraZoom()
+        return overMap() and Enum.ContextActionResult.Sink or Enum.ContextActionResult.Pass
+    end
+    local function scroll(delta)
+        if delta==0 or not overMap() then return end
+        local nextZoom = math.clamp(math.round(zoom-wheelStep*delta),map.MinZoom,map.MaxZoom)
         if nextZoom~=zoom then Runtime.ConfigManager.Controls.minimapZoom.Set(nextZoom) end
-        return Enum.ContextActionResult.Sink
     end
     local function bindWheel(on)
         if on==wheelBound then return end
         if on then
-            actions:BindActionAtPriority(wheelAction,scroll,false,Enum.ContextActionPriority.High.Value+1,Enum.UserInputType.MouseWheel)
+            actions:BindActionAtPriority(wheelAction,blockCameraZoom,false,Enum.ContextActionPriority.High.Value+1,Enum.UserInputType.MouseWheel)
         else
             actions:UnbindAction(wheelAction)
         end
@@ -197,7 +204,11 @@
             size=size,a=a,b=b}
         highlight(a~=0 or b~=0)
     end
-    local function move(input)
+    local function inputChanged(input)
+        if input.UserInputType==Enum.UserInputType.MouseWheel then
+            scroll(input.Position.Z)
+            return
+        end
         if not drag or input.UserInputType~=Enum.UserInputType.MouseMovement then return end
         local delta = input.Position-drag.point
         local a,b = drag.a,drag.b
@@ -240,7 +251,7 @@
             highlight(a and (a~=0 or b~=0))
         end)
         Runtime:Connect(container.MouseLeave,function() if not drag then highlight(false) end end)
-        Runtime:Connect(UserInputService.InputChanged,move)
+        Runtime:Connect(UserInputService.InputChanged,inputChanged)
         Runtime:Connect(UserInputService.InputEnded,function(input)
             if input.UserInputType==Enum.UserInputType.MouseButton1 then releaseDrag() end
         end)

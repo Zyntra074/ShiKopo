@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.26.1
+
+- A roda sobre o minimapa ajusta o alcance pelo evento de entrada do mouse mesmo quando a ação da câmera não é chamada. O zoom continua sincronizado com o painel.
+- A galeria de Jogadores e o Outline anexado ficam 12% menores em largura e altura. A grade conserva seis colunas e a tipografia foi ajustada para a nova escala.
+- [Relatórios do simulador](reports/2.26.1-visual/).
+
 ## 2.26.0
 
 - A roda sobre o minimapa aproxima para frente e afasta para trás, com alcance de 50 a 500 studs.

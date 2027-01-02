@@ -65,10 +65,10 @@
             scale.Scale = 1
             scale.Parent = card
         end
-        local title = label(card,"Title","Outline",Style.Size.Caption,Themes.Text)
+        local title = label(card,"Title","Outline",host and Style.Size.Control or Style.Size.Caption,Themes.Text)
         title.Position = UDim2.fromOffset(12,4)
         title.Size = UDim2.fromOffset(60,22)
-        local name = label(card,"Player","",Style.Size.Detail,Themes.TextDim)
+        local name = label(card,"Player","",host and Style.Size.Control or Style.Size.Detail,Themes.TextDim)
         name.Font = Style.Font.Body
         name.TextXAlignment = Enum.TextXAlignment.Right
         name.Position = UDim2.fromOffset(74,4)
