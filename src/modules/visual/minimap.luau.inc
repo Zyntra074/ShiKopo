@@ -263,21 +263,54 @@
         end)
     end
 
+    local function characterRoot(owner)
+        local char = owner and owner.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = root and char:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health>0 and valid(root.Position) then return root,hum end
+    end
+    local function localArrow(root,watching,pos,cos,sin,k)
+        if not root then pointer.Visible=false return end
+        local x,y,rotation = 0,0,0
+        if watching then
+            local dx,dz = root.Position.X-pos.X,root.Position.Z-pos.Z
+            x,y = (dx*cos-dz*sin)*k,(dx*sin+dz*cos)*k
+            local radius = size/2
+            if (round and x*x+y*y>radius*radius) or max(abs(x),abs(y))>radius then
+                pointer.Visible=false
+                return
+            end
+            -- A câmera do espectador desloca a seta no mapa, mas não gira o ícone.
+            cos,sin = 1,0
+        end
+        if watching or not headingUp then
+            local heading = root.CFrame.LookVector
+            if valid(heading) and heading.X^2+heading.Z^2>0.000001 then
+                rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
+            end
+        end
+        if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
+        if watching or pointer.Position.X.Offset~=0 or pointer.Position.Y.Offset~=0 then
+            pointer.Position = UDim2.new(0.5,x,0.5,y)
+        end
+        if not pointer.Visible then pointer.Visible=true end
+    end
     local function update()
         if not enabled then return end
         if not container then init() end
         if not container then return end
-        local char = player.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local hum = root and char:FindFirstChildOfClass("Humanoid")
         local camera = workspace.CurrentCamera
+        local mine,localHum = characterRoot(player)
+        local root,hum = characterRoot(Runtime.SpectatedPlayer)
+        local watching = camera and hum and camera.CameraSubject==hum
+        if not watching then root,hum=mine,localHum end
         local pos = root and root.Position
         if not camera or not hum or hum.Health<=0 or not valid(pos) then
             if scanRoot then clearTerrain(false) end
             canvas.Visible=false
             return
         end
-        -- A câmera sempre orienta a projeção. A mira só fixa o desenho da seta.
+        -- Terreno e marcadores compartilham a mesma projeção da câmera.
         local cameraFrame = camera.CFrame
         local look = cameraFrame.LookVector
         if not valid(look) then canvas.Visible=false return end
@@ -290,15 +323,8 @@
             if valid(right) and span>0.001 then forwardX,forwardZ=right.Z/span,-right.X/span end
         end
         local cos,sin = -forwardZ,-forwardX
-        local rotation = 0
-        if not headingUp then
-            local heading = root.CFrame.LookVector
-            if valid(heading) and heading.X^2+heading.Z^2>0.000001 then
-                rotation = math.deg(math.atan2(heading.X*cos-heading.Z*sin,-heading.X*sin-heading.Z*cos))
-            end
-        end
-        if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
         local k = size/(zoom*2)
+        localArrow(mine,watching,pos,cos,sin,k)
         markers(pos,cos,sin,k)
         if terrain then drawTerrain(pos,ground(pos.Y,hum,root),root,cos,sin,k) end
         if not canvas.Visible then canvas.Visible=true end

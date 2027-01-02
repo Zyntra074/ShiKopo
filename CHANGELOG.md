@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.27.1
+
+- O minimapa centraliza o jogador observado pela galeria. Terreno, marcadores e diferenças de altura acompanham o novo centro.
+- Durante a espectação, a seta local gira apenas com o próprio corpo. Ao sair, o mapa volta à preferência de centralização anterior.
+- [Testes do minimapa](reports/2.27.1-minimapa/).
+
 ## 2.27.0
 
 - Removidos Alerta de ameaça, Mostrar nas bordas, setas direcionais e respectivos controles, rotinas e opções de desempenho. Configurações antigas continuam legíveis.

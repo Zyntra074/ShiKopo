@@ -1147,6 +1147,69 @@ local function visibleTiles(view,kind)
     end
     return n
 end
+test("Espectar centraliza terreno e desnível no alvo e separa o giro local da câmera",function()
+    local r=setup()
+    MockRoblox.advance(2)
+    local target=enemy("Foco",Vector3.new(40,33,0))
+    MockRoblox.createMockPlayer("Vizinho",1001,nil,nil,Vector3.new(60,33,0))
+    mapPart(50,32,0,6,6,2)
+    local m,v=startMap(r)
+    local panel=r.Gui.PlayerPanel
+    local me=Players.LocalPlayer.Character
+    local root=me.HumanoidRootPart
+    local camera=workspace.CurrentCamera
+    camera.CameraSubject=me.Humanoid
+    set(r,"minimapHeadingUp",true)
+    r.Gui.TopBar.Players.MouseButton1Click:Fire()
+    panel.Roster.User1000.MouseButton1Click:Fire()
+    panel.Details.Watch.MouseButton1Click:Fire()
+    MockRoblox.advance(0.3)
+    local arrow=v.Heading
+    assert(v.Player1000.Position.X.Offset==0 and v.Player1000.Position.Y.Offset==0)
+    assert(v.Player1001.Position.X.Offset==20 and not v.Player1001.Elevation.Visible)
+    assert(MockRoblox.LastQuery.box.Position.X==40 and v.Terrain.Wall.Visible)
+    assert(arrow.Position.X.Offset==-40 and arrow.Position.Y.Offset==0)
+    for _,round in ipairs({false,true}) do
+        m:SetRound(round)
+        for _,fixed in ipairs({false,true}) do
+            set(r,"minimapHeadingUp",fixed)
+            root.CFrame=CFrame.lookAt(root.Position,root.Position+Vector3.new(1,0,0))
+            for yaw=-180,180,30 do
+                local a=math.rad(yaw)
+                camera.CFrame=CFrame.Angles(0,a,0)
+                MockRoblox.advance(0.1)
+                assert(math.abs(arrow.Rotation-90)<0.01 and arrow.Visible)
+                assert(math.abs(arrow.Position.X.Offset+40*math.cos(a))<0.01)
+                assert(math.abs(arrow.Position.Y.Offset+40*math.sin(a))<0.01)
+                assert(v.Player1000.Position.X.Offset==0 and v.Player1000.Position.Y.Offset==0)
+            end
+            root.CFrame=CFrame.lookAt(root.Position,root.Position+Vector3.new(-1,0,0))
+            MockRoblox.advance(0.1)
+            assert(math.abs(arrow.Rotation+90)<0.01)
+        end
+    end
+    camera.CFrame=CFrame.new()
+    root.Position=Vector3.new(12,3,0)
+    MockRoblox.advance(0.1)
+    assert(arrow.Position.X.Offset==-28)
+    root.Position=Vector3.new(-200,3,0)
+    MockRoblox.advance(0.1)
+    assert(not arrow.Visible and v.Visible)
+    me.Humanoid.Health=0
+    MockRoblox.advance(0.1)
+    assert(not arrow.Visible and v.Visible)
+    me.Humanoid.Health=100
+    target.Character=nil
+    MockRoblox.advance(0.3)
+    assert(arrow.Visible and arrow.Position.X.Offset==0)
+    target.Character=MockRoblox.createMockCharacter("Novo",Vector3.new(-170,3,0),target.TeamColor)
+    MockRoblox.advance(0.5)
+    assert(v.Player1000.Position.X.Offset==0 and arrow.Position.X.Offset==-30)
+    panel.Close.MouseButton1Click:Fire()
+    MockRoblox.advance(0.3)
+    assert(m:IsHeadingUp() and arrow.Rotation==0 and arrow.Position.X.Offset==0)
+    assert(camera.CameraSubject==me.Humanoid and v.Player1000.Position.X.Offset==30 and #r.Errors==0)
+end)
 test("Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites",function()
     local r=setup()
     local p=enemy("Altitude",Vector3.new(10,3,-20))
@@ -2534,7 +2597,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.27.0" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.27.1" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

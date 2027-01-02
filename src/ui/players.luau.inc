@@ -154,6 +154,7 @@
             if camera and subject and camera.CameraSubject==subject then
                 camera.CameraSubject = original and original.Parent and original or humanoid(player)
             end
+            Runtime.SpectatedPlayer = nil
             camera,original,subject = nil,nil,nil
         end
         local function stop()
@@ -172,8 +173,10 @@
             if camera and hum and hum.Health>0 then
                 if camera.CameraSubject~=hum then camera.CameraSubject = hum end
                 subject = hum
+                Runtime.SpectatedPlayer = selected
                 waiting.Visible = false
             else
+                Runtime.SpectatedPlayer = nil
                 waiting.Visible = true
             end
         end

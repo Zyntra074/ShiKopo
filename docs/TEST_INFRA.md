@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.27.0
+# Infraestrutura de testes — ShiKopo 2.27.1
+
+[Resultados de 2.27.1](../reports/2.27.1-minimapa/). O teste abre a galeria e aciona o olho. Confere terreno, desnível, posição e giro da seta em 13 ângulos de câmera por formato e estado da mira. Também cobre movimento, saída do alcance, morte local, reaparecimento do observado e fechamento da janela.
 
 [Resultados de 2.27.0](../reports/2.27.0-creditos/). A suíte simula o serviço de perfis, o CDN e o registro de imagem local. Testa atualização de nome e foto, identidade incorreta, falha HTTP, pausa ao trocar de aba e descarte de opções antigas ao salvar. O teste de interface percorre as duas categorias de Visual. No cliente, abra Configs e verifique se a foto aparece junto ao nome e ao @ em Informações.
 

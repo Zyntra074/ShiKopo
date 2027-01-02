@@ -1,4 +1,10 @@
-# Minimapa do ShiKopo 2.26.1
+# Minimapa do ShiKopo 2.27.1
+
+## Espectação
+
+A galeria publica o jogador observado ao atribuir o alvo à câmera. O minimapa só usa essa origem se o humanoide atual estiver vivo e corresponder a `CameraSubject`. A troca de personagem invalida a consulta do terreno. O ponto do observado ocupa o centro e as setas de altura usam o Y dele como referência. Sem alvo válido, o mapa volta ao personagem local até a câmera acompanhar o novo personagem.
+
+Enquanto a câmera segue outro jogador, a posição da seta local usa a projeção do mapa. A rotação do ícone depende exclusivamente da direção horizontal do corpo no mundo, com −Z para cima e +X para a direita. A seta some fora do alcance ou sem personagem local vivo. A mira não é alterada na configuração.
 
 ## Controle pelo mouse
 

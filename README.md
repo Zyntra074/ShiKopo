@@ -1,4 +1,4 @@
-# ShiKopo 2.27.0
+# ShiKopo 2.27.1
 
 ## Créditos
 
@@ -18,6 +18,8 @@ Em **Visual → Minimapa (Radar)**, ligue o minimapa e ative **Mostrar Mapa (Ter
 | 28 ou mais | Três setas |
 
 **Zoom** define o alcance do centro à borda em studs. **Render** limita a distância das estruturas. Aumentá-lo além da área visível não amplia o mapa. No formato quadrado, os jogadores também aparecem nos cantos. O padrão continua com 150 px de diâmetro, zoom de 250 studs e render de 500 studs.
+
+Ao usar o olho em **Jogadores**, o ponto da pessoa observada fica no centro. O terreno e os desníveis acompanham essa pessoa. Sua seta aparece na sua posição dentro do alcance. Mover a câmera altera a posição da seta no mapa, mas só o giro do seu corpo muda a direção do ícone. Ao encerrar a espectação, a mira volta a funcionar conforme a preferência salva.
 
 Com o cursor sobre o minimapa, role a roda para frente para aproximar ou para trás para ver mais terreno. Cada passo ajusta o alcance em 10 studs, de 50 a 500. Arraste uma borda para ajustar o tamanho entre 100 e 300 px. Arraste pelo interior para mover. **Travar (Não Arrastar)** fixa posição e tamanho e mantém o zoom disponível. Os dois ajustes atualizam os controles do painel e acompanham a configuração salva.
 
@@ -58,7 +60,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.27.0-creditos/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.27.1-minimapa/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
