@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.27.2
+
+- Durante a espectação, girar a câmera deixa de deslocar a seta local. O mapa mantém a orientação fixa e o jogador observado continua no centro.
+- [Relatórios de teste](reports/2.27.2-minimapa/).
+
 ## 2.27.1
 
 - O minimapa centraliza o jogador observado pela galeria. Terreno, marcadores e diferenças de altura acompanham o novo centro.

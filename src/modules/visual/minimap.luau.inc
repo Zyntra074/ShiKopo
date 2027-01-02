@@ -280,8 +280,6 @@
                 pointer.Visible=false
                 return
             end
-            -- A câmera do espectador desloca a seta no mapa, mas não gira o ícone.
-            cos,sin = 1,0
         end
         if watching or not headingUp then
             local heading = root.CFrame.LookVector
@@ -290,7 +288,7 @@
             end
         end
         if angle~=rotation then angle,pointer.Rotation=rotation,rotation end
-        if watching or pointer.Position.X.Offset~=0 or pointer.Position.Y.Offset~=0 then
+        if pointer.Position.X.Offset~=x or pointer.Position.Y.Offset~=y then
             pointer.Position = UDim2.new(0.5,x,0.5,y)
         end
         if not pointer.Visible then pointer.Visible=true end
@@ -310,19 +308,22 @@
             canvas.Visible=false
             return
         end
-        -- Terreno e marcadores compartilham a mesma projeção da câmera.
-        local cameraFrame = camera.CFrame
-        local look = cameraFrame.LookVector
-        if not valid(look) then canvas.Visible=false return end
-        local length = sqrt(look.X^2+look.Z^2)
-        if length>0.001 then
-            forwardX,forwardZ = look.X/length,look.Z/length
-        else
-            local right = cameraFrame.RightVector
-            local span = sqrt(right.X^2+right.Z^2)
-            if valid(right) and span>0.001 then forwardX,forwardZ=right.Z/span,-right.X/span end
+        -- Ao espectar, todas as camadas usam os eixos do mundo, com -Z para cima.
+        local cos,sin = 1,0
+        if not watching then
+            local cameraFrame = camera.CFrame
+            local look = cameraFrame.LookVector
+            if not valid(look) then canvas.Visible=false return end
+            local length = sqrt(look.X^2+look.Z^2)
+            if length>0.001 then
+                forwardX,forwardZ = look.X/length,look.Z/length
+            else
+                local right = cameraFrame.RightVector
+                local span = sqrt(right.X^2+right.Z^2)
+                if valid(right) and span>0.001 then forwardX,forwardZ=right.Z/span,-right.X/span end
+            end
+            cos,sin = -forwardZ,-forwardX
         end
-        local cos,sin = -forwardZ,-forwardX
         local k = size/(zoom*2)
         localArrow(mine,watching,pos,cos,sin,k)
         markers(pos,cos,sin,k)

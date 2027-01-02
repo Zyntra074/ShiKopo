@@ -1,10 +1,10 @@
-# Minimapa do ShiKopo 2.27.1
+# Minimapa do ShiKopo 2.27.2
 
 ## Espectação
 
 A galeria publica o jogador observado ao atribuir o alvo à câmera. O minimapa só usa essa origem se o humanoide atual estiver vivo e corresponder a `CameraSubject`. A troca de personagem invalida a consulta do terreno. O ponto do observado ocupa o centro e as setas de altura usam o Y dele como referência. Sem alvo válido, o mapa volta ao personagem local até a câmera acompanhar o novo personagem.
 
-Enquanto a câmera segue outro jogador, a posição da seta local usa a projeção do mapa. A rotação do ícone depende exclusivamente da direção horizontal do corpo no mundo, com −Z para cima e +X para a direita. A seta some fora do alcance ou sem personagem local vivo. A mira não é alterada na configuração.
+Ao espectar, o mapa usa uma orientação fixa para o terreno, os pontos e a seta local. O deslocamento da seta depende da diferença de posições no plano XZ entre você e o observado, multiplicada pela escala do mapa. Girar ou inclinar a câmera não afeta a seta. A rotação do ícone depende exclusivamente da direção horizontal do corpo no mundo, com −Z para cima e +X para a direita. A seta some fora do alcance ou sem personagem local vivo. A mira não é alterada na configuração.
 
 ## Controle pelo mouse
 
@@ -19,7 +19,7 @@ O ponto de 5 px usa primeiro a classificação pessoal de **Jogadores**, azul `#
 
 ## Desenho e atualização
 
-1. **Geometria** em `src/modules/visual/map_geometry.luau.inc`. A câmera define a base horizontal XZ nos dois modos. Na vertical, o eixo direito da câmera preserva a orientação do mapa. A mira fixa a seta de 11 × 13 px para cima. Com a mira desligada, a rotação da seta reflete o ângulo do corpo em relação à câmera. O eixo Y positivo indica altura. Cada peça recebe um retângulo orientado a partir dos três eixos da caixa projetada. A distância ao ponto mais próximo decide a interseção com o círculo. No quadrado, quatro eixos separadores testam inclusive paredes diagonais. O nível é relativo aos pés estimados pelo root, quadril e perna. A altura dos indicadores é a diferença entre os centros dos personagens.
+1. **Geometria** em `src/modules/visual/map_geometry.luau.inc`. Fora da espectação, a câmera define a base horizontal XZ nos dois modos. Na vertical, o eixo direito da câmera preserva a orientação do mapa. A mira fixa a seta de 11 × 13 px para cima. Com a mira desligada, a rotação da seta reflete o ângulo do corpo em relação à câmera. O eixo Y positivo indica altura. Cada peça recebe um retângulo orientado a partir dos três eixos da caixa projetada. A distância ao ponto mais próximo decide a interseção com o círculo. No quadrado, quatro eixos separadores testam inclusive paredes diagonais. O nível é relativo aos pés estimados pelo root, quadril e perna. A altura dos indicadores é a diferença entre os centros dos personagens.
 2. **Consulta** em `map_survey.luau.inc`. Uma caixa de 24 studs de altura cobre a região visível e uma margem de movimento de até 24 studs. A consulta considera até quatro vezes o limite do perfil e, se saturar, repete perto do centro com até mais um limite. A filtragem cede a execução a cada 150 ou 160 candidatos. A lista ordenada só substitui a anterior ao terminar. Teleporte, troca de perfil, personagem ou escala de mundo invalidam a consulta anterior.
 3. **Exibição** em `minimap.luau.inc`. No perfil equilibrado, a cada 50 ms são atualizados jogadores, orientação, recorte e estado das peças selecionadas. As paredes estáticas ficam numa camada que gira e se desloca em conjunto. Os elementos são reutilizados e até 48 novos retângulos de terreno podem ser criados por atualização. O limite de estruturas visíveis é de 150, 300 ou 600 conforme o perfil.
 

@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.27.1
+# Infraestrutura de testes — ShiKopo 2.27.2
+
+[Resultados de 2.27.2](../reports/2.27.2-minimapa/). Com os personagens parados, o teste exige que a posição e a direção da seta permaneçam constantes ao girar a câmera. A versão 2.27.1 falhou ao girar 180°. Também são verificados o movimento independente dos personagens, a visão vertical e o retorno à rotação pela câmera ao fechar a galeria.
 
 [Resultados de 2.27.1](../reports/2.27.1-minimapa/). O teste abre a galeria e aciona o olho. Confere terreno, desnível, posição e giro da seta em 13 ângulos de câmera por formato e estado da mira. Também cobre movimento, saída do alcance, morte local, reaparecimento do observado e fechamento da janela.
 
