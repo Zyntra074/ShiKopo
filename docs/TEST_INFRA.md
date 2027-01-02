@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.28.1
+# Infraestrutura de testes — ShiKopo 2.28.2
+
+[Resultados de 2.28.2](../reports/2.28.2-saves/). A interface recebe uma listagem antiga após excluir o último perfil. O teste confere a remoção imediata, a reabertura do painel e a criação de outro perfil com o mesmo nome. A integração exclui o milésimo item sem listfiles e verifica a posição da rolagem e o último perfil restante.
 
 [Resultados de 2.28.1](../reports/2.28.1-saves/). O teste de interface verifica cancelamento por edição, expiração em seis segundos e atualização da lista. A integração verifica falha e ausência de delfile, confirmação para outro nome, remoção de backup e temporário e preservação de outro perfil, dos ajustes rápidos e da sessão automática.
 

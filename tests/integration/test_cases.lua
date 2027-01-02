@@ -2345,7 +2345,16 @@ test("Lista de mil perfis reutiliza cinco linhas e aceita carregar por nome sem 
     listfiles=nil
     set(r,"minimapZoom",218)
     assert(#c:Profiles()==0 and c:Profile("P1000",false) and c.Controls.minimapZoom.Get()==117)
+    panel.Editor.Delete.MouseButton1Click:Fire()
+    panel.Editor.Delete.MouseButton1Click:Fire()
     listfiles=previous
+    assert(list.CanvasSize.Y.Offset==999*29 and list.CanvasPosition.Y==999*29-90)
+    local last=false
+    for _,button in ipairs(list:GetChildren()) do
+        assert(button.Text~="P1000")
+        if button.Visible and button.Text=="P0999" then last=true end
+    end
+    assert(last and #c:Profiles()==999)
 end)
 test("Gravação interrompida conserva o backup e sessão automática retoma após falha",function()
     local r=setup()
@@ -2768,7 +2777,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.28.1" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.28.2" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

@@ -1,4 +1,4 @@
-# ShiKopo 2.28.1
+# ShiKopo 2.28.2
 
 ## Créditos
 
@@ -60,7 +60,7 @@ O ShiKopo usa teclado e mouse. As cinco abas ficam abaixo do cabeçalho. O paine
 - **Listas** ficam no olho de TP, Aim, Hitbox e AutoShot. Clique de novo para recolher ou escolha outro olho. Tema e perfil continuam em Configs.
 - **Atalhos** podem ser editados com o botão esquerdo ou removidos com o direito sobre o campo. O traço indica que a ação está sem tecla. Durante a edição, pressione uma tecla ou clique com o botão esquerdo na metade M1 ou M2 do mouse desenhado na aba lateral. Esc e Backspace também removem durante a edição, mas podem abrir o menu do Roblox ou soltar um item. Salve os ajustes para manter a escolha. Trocar de aba ou perder o foco cancela a edição.
 
-Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.28.1-saves/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
+Consulte o [estudo visual](docs/PESQUISA_HUD.md) e os [resultados dos testes](reports/2.28.2-saves/). O [protótipo HTML](prototypes/README.md) preserva os estudos anteriores.
 
 ## Arquivo principal
 
@@ -133,7 +133,7 @@ Sem a API Drawing, o restante da interface inicializa. Os controles de ESP infor
 Em **Configs → Gerenciamento**, escolha como guardar os ajustes.
 
 - **Salvar automaticamente** começa desligado. Ao ligar, grava a sessão atual e a restaura na próxima execução. A cada dois segundos o Hub verifica mudanças e só grava se necessário. Também tenta salvar antes de reconectar e ao fechar normalmente. Uma interrupção abrupta pode perder as mudanças mais recentes.
-- **Saves** abre o gerenciador de perfis. Digite um nome de até 40 caracteres e clique em **Salvar**. Para atualizar um perfil existente, confirme em **Substituir**. Para restaurar, escolha o nome na lista e clique em **Carregar**. Para remover o perfil, clique em **Excluir** e depois em **Confirmar exclusão** em até seis segundos. Trocar a seleção, editar o nome ou fechar Saves cancela a confirmação. A exclusão remove também o backup e o temporário desse perfil. Os ajustes em uso continuam ativos. Sem `listfiles`, digite o nome diretamente. Não há limite de quantidade definido pelo Hub. O espaço e as permissões de arquivos do executor determinam a capacidade.
+- **Saves** abre o gerenciador de perfis. Digite um nome de até 40 caracteres e clique em **Salvar**. Para atualizar um perfil existente, confirme em **Substituir**. Para restaurar, escolha o nome na lista e clique em **Carregar**. Para remover o perfil, clique em **Excluir** e depois em **Confirmar exclusão** em até seis segundos. Trocar a seleção, editar o nome ou fechar Saves cancela a confirmação. A lista atualiza imediatamente após a exclusão, sem precisar reabrir o painel. A exclusão remove também o backup e o temporário desse perfil. Os ajustes em uso continuam ativos. Sem `listfiles`, digite o nome diretamente. Não há limite de quantidade definido pelo Hub. O espaço e as permissões de arquivos do executor determinam a capacidade.
 - **Salvar ajustes** e **Carregar ajustes** mantêm o arquivo rápido das versões anteriores.
 
 A opção automática é independente dos perfis. Carregar um perfil com a opção ligada atualiza a sessão automática no próximo ciclo. Alterar a sessão depois não altera o perfil manual.

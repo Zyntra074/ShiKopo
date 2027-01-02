@@ -371,6 +371,7 @@
                             button=element("TextButton",list,"Profile",value,2,0,1,26)
                             buttons[slot]=button
                             Runtime:Connect(button.MouseButton1Click,function()
+                                if not button.Visible then return end
                                 name.Text=button.Text
                                 reset()
                                 status.Text="Selecionado"
@@ -381,17 +382,23 @@
                             if value then
                                 button.Position=UDim2.fromOffset(2,(top+slot-1)*29)
                                 button.Text=value
+                            else
+                                button.Text=""
                             end
                         end
                     end
                 end
                 Runtime:Connect(list:GetPropertyChangedSignal("CanvasPosition"),render)
+                local function updateList(offset)
+                    local height=#names*29
+                    list.CanvasSize=UDim2.fromOffset(0,height)
+                    list.CanvasPosition=Vector2.new(0,math.clamp(offset,0,math.max(0,height-list.Size.Y.Offset)))
+                    render()
+                end
                 local function refresh()
                     local reason
                     names,reason=ConfigManager:Profiles()
-                    list.CanvasSize=UDim2.fromOffset(0,#names*29)
-                    list.CanvasPosition=Vector2.new(0,0)
-                    render()
+                    updateList(0)
                     status.Text=reason or (#names==0 and "Nenhum save" or "Escolha um save")
                 end
                 Runtime:Connect(name:GetPropertyChangedSignal("Text"),reset)
@@ -410,15 +417,17 @@
                     Style.paint(status,"TextColor3",ok and "Accent" or "TextDim")
                 end
                 Runtime:Connect(remove.MouseButton1Click,function()
-                    local ok,message,pending=ConfigManager:DeleteProfile(name.Text,deleting)
+                    local ok,message,pending,absent=ConfigManager:DeleteProfile(name.Text,deleting)
                     reset()
                     if pending then
                         deleting=pending
                         remove.Text="Confirmar exclusão"
                         timeout=Runtime:Delay(6,reset)
-                    elseif ok then
+                    elseif absent then
+                        local index=table.find(names,absent)
+                        if index then table.remove(names,index) else refresh() end
                         name.Text=""
-                        refresh()
+                        updateList(list.CanvasPosition.Y)
                     end
                     status.Text=message
                     Style.paint(status,"TextColor3",ok and "Accent" or "Danger")

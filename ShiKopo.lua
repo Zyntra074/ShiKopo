@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.28.1", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.28.2", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -3352,6 +3352,8 @@ do
     local prefix = FOLDER_NAME.."/Perfil-"
     local flag = FOLDER_NAME.."/Automatic.txt"
     local timer,enabled,starting=nil,false,false
+    -- listfiles pode continuar retornando um caminho que isfile já confirmou ausente.
+    local deleted={}
     local function normalizeName(name)
         if type(name)~="string" then return end
         name=name:match("^%s*(.-)%s*$")
@@ -3364,12 +3366,20 @@ do
         EnsureFolder()
         local ok,paths=pcall(listfiles,FOLDER_NAME)
         if not ok or type(paths)~="table" then return {},"Falha ao listar saves" end
-        local names={}
+        local names,stale={},{}
         for _,path in ipairs(paths) do
             local file=path:gsub("\\","/"):match("([^/]+)$")
             local name=file and file:match("^Perfil%-(.+)%.json$")
-            if name and name==normalizeName(name) then table.insert(names,name) end
+            if name and name==normalizeName(name) then
+                local key=name:lower()
+                if deleted[key] then
+                    local checked,exists=pcall(isfile,prefix..name..".json")
+                    if not checked or not exists then stale[key]=true; continue end
+                end
+                table.insert(names,name)
+            end
         end
+        deleted=stale
         table.sort(names)
         return names
     end
@@ -3382,7 +3392,10 @@ do
             local ok,exists=pcall(isfile,path)
             if not ok then return false,"Falha ao consultar o perfil" end
             if exists and not overwrite then return false,"Confirme a substituição",true end
-            if self:Save(path) then return true,"Perfil salvo" end
+            if self:Save(path) then
+                deleted[name:lower()]=nil
+                return true,"Perfil salvo"
+            end
         elseif self:Load(path) then
             return true,self.LastRecovery and "Backup carregado" or "Perfil carregado"
         end
@@ -3409,8 +3422,9 @@ do
         end)
         if not ok then return false,"Falha ao excluir o save" end
         if removed=="confirm" then return false,"Excluir "..name.."?",name end
-        if not removed then return false,"Save não encontrado" end
-        return true,"Save excluído"
+        deleted[name:lower()]=true
+        if not removed then return false,"Save não encontrado",nil,name end
+        return true,"Save excluído",nil,name
     end
     local function alert(message)
         pcall(function()
@@ -7335,6 +7349,7 @@ THE SOFTWARE.
                             button=element("TextButton",list,"Profile",value,2,0,1,26)
                             buttons[slot]=button
                             Runtime:Connect(button.MouseButton1Click,function()
+                                if not button.Visible then return end
                                 name.Text=button.Text
                                 reset()
                                 status.Text="Selecionado"
@@ -7345,17 +7360,23 @@ THE SOFTWARE.
                             if value then
                                 button.Position=UDim2.fromOffset(2,(top+slot-1)*29)
                                 button.Text=value
+                            else
+                                button.Text=""
                             end
                         end
                     end
                 end
                 Runtime:Connect(list:GetPropertyChangedSignal("CanvasPosition"),render)
+                local function updateList(offset)
+                    local height=#names*29
+                    list.CanvasSize=UDim2.fromOffset(0,height)
+                    list.CanvasPosition=Vector2.new(0,math.clamp(offset,0,math.max(0,height-list.Size.Y.Offset)))
+                    render()
+                end
                 local function refresh()
                     local reason
                     names,reason=ConfigManager:Profiles()
-                    list.CanvasSize=UDim2.fromOffset(0,#names*29)
-                    list.CanvasPosition=Vector2.new(0,0)
-                    render()
+                    updateList(0)
                     status.Text=reason or (#names==0 and "Nenhum save" or "Escolha um save")
                 end
                 Runtime:Connect(name:GetPropertyChangedSignal("Text"),reset)
@@ -7374,15 +7395,17 @@ THE SOFTWARE.
                     Style.paint(status,"TextColor3",ok and "Accent" or "TextDim")
                 end
                 Runtime:Connect(remove.MouseButton1Click,function()
-                    local ok,message,pending=ConfigManager:DeleteProfile(name.Text,deleting)
+                    local ok,message,pending,absent=ConfigManager:DeleteProfile(name.Text,deleting)
                     reset()
                     if pending then
                         deleting=pending
                         remove.Text="Confirmar exclusão"
                         timeout=Runtime:Delay(6,reset)
-                    elseif ok then
+                    elseif absent then
+                        local index=table.find(names,absent)
+                        if index then table.remove(names,index) else refresh() end
                         name.Text=""
-                        refresh()
+                        updateList(list.CanvasPosition.Y)
                     end
                     status.Text=message
                     Style.paint(status,"TextColor3",ok and "Accent" or "Danger")

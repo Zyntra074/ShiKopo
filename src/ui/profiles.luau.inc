@@ -2,6 +2,8 @@ do
     local prefix = FOLDER_NAME.."/Perfil-"
     local flag = FOLDER_NAME.."/Automatic.txt"
     local timer,enabled,starting=nil,false,false
+    -- listfiles pode continuar retornando um caminho que isfile já confirmou ausente.
+    local deleted={}
     local function normalizeName(name)
         if type(name)~="string" then return end
         name=name:match("^%s*(.-)%s*$")
@@ -14,12 +16,20 @@ do
         EnsureFolder()
         local ok,paths=pcall(listfiles,FOLDER_NAME)
         if not ok or type(paths)~="table" then return {},"Falha ao listar saves" end
-        local names={}
+        local names,stale={},{}
         for _,path in ipairs(paths) do
             local file=path:gsub("\\","/"):match("([^/]+)$")
             local name=file and file:match("^Perfil%-(.+)%.json$")
-            if name and name==normalizeName(name) then table.insert(names,name) end
+            if name and name==normalizeName(name) then
+                local key=name:lower()
+                if deleted[key] then
+                    local checked,exists=pcall(isfile,prefix..name..".json")
+                    if not checked or not exists then stale[key]=true; continue end
+                end
+                table.insert(names,name)
+            end
         end
+        deleted=stale
         table.sort(names)
         return names
     end
@@ -32,7 +42,10 @@ do
             local ok,exists=pcall(isfile,path)
             if not ok then return false,"Falha ao consultar o perfil" end
             if exists and not overwrite then return false,"Confirme a substituição",true end
-            if self:Save(path) then return true,"Perfil salvo" end
+            if self:Save(path) then
+                deleted[name:lower()]=nil
+                return true,"Perfil salvo"
+            end
         elseif self:Load(path) then
             return true,self.LastRecovery and "Backup carregado" or "Perfil carregado"
         end
@@ -59,8 +72,9 @@ do
         end)
         if not ok then return false,"Falha ao excluir o save" end
         if removed=="confirm" then return false,"Excluir "..name.."?",name end
-        if not removed then return false,"Save não encontrado" end
-        return true,"Save excluído"
+        deleted[name:lower()]=true
+        if not removed then return false,"Save não encontrado",nil,name end
+        return true,"Save excluído",nil,name
     end
     local function alert(message)
         pcall(function()

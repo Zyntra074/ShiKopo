@@ -1014,9 +1014,23 @@ local function runUI(setup)
         click(editor.Delete)
         MockRoblox.advance(6.2)
         assert(editor.Delete.Text=="Excluir" and isfile("ShiKopo/Perfil-Perfil UI.json"))
+        -- O executor ainda devolve a listagem anterior após delfile.
+        local originalList=listfiles
+        local stale=listfiles("ShiKopo")
+        listfiles=function() return stale end
         click(editor.Delete)
         click(editor.Delete)
-        assert(editor.ProfileName.Text=="" and editor.Profiles.CanvasSize.Y.Offset==0)
+        assert(editor.ProfileName.Text=="" and editor.Profiles.CanvasSize.Y.Offset==0,"Save excluído ainda listado")
+        assert(not editor.Profiles.Profile.Visible and editor.Profiles.Profile.Text=="")
+        click(saves.Open)
+        click(saves.Open)
+        assert(not editor.Profiles.Profile.Visible)
+        editor.ProfileName.Text="Perfil UI"
+        click(editor.Save)
+        assert(editor.Profiles.Profile.Visible and editor.Profiles.Profile.Text=="Perfil UI")
+        listfiles=originalList
+        click(editor.Delete)
+        click(editor.Delete)
         assert(not isfile("ShiKopo/Perfil-Perfil UI.json") and editor.Status.Text=="Save excluído")
         click(saves.Open)
         assert(not visible(editor))
