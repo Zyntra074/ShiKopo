@@ -135,7 +135,32 @@
         local watch = action("Watch",268,Themes.Accent)
         local ally = action("Ally",315,mint)
         local enemy = action("Enemy",362,Themes.Danger)
-        local waiting = text("Waiting","Aguardando",150,50,105,20,Style.Size.Detail,Themes.TextDim)
+        local waiting = text("Waiting","Aguardando",268,1,134,18,Style.Size.Detail,Themes.TextDim)
+        waiting.TextXAlignment = Enum.TextXAlignment.Center
+        local teamName = text("Team","",162,50,100,20,Style.Size.Control,Themes.Text)
+        local dot = panel(card,"TeamDot",Themes.TextDim,4)
+        dot.Position,dot.Size = UDim2.fromOffset(150,56),UDim2.fromOffset(8,8)
+        help(teamName,function() return teamName.Text end,221,232)
+        local teamEvents = {}
+        local function bindTeam()
+            for _,connection in ipairs(teamEvents) do Runtime:Disconnect(connection) end
+            table.clear(teamEvents)
+            local owner = frame.Visible and selected or nil
+            local team = owner and not owner.Neutral and owner.Team or nil
+            teamName.Visible,dot.Visible = owner~=nil,team~=nil
+            teamName.Text = team and team.Name or "Sem time"
+            if not owner then return end
+            local function listen(node,field)
+                table.insert(teamEvents,Runtime:Connect(node:GetPropertyChangedSignal(field),bindTeam))
+            end
+            listen(owner,"Team")
+            listen(owner,"Neutral")
+            if team then
+                dot.BackgroundColor3 = team.TeamColor and team.TeamColor.Color or Themes.TextDim
+                listen(team,"TeamColor")
+                listen(team,"Name")
+            end
+        end
         local function paint(b,on,ink,surface)
             b.BackgroundColor3 = on and ink or surface
             for _,piece in ipairs(b.Icon:GetChildren()) do
@@ -161,6 +186,7 @@
             Runtime:SetJob("RosterCamera",false)
             watching = false
             restore()
+            AimbotCore:SetSpectating(false)
         end
         Runtime:AddCleanup(stop)
         local function follow()
@@ -263,10 +289,12 @@
                 if selected~=p then stop() end
                 local expand = not selected
                 selected = p
+                bindTeam()
                 if expand then desk.layoutPlayers() end
                 refresh()
             end)
         end
+        bindTeam()
         for _,p in ipairs(Players:GetPlayers()) do add(p) end
         arrange()
         Runtime:Connect(Players.PlayerAdded,function(p) add(p) arrange() end)
@@ -274,6 +302,7 @@
             if selected==p then
                 stop()
                 selected = nil
+                bindTeam()
                 desk.layoutPlayers()
             end
             if rows[p] then rows[p]:Destroy() end
@@ -286,6 +315,7 @@
                 stop()
             elseif selected and selected~=player then
                 watching = true
+                AimbotCore:SetSpectating(true)
                 follow()
                 Runtime:SetJob("RosterCamera",true,RunService.Heartbeat,0.2,follow)
             end
@@ -306,6 +336,7 @@
         Runtime:Connect(close.MouseButton1Click,function() frame.Visible=false end)
         Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
             if not frame.Visible then stop() end
+            bindTeam()
             refresh()
             update()
         end)

@@ -32,7 +32,7 @@ elseif env.ShiKopoLoaded or env[Legacy.LoadedKey] then
     return
 end
 local Runtime = {
-    Version = "2.28.2", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
+    Version = "2.28.3", Marks = {}, Enemies = {}, Alive = true, Initializing = true,
     Connections = {}, Resources = {}, Tasks = {}, Cleanups = {}, Jobs = {},
     Errors = {}, FailureSerial = 0, Stats = {}, Modules = {}, FriendCache = {},
     PlayerCache = nil, Profile = "Equilibrado", Profiling = false,
@@ -1005,6 +1005,7 @@ end)()
 -- [2] AIMBOT CORE
 local AimbotCore = (function()
     local Core = {}
+    local spectating = false
     local enabled, active, assist = false, false, false
     local aimKey = Runtime:Binding(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
     local currentTarget, currentPart = nil, nil
@@ -1158,9 +1159,9 @@ local AimbotCore = (function()
         end
     end
     local function draw(camera)
-        if enabled then ensureCircle() end
+        if enabled and not spectating then ensureCircle() end
         if circle then
-            circle.Visible = enabled and camera ~= nil
+            circle.Visible = enabled and not spectating and camera ~= nil
             if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV() end
         end
     end
@@ -1168,6 +1169,7 @@ local AimbotCore = (function()
         active, currentTarget, currentPart = false, nil, nil
     end
     local function update(dt)
+        if spectating then return end
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
@@ -1212,11 +1214,21 @@ local AimbotCore = (function()
             delta = nil
         end
         delta = delta or project(currentPart,camera,center,fov)
-        if not delta then return end
+        if not delta or spectating or not active then return end
         local smooth = assist and 1/smoothness or 2/(smoothness+1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
         camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
+    end
+    local function sync()
+        Runtime:SetJob("Aimbot",enabled and not spectating,RunService.RenderStepped,0,update)
+        draw(workspace.CurrentCamera)
+    end
+    function Core:SetSpectating(value)
+        if spectating==value then return end
+        spectating=value
+        release()
+        if Runtime.Alive then sync() end
     end
     function Core:SetEnabled(value,asAssist)
         local mode = asAssist==true
@@ -1224,8 +1236,7 @@ local AimbotCore = (function()
         if not value or mode~=assist then release() end
         enabled,assist = value==true,mode
         nextScan = 0
-        Runtime:SetJob("Aimbot",enabled,RunService.RenderStepped,0,update)
-        draw(workspace.CurrentCamera)
+        sync()
     end
     function Core:IsEnabled(asAssist) return enabled and assist==(asAssist==true) end
     function Core:SetTriggerKey(key,asAssist)
@@ -1294,7 +1305,7 @@ local AimbotCore = (function()
     function Core:GetFilters() return {Players=ignoredPlayers,Teams=ignoredTeams} end
     function Core:SetFilters(value) ignoredPlayers=value.Players or {}; ignoredTeams=value.Teams or {}; currentTarget,currentPart=nil,nil; nextScan=0 end
     Runtime:Connect(UserInputService.InputBegan,function(input,gpe)
-        if gpe or getgenv().IsBindingKey or not enabled then return end
+        if spectating or gpe or getgenv().IsBindingKey or not enabled then return end
         if Runtime:Matches(input,trigger()) then
             active, nextScan = true, 0
         end
@@ -8386,7 +8397,32 @@ THE SOFTWARE.
         local watch = action("Watch",268,Themes.Accent)
         local ally = action("Ally",315,mint)
         local enemy = action("Enemy",362,Themes.Danger)
-        local waiting = text("Waiting","Aguardando",150,50,105,20,Style.Size.Detail,Themes.TextDim)
+        local waiting = text("Waiting","Aguardando",268,1,134,18,Style.Size.Detail,Themes.TextDim)
+        waiting.TextXAlignment = Enum.TextXAlignment.Center
+        local teamName = text("Team","",162,50,100,20,Style.Size.Control,Themes.Text)
+        local dot = panel(card,"TeamDot",Themes.TextDim,4)
+        dot.Position,dot.Size = UDim2.fromOffset(150,56),UDim2.fromOffset(8,8)
+        help(teamName,function() return teamName.Text end,221,232)
+        local teamEvents = {}
+        local function bindTeam()
+            for _,connection in ipairs(teamEvents) do Runtime:Disconnect(connection) end
+            table.clear(teamEvents)
+            local owner = frame.Visible and selected or nil
+            local team = owner and not owner.Neutral and owner.Team or nil
+            teamName.Visible,dot.Visible = owner~=nil,team~=nil
+            teamName.Text = team and team.Name or "Sem time"
+            if not owner then return end
+            local function listen(node,field)
+                table.insert(teamEvents,Runtime:Connect(node:GetPropertyChangedSignal(field),bindTeam))
+            end
+            listen(owner,"Team")
+            listen(owner,"Neutral")
+            if team then
+                dot.BackgroundColor3 = team.TeamColor and team.TeamColor.Color or Themes.TextDim
+                listen(team,"TeamColor")
+                listen(team,"Name")
+            end
+        end
         local function paint(b,on,ink,surface)
             b.BackgroundColor3 = on and ink or surface
             for _,piece in ipairs(b.Icon:GetChildren()) do
@@ -8412,6 +8448,7 @@ THE SOFTWARE.
             Runtime:SetJob("RosterCamera",false)
             watching = false
             restore()
+            AimbotCore:SetSpectating(false)
         end
         Runtime:AddCleanup(stop)
         local function follow()
@@ -8514,10 +8551,12 @@ THE SOFTWARE.
                 if selected~=p then stop() end
                 local expand = not selected
                 selected = p
+                bindTeam()
                 if expand then desk.layoutPlayers() end
                 refresh()
             end)
         end
+        bindTeam()
         for _,p in ipairs(Players:GetPlayers()) do add(p) end
         arrange()
         Runtime:Connect(Players.PlayerAdded,function(p) add(p) arrange() end)
@@ -8525,6 +8564,7 @@ THE SOFTWARE.
             if selected==p then
                 stop()
                 selected = nil
+                bindTeam()
                 desk.layoutPlayers()
             end
             if rows[p] then rows[p]:Destroy() end
@@ -8537,6 +8577,7 @@ THE SOFTWARE.
                 stop()
             elseif selected and selected~=player then
                 watching = true
+                AimbotCore:SetSpectating(true)
                 follow()
                 Runtime:SetJob("RosterCamera",true,RunService.Heartbeat,0.2,follow)
             end
@@ -8557,6 +8598,7 @@ THE SOFTWARE.
         Runtime:Connect(close.MouseButton1Click,function() frame.Visible=false end)
         Runtime:Connect(frame:GetPropertyChangedSignal("Visible"),function()
             if not frame.Visible then stop() end
+            bindTeam()
             refresh()
             update()
         end)

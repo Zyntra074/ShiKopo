@@ -690,6 +690,78 @@ for _,scenario in ipairs(scenarios) do
         end
     end)
 end
+test("Espectar suspende os dois modos de mira até um novo comando após sair",function()
+    for _,assist in ipairs({false,true}) do
+        local r=setup()
+        MockRoblox.advance(2)
+        local a=r.Modules.AimbotCore
+        local p=enemy("Observado",Vector3.new(2,8.5,-30))
+        r:SetMark(p,"Inimigo")
+        local cam=workspace.CurrentCamera
+        local initial=cam.CFrame
+        local panel=r.Gui.PlayerPanel
+        r.Gui.TopBar.Players.MouseButton1Click:Fire()
+        panel.Roster.User1000.MouseButton1Click:Fire()
+        a:SetEnabled(true,assist)
+        MockRoblox.input("MouseButton2",true)
+        MockRoblox.advance(0.1)
+        assert(cam.CFrame~=initial,"Pré-condição de mira ativa")
+        local circle=Drawing._activeObjects[1]
+        panel.Details.Watch.MouseButton1Click:Fire()
+        cam.CFrame=initial
+        MockRoblox.advance(0.2)
+        assert(cam.CFrame==initial and not r.Jobs.Aimbot and not circle.Visible,"Mira durante espectação")
+        assert(a:IsEnabled(assist) and r.Marks[p]=="Inimigo")
+        local previous=p.Character
+        p.Character=nil
+        MockRoblox.advance(0.3)
+        assert(panel.Details.Waiting.Visible and not r.Jobs.Aimbot)
+        a:SetEnabled(false,assist)
+        a:SetEnabled(true,assist)
+        a:SetFOV(120)
+        MockRoblox.input("MouseButton2",false)
+        MockRoblox.input("MouseButton2",true)
+        p.Character=previous
+        MockRoblox.advance(0.4)
+        assert(cam.CFrame==initial and not circle.Visible and not r.Jobs.Aimbot)
+        if assist then panel.Close.MouseButton1Click:Fire() else panel.Details.Watch.MouseButton1Click:Fire() end
+        MockRoblox.advance(0.2)
+        assert(cam.CFrame==initial and r.Jobs.Aimbot and circle.Visible)
+        MockRoblox.input("MouseButton2",false)
+        MockRoblox.input("MouseButton2",true)
+        MockRoblox.advance(0.1)
+        assert(cam.CFrame~=initial and #r.Errors==0)
+    end
+end)
+test("Ficha acompanha equipe, troca de seleção e jogador sem time",function()
+    local r=setup()
+    MockRoblox.advance(2)
+    local p=MockRoblox.createMockPlayer("Equipe",1001,"Guardas","Bright red")
+    local q=enemy("Livre")
+    local panel=r.Gui.PlayerPanel
+    local card=panel.Details
+    r.Gui.TopBar.Players.MouseButton1Click:Fire()
+    panel.Roster.User1001.MouseButton1Click:Fire()
+    assert(card.Team.Text=="Guardas" and card.TeamDot.Visible)
+    panel.Details.Enemy.MouseButton1Click:Fire()
+    -- Name é uma chave direta no simulador e não passa por __newindex.
+    p.Team.Name="Polícia"
+    p.Team:GetPropertyChangedSignal("Name"):Fire()
+    assert(card.Team.Text=="Polícia" and card.Status.Text=="Inimigo")
+    p.Neutral=true
+    assert(card.Team.Text=="Sem time" and not card.TeamDot.Visible)
+    p.Neutral=false
+    local old=p.Team
+    p.Team=Instance.new("Team")
+    p.Team.Name="Azul"
+    p.Team.TeamColor=BrickColor.new("Bright blue")
+    assert(card.Team.Text=="Azul" and card.TeamDot.BackgroundColor3==p.Team.TeamColor.Color)
+    panel.Roster.User1000.MouseButton1Click:Fire()
+    old.Name="Antigo"
+    assert(card.Team.Text=="Sem time" and card.Status.Text=="Neutro")
+    Players.PlayerRemoving:Fire(q)
+    assert(not card.Team.Visible and not card.TeamDot.Visible and #r.Errors==0)
+end)
 test("Partes do corpo: Aimbot mira a região marcada mais próxima",function()
     local r=setup()
     local a=r.Modules.AimbotCore
@@ -2777,7 +2849,7 @@ end)
 
 test("ShiKopo aparece no menu, carregamento e notificações",function()
     local r=setup()
-    assert(r.Version=="2.28.2" and r.Gui.Name=="ShiKopoGui")
+    assert(r.Version=="2.28.3" and r.Gui.Name=="ShiKopoGui")
     assert(getgenv().ShiKopoRuntime==r and getgenv().ShiKopoLoaded)
     local title=false
     for _,obj in ipairs(r.Gui:GetDescendants()) do

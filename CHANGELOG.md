@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.28.3
+
+- Espectar pausa Aimbot e Aim Assist e oculta o círculo de mira. Ao sair, um novo comando é necessário para retomar a mira.
+- A ficha de Jogadores mostra a equipe atual e sua cor ao lado da classificação pessoal.
+- [Resultados dos testes](reports/2.28.3-jogadores/).
+
 ## 2.28.2
 
 - Saves remove a linha do perfil excluído imediatamente e mantém a rolagem dentro da lista restante. Uma listagem desatualizada do executor não faz o nome reaparecer.

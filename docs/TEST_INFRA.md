@@ -1,4 +1,6 @@
-# Infraestrutura de testes — ShiKopo 2.28.2
+# Infraestrutura de testes — ShiKopo 2.28.3
+
+[Resultados de 2.28.3](../reports/2.28.3-jogadores/). A integração verifica os dois modos de mira com um inimigo marcado, M2 pressionado antes de espectar, nova entrada durante o respawn e retorno pelo olho ou fechamento da janela. A ficha acompanha troca de equipe, cor e estado neutro. O teste de renomeação dispara o sinal de Name manualmente porque essa propriedade é um campo direto no simulador.
 
 [Resultados de 2.28.2](../reports/2.28.2-saves/). A interface recebe uma listagem antiga após excluir o último perfil. O teste confere a remoção imediata, a reabertura do painel e a criação de outro perfil com o mesmo nome. A integração exclui o milésimo item sem listfiles e verifica a posição da rolagem e o último perfil restante.
 

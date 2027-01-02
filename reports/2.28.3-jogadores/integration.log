@@ -1,0 +1,184 @@
+[PASS] Inicializa cinco abas e todos os contratos
+[PASS] Galeria compacta mantém o Outline anexado e cabe em janelas estreitas
+[PASS] Galeria e Outline recompõem a pose neutra sem alterar animação, câmera ou acessórios de origem
+[PASS] Outline acompanha Menu e Minimizar sem perder preferência ou acumular modelos
+[PASS] Outline local enquadra acessórios, atravessa o Hub e acompanha o respawn
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[PASS] Inicialização normaliza limites herdados e o primeiro clique funciona
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[PASS] Leitura sempre ausente permite ligar e desligar com restauração positiva
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s | Limite consultado: 144 FPS
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s | Limite consultado: 240 FPS
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] O ambiente informa FPS sem limite. Média de 60,0 FPS em 3 s. | 180 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 144 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 120 FPS | Pedido sem limite
+[PASS] Contador padrão, limite real, confirmação e restauração de FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: 480 FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] A média de 240,0 FPS não superou 240 FPS. Opção desativada. | 720 quadros em 3.000 s | Limite consultado: 240 FPS
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido 480 FPS
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s | Limite consultado: 240 FPS
+[PASS] FPS com leitura tardia, rejeição de zero, limite positivo e cancelamento
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 780,0 FPS em 3 s. | 2340 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] A média de 60,0 FPS não superou 240 FPS. Opção desativada. | 180 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] A média de 240,0 FPS não superou 240 FPS. Opção desativada. | 720 quadros em 3.000 s
+[ShiKopo FPS] Limite anterior 240 FPS | Pedido sem limite
+[ShiKopo FPS] 240 FPS superados. Média de 300,0 FPS em 3 s. | 900 quadros em 3.000 s
+[PASS] Limite nil após zero usa tempo transcorrido e preserva a restauração
+[PASS] Ocioso não executa jobs, raycasts, varreduras ou desenhos
+[PASS] Inicializa sem Drawing e salva configurações
+[PASS] Controle indisponível reverte o switch
+[PASS] Aim compartilha os três controles e mantém teclas independentes
+[PASS] Aim migra o raio e a suavização do modo ativo
+[PASS] Aim Assist importa perfil antigo e suaviza a câmera
+[PASS] Aimbot não escreve globais de alvo
+[PASS] Aimbot só recebe quadros enquanto habilitado
+[PASS] Filtro de FOV descarta antes do raycast
+[PASS] Aquisição visível orienta a câmera sem erros no runtime
+[PASS] CFrame.Lerp interpola posição e rotação inclusive meia volta
+[PASS] Aimbot na câmera — perda de foco
+[PASS] Aimbot na câmera — soltar botão
+[PASS] Aimbot na câmera — desativar
+[PASS] Aimbot na câmera — morte
+[PASS] Aimbot na câmera — respawn com modelo anterior
+[PASS] Aimbot na câmera — respawn após destruir modelo
+[PASS] Aimbot na câmera — saída do FOV
+[PASS] Aimbot na câmera — troca após morte
+[PASS] Aimbot na câmera — filtro
+[PASS] Aimbot na câmera — troca de tecla
+[PASS] Aimbot na câmera — entrada consumida
+[PASS] Aimbot na câmera — sem câmera
+[PASS] Aimbot na câmera — encerramento
+[PASS] Espectar suspende os dois modos de mira até um novo comando após sair
+[PASS] Ficha acompanha equipe, troca de seleção e jogador sem time
+[PASS] Partes do corpo: Aimbot mira a região marcada mais próxima
+[PASS] Partes do corpo: R15 usa subpartes da região e ignora regiões sem partes
+[PASS] Partes do corpo: Random Parts divide as regiões marcadas igualmente
+[PASS] Partes do corpo persistem e configuração antiga preserva a seleção
+[PASS] Lista: aliado excluído e inimigo substitui neutro dentro do raio
+[PASS] Lista: ponto no torso respeita paredes, ESP e remoção
+[PASS] Filtro de amigos usa cache e guarda false
+[PASS] Tp player restaura colisões originais true e false
+[PASS] Hitbox restaura tamanho e para processamento
+[PASS] Hitbox limita frequência a 10 Hz no perfil padrão
+[PASS] ESP aloca apenas cinco desenhos sem inventário
+[PASS] ESP segue TeamColor, troca de time, mudança de cor e neutralidade
+[PASS] Cor do time preserva cores fixas e RGB ao salvar e carregar
+[PASS] ESP cria inventário somente sob demanda
+[PASS] ESP ignora inventário distante
+[PASS] ESP tolera personagem sem Humanoid
+[PASS] Créditos atualizam nome e foto, mantêm o último perfil válido e pausam fora da aba
+[PASS] Configuração antiga ignora o alerta removido sem perder os demais ajustes
+[PASS] Espectar centraliza terreno e desnível no alvo e separa o giro local da câmera
+[PASS] Minimapa projeta ponteiro, câmera e elevação lateral nos seis limites
+[PASS] Mira fixa a seta e orienta o cenário pela câmera sem seguir o corpo
+[PASS] Minimapa recorta jogadores antes de criar marcadores e limpa respawn, morte e saída
+[PASS] Minimapa distingue pisos, teto, parede alta, rampa, objetos móveis e transparência local
+[PASS] Minimapa aceita parede cujo centro está fora, recorta a diagonal e respeita os cantos
+[PASS] Minimapa atualiza peças novas, remove fantasmas e não reescreve paredes ao girar
+[PASS] Minimapa mantém orçamento em cenário saturado e prioriza a área próxima
+[PASS] Minimapa descarta consulta antiga ao trocar zoom, perfil e personagem
+[PASS] Minimapa reduz o pool, acompanha a janela e libera o arraste ao perder foco
+[PASS] Roda sobre o HUD altera a projeção por InputChanged sem depender da ação da câmera
+[PASS] Minimapa aplica scroll só na área visível, respeita limites e devolve o evento ao sair
+[PASS] Minimapa redimensiona pelas quatro bordas, pelos cantos e pelo contorno circular
+[PASS] Minimapa conserva tamanho e zoom após salvar e evita apagar estruturas ao rolar
+[PASS] Minimapa prioriza marca pessoal, mantém setas brancas e restaura a cor do time
+[PASS] Mapa vazio não varre a cada quadro
+[PASS] Minimapa limita estruturas e libera pool ao desligar terreno
+[PASS] Minimapa tolera câmera temporariamente ausente
+[PASS] Perfil econômico reduz frequência de ESP
+[PASS] Respawn cancelado não usa destino apagado
+[PASS] Anti-Fling local preserva quedas, assentos e troca de personagem
+[PASS] Noclip respeita entrada, acessórios, morte, respawn e encerramento
+[PASS] Noclip e TP preservam colisões nas duas ordens de desligamento
+[PASS] Fling aplica o pulso de velocidade do walkfling sem alterar o avatar
+[PASS] Fling não altera partes novas ou soltas e pausa com o HumanoidRootPart ancorado
+[PASS] Fling aguarda personagem vivo, pausa na morte e restaura ao trocar de personagem
+[PASS] Fling usa Torso sem HumanoidRootPart e o Destroy do runtime restaura a velocidade
+[PASS] Fling persiste ao salvar e carregar e rejeita valor inválido
+[PASS] Voo por câmera, mergulho, ré, giro parado, J, foco, Shift, diagonais e velocidade salva
+[PASS] Voo mantém resposta em 30 e 120 Hz e libera o personagem anterior
+[PASS] Shift Lock restaura AutoRotate e offset anteriores
+[PASS] Atalho de mouse funciona no Auto Click
+[PASS] Auto Click de teclado não alterna seu próprio gatilho
+[PASS] AutoShot libera mouse ao desativar
+[PASS] Configuração roundtrip inclui atalhos, cor e alvo
+[PASS] Atalhos removidos sobrevivem à gravação e não reativam os valores padrão
+[PASS] Saves excluem jogadores e times e preservam a opção Amigos e a sessão de destino
+[PASS] Perfis independentes preservam posição, favoritos, teclas e backup
+[PASS] Excluir exige confirmação específica e preserva os demais arquivos
+[PASS] Lista de mil perfis reutiliza cinco linhas e aceita carregar por nome sem listfiles
+[PASS] Gravação interrompida conserva o backup e sessão automática retoma após falha
+[PASS] Sessão automática restaura na próxima execução, evita escrita ociosa e respeita desligamento
+[PASS] Configuração legada com booleano ESP continua legível
+[PASS] Documento incompleto não altera ajustes nem anuncia sucesso
+[PASS] Atalhos malformados retornam erro sem lançar exceção
+[PASS] Backup válido sobrevive a principal com tema inválido
+[PASS] Versão futura não é sobrescrita nem substituída pelo backup
+[PASS] Favoritos inválidos permitem abrir a lista sem sobrescrever o arquivo
+[PASS] Favoritos preservam ordem, eliminam duplicatas e leem mapa legado
+[PASS] JSON malformado recupera backup anterior
+[PASS] Tipo inválido é rejeitado antes de alterar estado
+[PASS] Falha de leitura impede Save e não sobrescreve arquivo
+[PASS] Falha de aplicação retorna false e reverte mudanças
+[PASS] Decoração é opcional, limitada e para ao desativar
+[PASS] Cinquenta alternâncias não acumulam jobs
+[PASS] Reconectar reabre o pacote local duas vezes e mantém a opção
+[PASS] Reconectar informa cópia inválida ou fila recusada e libera nova tentativa
+[PASS] Reexecução substitui a instância anterior
+[PASS] Remover GUI encerra recursos e permite nova inicialização
+[PASS] Falha de bootstrap limpa flag e permite recuperação
+[PASS] Encerramento com cliques e minimapa ativos não deixa estado
+[PASS] Foco e gameProcessed impedem atalhos acidentais
+[PASS] Diagnóstico contabiliza trabalho sem obrigar medição de custo
+[PASS] Limite de atualização é estável a 144 quadros por segundo
+[PASS] Minimapa desligado não consulta estruturas ao ajustar terreno
+[PASS] Desligar durante consulta do mapa cancela publicação
+[PASS] Dígitos do teclado virtual correspondem aos KeyCodes reais
+[PASS] Reativação rápida do clique cancela pulso anterior
+[PASS] Morte durante reposicionamento preserva o novo destino
+[PASS] Versão de configuração desconhecida não é aplicada
+[PASS] Binds de mouse podem ser consultados em TP Click
+[PASS] Efeito decorativo prolongado não acumula conexões concluídas
+[PASS] Reconstruir favoritos não acumula listeners de entrada
+[PASS] Encerrar durante o carregamento cancela a abertura
+[PASS] ShiKopo aparece no menu, carregamento e notificações
+[PASS] Volume zero não agenda vinheta ao tirar o mudo
+[PASS] Vinheta termina em seis segundos mesmo com relógio da faixa parado
+[PASS] Vinheta ignora carregamento concluído depois da abertura
+[PASS] Carregamento curto acompanha a abertura com MasterVolume restrito
+[PASS] Importa configuração e favoritos antigos preservando os originais
+[PASS] Arquivos ShiKopo existentes têm prioridade sobre os antigos
+[PASS] Backup antigo é importado e recupera configuração ilegível
+[PASS] Instância anterior é encerrada antes de iniciar ShiKopo
+[PASS] Versão antiga sem limpeza exige reconexão
+[PASS] Falha de escrita na importação preserva o arquivo antigo
+Integration: 139 passed, 0 failed.

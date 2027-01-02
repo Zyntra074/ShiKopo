@@ -1,6 +1,7 @@
 -- [2] AIMBOT CORE
 local AimbotCore = (function()
     local Core = {}
+    local spectating = false
     local enabled, active, assist = false, false, false
     local aimKey = Runtime:Binding(getgenv().AimbotInput, Enum.UserInputType.MouseButton2)
     local currentTarget, currentPart = nil, nil
@@ -154,9 +155,9 @@ local AimbotCore = (function()
         end
     end
     local function draw(camera)
-        if enabled then ensureCircle() end
+        if enabled and not spectating then ensureCircle() end
         if circle then
-            circle.Visible = enabled and camera ~= nil
+            circle.Visible = enabled and not spectating and camera ~= nil
             if camera then circle.Position, circle.Radius = camera.ViewportSize/2, Core:GetFOV() end
         end
     end
@@ -164,6 +165,7 @@ local AimbotCore = (function()
         active, currentTarget, currentPart = false, nil, nil
     end
     local function update(dt)
+        if spectating then return end
         local camera = workspace.CurrentCamera
         draw(camera)
         if not active or not camera then return end
@@ -208,11 +210,21 @@ local AimbotCore = (function()
             delta = nil
         end
         delta = delta or project(currentPart,camera,center,fov)
-        if not delta then return end
+        if not delta or spectating or not active then return end
         local smooth = assist and 1/smoothness or 2/(smoothness+1)
         -- Normaliza a suavização para o tempo de quadro (referência de 60 Hz).
         smooth = 1-(1-smooth)^(math.min(dt,0.1)*60)
         camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position,currentPart.Position),smooth)
+    end
+    local function sync()
+        Runtime:SetJob("Aimbot",enabled and not spectating,RunService.RenderStepped,0,update)
+        draw(workspace.CurrentCamera)
+    end
+    function Core:SetSpectating(value)
+        if spectating==value then return end
+        spectating=value
+        release()
+        if Runtime.Alive then sync() end
     end
     function Core:SetEnabled(value,asAssist)
         local mode = asAssist==true
@@ -220,8 +232,7 @@ local AimbotCore = (function()
         if not value or mode~=assist then release() end
         enabled,assist = value==true,mode
         nextScan = 0
-        Runtime:SetJob("Aimbot",enabled,RunService.RenderStepped,0,update)
-        draw(workspace.CurrentCamera)
+        sync()
     end
     function Core:IsEnabled(asAssist) return enabled and assist==(asAssist==true) end
     function Core:SetTriggerKey(key,asAssist)
@@ -290,7 +301,7 @@ local AimbotCore = (function()
     function Core:GetFilters() return {Players=ignoredPlayers,Teams=ignoredTeams} end
     function Core:SetFilters(value) ignoredPlayers=value.Players or {}; ignoredTeams=value.Teams or {}; currentTarget,currentPart=nil,nil; nextScan=0 end
     Runtime:Connect(UserInputService.InputBegan,function(input,gpe)
-        if gpe or getgenv().IsBindingKey or not enabled then return end
+        if spectating or gpe or getgenv().IsBindingKey or not enabled then return end
         if Runtime:Matches(input,trigger()) then
             active, nextScan = true, 0
         end
